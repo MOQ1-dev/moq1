@@ -1,7 +1,8 @@
 // The studio: the "build your app" view of the app side of the Playground. Left, two tabs (features
 // and style); centre, a live preview of the app built from the shared widgets and fed by the twin
 // already in the page; footer, the platform frames and the country picker; top, the template picker
-// and "start building" (both placeholders until the next studio steps).
+// (apps/templates/, see studio/templates.ts), "play sample" and "start building" (a placeholder
+// until the next studio step).
 //
 // This file is loaded on demand (its own chunk, budgeted in scripts/check-size.mjs), so the page shell
 // and the demo path do not carry it. Every choice lives in the URL fragment (studio/state.ts); the
@@ -35,6 +36,7 @@ import { CAPABILITIES } from "../../../sdk/ts/src/generated/capabilities.ts";
 import type { DeviceId } from "../../../sdk/ts/src/generated/devices.ts";
 import { h } from "./dom.ts";
 import { htmlLang, type Lang } from "./lang.ts";
+import { STEP_GOAL, cardProps, freshCardState, mountCard, type CardCtx, type Mounted } from "./studio/cards.ts";
 import { COMPLIANCE_BASE, COUNTRIES, COUNTRY_IDS, countryFor, regionFor } from "./studio/countries.ts";
 import { st, type Key } from "./studio/i18n.ts";
 import {
@@ -45,16 +47,20 @@ import {
   NAME_MAX,
   PANEL_TABS,
   PLATFORMS,
+  TEMPLATES,
   THEMES,
   formatState,
   parseState,
   supportedModules,
+  templateState,
   textOn,
   wantsStudio,
   type ModuleId,
   type PanelTab,
   type StudioState,
+  type Template,
 } from "./studio/state.ts";
+import { templateDef, type TemplateLang } from "./studio/templates.ts";
 
 export interface StudioSession {
   host: TwinHost;
@@ -72,7 +78,6 @@ export interface StudioHandle {
   dispose(): void;
 }
 
-const STEP_GOAL = 8000;
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 const CORNER_RADII: Record<string, [string, string, string]> = {
   sharp: ["2px", "4px", "6px"],
@@ -89,16 +94,21 @@ const MODULE_ICONS: Record<ModuleId, Parameters<typeof icon>[0]> = {
   goals: "target",
   alerts: "bell",
   integrations: "globe",
+  streak: "fire",
+  team: "trophy",
+  checkin: "calendar-check",
+  device: "watch",
+  zones: "lightning",
+  clients: "users-three",
+  minutes: "sun",
+  class: "hand-waving",
+  routine: "moon",
+  weekly: "list",
+  breathing: "wave-sine",
+  consent: "check-circle",
+  sessions: "play",
+  export: "browser",
 };
-
-/** A module in the preview: a shared widget, or the studio's own integrations card. */
-interface Mounted {
-  el: HTMLElement;
-  key: string;
-  update(props: unknown): void;
-  setLang(lang: WidgetLang): void;
-  destroy(): void;
-}
 
 interface Workout {
   state: WorkoutCardProps["state"];
@@ -129,6 +139,21 @@ class Studio implements StudioHandle {
   private workout: Workout = { state: "idle", startedAt: 0, elapsedS: 0, sum: 0, count: 0, max: null };
   private disposed = false;
   private readonly id = `st${++uid}`;
+  /** what the template cards keep (consent, joined, ticks); mutated in place, never replaced */
+  private readonly cardState = freshCardState();
+  private readonly ctx: CardCtx = {
+    at: (key, p) => this.at(key, p),
+    host: () => this.session?.host ?? null,
+    snap: () => this.snap ?? this.session?.host.snapshot() ?? null,
+    locale: () => this.locale(),
+    maxHr: () => templateDef(this.state.template)?.brand.workout?.maxHr ?? 190,
+    consentGates: () => this.state.modules.includes("consent"),
+    state: this.cardState,
+    refresh: () => this.tick(true),
+    play: (rec, speed) => {
+      if (this.playRecording(rec, speed, false)) this.say("samplePlaying", { rec, speed });
+    },
+  };
   private readonly onEvent = (ev: { type: string }) => {
     if (ev.type !== "state") return;
     this.snap = ev as Snapshot;
@@ -136,7 +161,9 @@ class Studio implements StudioHandle {
   };
   private readonly onHash = () => {
     if (this.el.hidden || !wantsStudio(location.hash)) return;
+    const before = this.state.template;
     this.state = parseState(location.hash, COUNTRY_IDS);
+    if (this.state.template !== before) Object.assign(this.cardState, freshCardState());
     this.syncControls();
     this.render();
   };
@@ -180,6 +207,14 @@ class Studio implements StudioHandle {
   private readonly appBody = h("div", { class: "st-modules", "data-testid": "st-modules" });
   private readonly appEmpty = h("p", { class: "st-empty", "data-testid": "st-empty" });
   private readonly templateName = h("strong", { "data-testid": "st-template" });
+  private readonly templateSummary = h("p", { class: "st-tpl-summary", "data-testid": "st-template-summary" });
+  private readonly picker = h("div", { class: "st-picker", hidden: true, "data-testid": "st-picker" });
+  private readonly changeTpl = h("button", {
+    type: "button",
+    "aria-expanded": "false",
+    "data-testid": "st-change-template",
+  });
+  private readonly playBtn = h("button", { type: "button", "data-testid": "st-play" });
 
   constructor(
     private readonly root: HTMLElement,
@@ -277,6 +312,100 @@ class Studio implements StudioHandle {
   private applyLabels(): void {
     for (const apply of this.relabel) apply();
     this.fillCountries();
+    this.fillPicker();
+  }
+
+  /** A template's own words (title, summary, app name) in a language; the starter's come from the tables. */
+  private tplText(t: Template, field: "title" | "summary" | "appName", lang: Lang): string {
+    const def = t === "starter" ? undefined : templateDef(t);
+    if (def) return def[field][htmlLang(lang) as TemplateLang] ?? def[field].en;
+    if (field === "title") return st(lang, "template_starter");
+    if (field === "summary") return st(lang, "starterSummary");
+    return st(lang, "defaultName");
+  }
+
+  // --- templates
+
+  private fillPicker(): void {
+    const items = TEMPLATES.map((t) => {
+      const def = t === "starter" ? undefined : templateDef(t);
+      const devices = (def?.devices ?? []).map((d) => this.t(d.startsWith("ring") ? "device_ring" : "device_band"));
+      const btn = h(
+        "button",
+        {
+          type: "button",
+          class: "st-tpl-card",
+          "data-template": t,
+          "data-testid": `st-tpl-${t}`,
+          "aria-pressed": String(t === this.state.template),
+          onclick: () => this.applyTemplate(t),
+        },
+        h("strong", {}, this.tplText(t, "title", this.lang)),
+        h("span", {}, this.tplText(t, "summary", this.lang)),
+        devices.length ? h("small", {}, this.t("templateRuns", { devices: devices.join(", ") })) : null,
+        def?.minors ? h("small", { class: "st-tpl-minors" }, this.t("templateMinors")) : null,
+      );
+      return btn;
+    });
+    this.picker.replaceChildren(...items);
+  }
+
+  private togglePicker(open: boolean): void {
+    this.picker.hidden = !open;
+    this.changeTpl.setAttribute("aria-expanded", String(open));
+    if (open) {
+      this.fillPicker();
+      (this.picker.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus();
+    }
+  }
+
+  /**
+   * Load a template: its modules and its look replace the current ones; the app name, the platform,
+   * the country and the open tab stay the builder's. Its sample recording starts on the twin, so the preview
+   * reacts at once.
+   */
+  private applyTemplate(t: Template): void {
+    const keep = this.state;
+    this.state = { ...templateState(t), name: keep.name, platform: keep.platform, country: keep.country, tab: keep.tab };
+    Object.assign(this.cardState, freshCardState());
+    this.togglePicker(false);
+    this.changeTpl.focus();
+    this.render();
+    this.writeHash();
+    if (t === "starter") this.msg.textContent = "";
+    else if (this.playSample()) this.say("templateLoaded", { name: this.tplText(t, "title", this.lang) });
+  }
+
+  /** Play the template's sample for the device in the page (the ring falls back to its own list). */
+  private playSample(): boolean {
+    const def = this.state.template === "starter" ? undefined : templateDef(this.state.template);
+    if (!def) {
+      this.say("sampleNone");
+      return false;
+    }
+    const session = this.session;
+    if (!session) {
+      this.say("sampleUnavailable"); // between two devices, or the twin is still loading
+      return false;
+    }
+    const have = session.host.snapshot().recordings;
+    const sample = def.samples[session.deviceId];
+    const pick = sample && have.includes(sample.recording) ? sample : have.includes("resting") ? { recording: "resting", speed: 1 } : null;
+    if (!pick || !this.playRecording(pick.recording, pick.speed, true)) {
+      this.say("sampleUnavailable");
+      return false;
+    }
+    this.say("samplePlaying", { rec: pick.recording, speed: pick.speed });
+    return true;
+  }
+
+  private playRecording(name: string, speed: number, loop: boolean): boolean {
+    try {
+      this.session?.host.play(name, speed, loop);
+      return this.session !== null;
+    } catch {
+      return false;
+    }
   }
 
   // --- construction
@@ -284,11 +413,26 @@ class Studio implements StudioHandle {
   private build(): HTMLElement {
     const heading = this.lab(h("h2", { id: `${this.id}-h`, class: "st-heading" }), "studioHeading");
 
-    // top: template picker (placeholder) and start building (placeholder)
-    const changeTpl = this.lab(
-      h("button", { type: "button", "aria-disabled": "true", "data-testid": "st-change-template", onclick: () => this.say("templateSoon") }),
-      "changeTemplate",
-    );
+    // top: the template picker, play sample, copy link and start building (placeholder)
+    const changeTpl = this.lab(this.changeTpl, "changeTemplate");
+    this.picker.id = `${this.id}-picker`;
+    this.lab(this.picker, "templatePickAria", "aria-label");
+    this.picker.setAttribute("role", "group");
+    changeTpl.setAttribute("aria-controls", this.picker.id);
+    changeTpl.addEventListener("click", () => this.togglePicker(this.picker.hidden === true));
+    changeTpl.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || this.picker.hidden) return;
+      e.stopPropagation();
+      this.togglePicker(false);
+    });
+    this.picker.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      this.togglePicker(false);
+      this.changeTpl.focus();
+    });
+    this.lab(this.playBtn, "playSample");
+    this.playBtn.addEventListener("click", () => this.playSample());
     const start = this.lab(
       h("button", {
         type: "button",
@@ -308,7 +452,7 @@ class Studio implements StudioHandle {
       "div",
       { class: "st-top" },
       h("div", { class: "st-tpl" }, tplLabel, " ", this.templateName, " ", changeTpl),
-      h("div", { class: "st-actions" }, copy, start),
+      h("div", { class: "st-actions" }, this.playBtn, copy, start),
     );
     const intro = this.lab(h("p", { class: "st-intro" }), "studioIntro");
 
@@ -377,6 +521,8 @@ class Studio implements StudioHandle {
       heading,
       intro,
       top,
+      this.templateSummary,
+      this.picker,
       this.msg,
       h("div", { class: "st-body" }, panel, stage),
       foot,
@@ -537,8 +683,8 @@ class Studio implements StudioHandle {
     this.pickTab(next, true);
   }
 
-  private say(key: Key): void {
-    this.msg.textContent = this.t(key);
+  private say(key: Key, p?: Record<string, string | number>): void {
+    this.msg.textContent = this.t(key, p);
   }
 
   private async copyLink(): Promise<void> {
@@ -618,7 +764,13 @@ class Studio implements StudioHandle {
     this.fontSelect.value = s.font;
     if (document.activeElement !== this.nameInput) this.nameInput.value = s.name;
     this.countrySelect.value = s.country;
-    this.templateName.textContent = this.t(`template_${s.template}` as Key);
+    this.templateName.textContent = this.tplText(s.template, "title", this.lang);
+    this.templateSummary.textContent = this.tplText(s.template, "summary", this.lang);
+    this.playBtn.hidden = s.template === "starter";
+    for (const b of this.picker.querySelectorAll<HTMLElement>("[data-template]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.template === s.template));
+    }
+    this.el.dataset.template = s.template;
   }
 
   /** Draw the whole preview from the state; the live values follow in tick(). */
@@ -660,7 +812,7 @@ class Studio implements StudioHandle {
     // header
     const appLang = this.appLang();
     app.lang = htmlLang(appLang);
-    this.appName.textContent = s.name || this.at("defaultName");
+    this.appName.textContent = s.name || this.tplText(s.template, "appName", appLang);
     this.appLogo.hidden = this.logoUrl === null;
     this.appMark.hidden = this.logoUrl !== null;
     if (this.logoUrl) this.appLogo.src = this.logoUrl;
@@ -727,8 +879,12 @@ class Studio implements StudioHandle {
     if (d.rights_response_days !== null) facts.push(this.t("complianceDays", { n: d.rights_response_days }));
     if (d.notice_languages.length) facts.push(this.t("complianceNoticeLangs", { langs: d.notice_languages.join(", ") }));
     this.compliance.dataset.region = region.id;
+    const minors = templateDef(this.state.template)?.minors === true;
+    this.compliance.toggleAttribute("data-minors", minors);
+    const head: HTMLElement[] = [h("h3", {}, this.t("complianceHeading"))];
+    if (minors) head.push(h("p", { class: "st-minors", "data-testid": "st-minors" }, this.t("complianceMinors")));
     this.compliance.replaceChildren(
-      h("h3", {}, this.t("complianceHeading")),
+      ...head,
       h("ul", { "data-testid": "st-regimes" }, ...items),
       h("p", { "data-testid": "st-defaults" }, facts.join(" ")),
       h("p", { class: "st-hint" }, this.t("complianceDisclaimer", { date: "2026-12-09" })),
@@ -771,6 +927,8 @@ class Studio implements StudioHandle {
       case "integrations":
         m = this.integrationsCard();
         break;
+      default:
+        m = mountCard(id, this.ctx, lang) as Mounted; // every other id is a template card
     }
     m.el.dataset.module = id;
     return m;
@@ -854,6 +1012,9 @@ class Studio implements StudioHandle {
     if (this.mounted.has("sleep") || this.mounted.has("history")) {
       props.sleep = this.lastNight();
       props.history = { items: this.historyItems(locale) };
+    }
+    for (const id of this.mounted.keys()) {
+      if (!(id in props)) props[id] = cardProps(id, this.ctx);
     }
     for (const [id, m] of this.mounted) {
       const p = props[id];

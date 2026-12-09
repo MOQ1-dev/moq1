@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "study companion",
+  "tagline": "studio template: research study kit",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#334155", "accent": "#0284c7" },
+  "theme": "clear",
+  "corners": "sharp",
+  "font": "system",
+  "features": ["hr", "consent", "sessions", "export"]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "peak club",
+  "tagline": "studio template: gym and personal trainer",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#ea580c", "accent": "#facc15" },
+  "theme": "night",
+  "corners": "sharp",
+  "font": "inter",
+  "features": ["hr", "workouts", "zones", "clients"],
+  "workout": { "maxHr": 190 }
+}

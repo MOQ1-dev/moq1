@@ -1,0 +1,30 @@
+{
+  "id": "school",
+  "title": {
+    "en": "school PE class",
+    "pt-BR": "aula de educação física",
+    "es": "clase de educación física",
+    "fr": "cours d'EPS"
+  },
+  "summary": {
+    "en": "for PE teachers: activity minutes and anonymous class totals. the pupils are minors, so the strictest privacy defaults apply.",
+    "pt-BR": "para professores de educação física: minutos ativos e totais anônimos da turma. os alunos são menores, então valem os padrões de privacidade mais rígidos.",
+    "es": "para docentes de educación física: minutos activos y totales anónimos de la clase. el alumnado es menor de edad, así que se aplican los ajustes de privacidad más estrictos.",
+    "fr": "pour les profs d'EPS. des minutes actives et des totaux anonymes de la classe. les élèves sont mineurs, donc les réglages de confidentialité les plus stricts s'appliquent."
+  },
+  "appName": {
+    "en": "class move",
+    "pt-BR": "turma em movimento",
+    "es": "clase en movimiento",
+    "fr": "classe en mouvement"
+  },
+  "modules": ["steps", "minutes", "class"],
+  "keyWidgets": ["minutes", "class"],
+  "background": "plain",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "workout", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": true
+}

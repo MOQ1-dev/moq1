@@ -8,8 +8,33 @@
 // hand-edited link never breaks the page.
 
 import type { CapabilityId } from "../../../../sdk/ts/src/generated/capabilities.ts";
+import { TEMPLATE_ORDER, hex6, templateDef } from "./templates.ts";
 
-export const MODULE_IDS = ["hr", "steps", "sleep", "workouts", "history", "goals", "alerts", "integrations"] as const;
+/** The eight first modules are the starter's; the rest arrived with the templates. */
+export const MODULE_IDS = [
+  "hr",
+  "steps",
+  "sleep",
+  "workouts",
+  "history",
+  "goals",
+  "alerts",
+  "integrations",
+  "streak",
+  "team",
+  "checkin",
+  "device",
+  "zones",
+  "clients",
+  "minutes",
+  "class",
+  "routine",
+  "weekly",
+  "breathing",
+  "consent",
+  "sessions",
+  "export",
+] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 /** What a module needs from the device (the same capability ids as the widgets' `needs`). */
@@ -22,6 +47,20 @@ export const MODULE_NEEDS: Record<ModuleId, readonly CapabilityId[]> = {
   goals: ["live_activity"],
   alerts: ["battery"],
   integrations: [],
+  streak: ["steps_history"],
+  team: ["live_activity"],
+  checkin: [],
+  device: ["battery"],
+  zones: ["live_heart_rate"],
+  clients: ["live_heart_rate"],
+  minutes: ["live_activity"],
+  class: ["live_activity"],
+  routine: ["sleep_history"],
+  weekly: ["sleep_history", "steps_history"],
+  breathing: ["live_heart_rate"],
+  consent: [],
+  sessions: [],
+  export: [],
 };
 
 export const THEMES = ["clear", "night", "friendly"] as const;
@@ -34,8 +73,8 @@ export const CORNERS = ["sharp", "rounded", "round"] as const;
 export type Corners = (typeof CORNERS)[number];
 export const PLATFORMS = ["web", "android", "ios"] as const;
 export type Platform = (typeof PLATFORMS)[number];
-/** Templates arrive with the next studio step; until then there is one. */
-export const TEMPLATES = ["starter"] as const;
+/** The starter (the studio's blank layout) and the eight templates of apps/templates/. */
+export const TEMPLATES = ["starter", ...TEMPLATE_ORDER] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 export const PANEL_TABS = ["features", "style"] as const;
@@ -81,6 +120,28 @@ export function defaultState(): StudioState {
 const pick = <T extends string>(list: readonly T[], value: string | null, fallback: T): T =>
   value !== null && (list as readonly string[]).includes(value) ? (value as T) : fallback;
 
+/**
+ * The layout a template starts from: its modules and its look (from its brand.json). The starter is
+ * the defaults. Platform, country, tab and the app name are the builder's, not the template's.
+ */
+export function templateState(t: Template): StudioState {
+  const d = defaultState();
+  const def = t === "starter" ? undefined : templateDef(t);
+  if (!def) return d;
+  const b = def.brand;
+  return {
+    ...d,
+    template: t,
+    modules: MODULE_IDS.filter((id) => def.modules.includes(id)),
+    theme: pick(THEMES, b.theme ?? null, d.theme),
+    brand: hex6(b.colors?.primary),
+    accent: hex6(b.colors?.accent),
+    background: pick(BACKGROUNDS, def.background, d.background),
+    font: pick(FONTS, b.font ?? null, d.font),
+    corners: pick(CORNERS, b.corners ?? null, d.corners),
+  };
+}
+
 const HEX = /^[0-9a-f]{6}$/;
 
 function colour(value: string | null): string | null {
@@ -100,7 +161,8 @@ export function wantsStudio(hash: string): boolean {
  */
 export function parseState(hash: string, countries: readonly string[]): StudioState {
   const q = new URLSearchParams(hash.replace(/^#/, ""));
-  const d = defaultState();
+  // the template sets the starting layout; every other key in the link overrides one part of it
+  const d = templateState(pick(TEMPLATES, q.get("t"), "starter"));
   const m = q.get("m");
   const modules =
     m === null
@@ -108,12 +170,19 @@ export function parseState(hash: string, countries: readonly string[]): StudioSt
       : MODULE_IDS.filter((id) => m.split(".").includes(id)); // known ids, in the fixed order, once each
   const name = (q.get("name") ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NAME_MAX);
   const cc = q.get("cc");
+  // a colour key: absent = the template's colour, "-" = the theme's own, a bad value = the template's
+  const col = (key: string, fallback: string | null) => {
+    const v = q.get(key);
+    if (v === null) return fallback;
+    if (v === "-") return null;
+    return colour(v) ?? fallback;
+  };
   return {
-    template: pick(TEMPLATES, q.get("t"), d.template),
+    template: d.template,
     modules,
     theme: pick(THEMES, q.get("th"), d.theme),
-    brand: colour(q.get("brand")),
-    accent: colour(q.get("accent")),
+    brand: col("brand", d.brand),
+    accent: col("accent", d.accent),
     background: pick(BACKGROUNDS, q.get("bg"), d.background),
     font: pick(FONTS, q.get("font"), d.font),
     corners: pick(CORNERS, q.get("corners"), d.corners),
@@ -126,15 +195,15 @@ export function parseState(hash: string, countries: readonly string[]): StudioSt
 
 /** The fragment for a state, without the "#". Defaults are left out, so a plain link stays short. */
 export function formatState(s: StudioState): string {
-  const d = defaultState();
+  const d = templateState(s.template);
   const q = new URLSearchParams();
   q.set("studio", "");
-  if (s.template !== d.template) q.set("t", s.template);
+  if (s.template !== "starter") q.set("t", s.template);
   const mods = MODULE_IDS.filter((id) => s.modules.includes(id));
   if (mods.join(".") !== d.modules.join(".")) q.set("m", mods.join("."));
   if (s.theme !== d.theme) q.set("th", s.theme);
-  if (s.brand) q.set("brand", s.brand);
-  if (s.accent) q.set("accent", s.accent);
+  if (s.brand !== d.brand) q.set("brand", s.brand ?? "-");
+  if (s.accent !== d.accent) q.set("accent", s.accent ?? "-");
   if (s.background !== d.background) q.set("bg", s.background);
   if (s.font !== d.font) q.set("font", s.font);
   if (s.corners !== d.corners) q.set("corners", s.corners);

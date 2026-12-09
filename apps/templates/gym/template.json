@@ -1,0 +1,30 @@
+{
+  "id": "gym",
+  "title": {
+    "en": "gym and personal trainer",
+    "pt-BR": "academia e personal trainer",
+    "es": "gimnasio y entrenador personal",
+    "fr": "salle de sport et coach"
+  },
+  "summary": {
+    "en": "for gyms and trainers: workout sessions, heart-rate zones and a trainer view of a few clients.",
+    "pt-BR": "para academias e personal trainers: treinos, zonas de frequência cardíaca e uma visão do treinador com alguns alunos.",
+    "es": "para gimnasios y entrenadores: sesiones de entrenamiento, zonas de frecuencia cardiaca y una vista del entrenador con algunos clientes.",
+    "fr": "pour les salles et les coachs. des séances, des zones de fréquence cardiaque et une vue coach de quelques clients."
+  },
+  "appName": {
+    "en": "peak club",
+    "pt-BR": "clube pico",
+    "es": "club cima",
+    "fr": "club sommet"
+  },
+  "modules": ["hr", "workouts", "zones", "clients"],
+  "keyWidgets": ["workouts", "zones", "clients"],
+  "background": "gradient",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "workout", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

@@ -1,0 +1,30 @@
+{
+  "id": "team",
+  "title": {
+    "en": "team challenge",
+    "pt-BR": "desafio da equipe",
+    "es": "reto de equipo",
+    "fr": "défi d'équipe"
+  },
+  "summary": {
+    "en": "for companies and clubs: an opt-in steps leaderboard. nobody is on the board unless they join.",
+    "pt-BR": "para empresas e clubes: um ranking de passos com adesão voluntária. ninguém aparece no ranking sem entrar.",
+    "es": "para empresas y clubes: una clasificación de pasos voluntaria. nadie aparece si no se une.",
+    "fr": "pour les entreprises et les clubs. un classement de pas sur inscription. personne n'y figure sans l'avoir rejoint."
+  },
+  "appName": {
+    "en": "step up",
+    "pt-BR": "bora andar",
+    "es": "a caminar",
+    "fr": "en marche"
+  },
+  "modules": ["steps", "goals", "streak", "team"],
+  "keyWidgets": ["team", "steps"],
+  "background": "tinted",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "workout", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "stay in touch",
+  "tagline": "studio template: family check-in",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#0e7490", "accent": "#16a34a" },
+  "theme": "clear",
+  "corners": "round",
+  "font": "system",
+  "features": ["steps", "alerts", "checkin", "device"]
+}

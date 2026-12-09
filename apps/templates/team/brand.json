@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "step up",
+  "tagline": "studio template: team challenge",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#16a34a", "accent": "#f97316" },
+  "theme": "clear",
+  "corners": "rounded",
+  "font": "inter",
+  "features": ["steps", "goals", "streak", "team"]
+}

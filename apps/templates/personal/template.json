@@ -1,0 +1,30 @@
+{
+  "id": "personal",
+  "title": {
+    "en": "personal wellness",
+    "pt-BR": "bem-estar pessoal",
+    "es": "bienestar personal",
+    "fr": "bien-être personnel"
+  },
+  "summary": {
+    "en": "for one person who wants heart rate, steps, sleep and a daily goal in one calm app.",
+    "pt-BR": "para uma pessoa que quer frequência cardíaca, passos, sono e uma meta diária num app tranquilo.",
+    "es": "para una persona que quiere frecuencia cardiaca, pasos, sueño y una meta diaria en una app tranquila.",
+    "fr": "pour une personne qui veut sa fréquence cardiaque, ses pas, son sommeil et un objectif du jour dans une app calme."
+  },
+  "appName": {
+    "en": "daily pulse",
+    "pt-BR": "pulso do dia",
+    "es": "pulso diario",
+    "fr": "pouls du jour"
+  },
+  "modules": ["hr", "steps", "sleep", "goals", "streak"],
+  "keyWidgets": ["hr", "steps", "sleep", "goals"],
+  "background": "tinted",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "resting", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

@@ -1,0 +1,30 @@
+{
+  "id": "calm",
+  "title": {
+    "en": "meditation and breathing",
+    "pt-BR": "meditação e respiração",
+    "es": "meditación y respiración",
+    "fr": "méditation et respiration"
+  },
+  "summary": {
+    "en": "for meditation teachers and apps: guided breathing sessions with live heart rate.",
+    "pt-BR": "para professores e apps de meditação: sessões guiadas de respiração com frequência cardíaca ao vivo.",
+    "es": "para docentes y apps de meditación: sesiones guiadas de respiración con frecuencia cardiaca en vivo.",
+    "fr": "pour les profs et les apps de méditation. des séances de respiration guidées avec la fréquence cardiaque en direct."
+  },
+  "appName": {
+    "en": "breathe",
+    "pt-BR": "respira",
+    "es": "respira",
+    "fr": "respire"
+  },
+  "modules": ["hr", "breathing"],
+  "keyWidgets": ["breathing", "hr"],
+  "background": "gradient",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "resting", "speed": 1 },
+    "ring-qc-01": { "recording": "resting", "speed": 1 }
+  },
+  "minors": false
+}

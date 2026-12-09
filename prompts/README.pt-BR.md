@@ -1,4 +1,4 @@
-<!-- translation-of: prompts/README.md @ 76472d36a7221c1faa6d7142ea8a5e900894b69d -->
+<!-- translation-of: prompts/README.md @ 5c3f070ad919c00efa4041e7740d337c57baf172 -->
 # prompts para agentes
 
 [EN](README.md) · PT · [ES](README.es.md) · [FR](README.fr.md)
@@ -46,6 +46,22 @@ todo arquivo de prompt tem as mesmas quatro partes:
 | [verify-a-real-device.md](verify-a-real-device.md) | conferir a spec contra uma unidade real (precisa de hardware) |
 | [record-sessions.md](record-sessions.md) | gravar sessões de sensores que o twin reproduz |
 | [translate-docs.md](translate-docs.md) | traduzir um documento e manter a checagem de traduções em dia |
+
+## templates
+
+oito prompts, um por template do studio. cada um cria aquele template como um app de verdade no
+twin. as páginas "para quem é" estão em [docs/templates/](../docs/templates/README.md).
+
+| prompt | para criar |
+|---|---|
+| [templates/personal.md](templates/personal.md) | um app de bem-estar pessoal: frequência cardíaca, passos, sono, meta, sequência |
+| [templates/gym.md](templates/gym.md) | um app de academia e personal: treinos, zonas e a visão do treinador |
+| [templates/school.md](templates/school.md) | um app de educação física para menores: minutos ativos e totais anônimos da turma |
+| [templates/family.md](templates/family.md) | um app de check-in da família: usando ou não, resumo diário, alertas. não é um alarme médico |
+| [templates/sleep.md](templates/sleep.md) | um app de coach de sono: noites, rotina da noite, relatório semanal |
+| [templates/team.md](templates/team.md) | um desafio de passos em equipe, só para quem entra |
+| [templates/calm.md](templates/calm.md) | um app de meditação: respiração guiada com frequência cardíaca ao vivo |
+| [templates/research.md](templates/research.md) | um kit de estudo: consentimento primeiro, sessões e exportação local |
 
 os prompts ficam em inglês. este índice também existe em [español](README.es.md) e
 [français](README.fr.md).

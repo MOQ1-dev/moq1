@@ -1,4 +1,4 @@
-<!-- translation-of: prompts/README.md @ 76472d36a7221c1faa6d7142ea8a5e900894b69d -->
+<!-- translation-of: prompts/README.md @ 5c3f070ad919c00efa4041e7740d337c57baf172 -->
 # prompts pour agents
 
 [EN](README.md) · [PT](README.pt-BR.md) · [ES](README.es.md) · FR
@@ -46,6 +46,22 @@ que veut dire « terminé ». chaque fichier de prompt a les mêmes quatre parti
 | [verify-a-real-device.md](verify-a-real-device.md) | vérifier la spec sur une unité réelle (il faut du matériel) |
 | [record-sessions.md](record-sessions.md) | enregistrer des sessions de capteurs que le twin rejoue |
 | [translate-docs.md](translate-docs.md) | traduire un document et garder le contrôle des traductions au vert |
+
+## templates
+
+huit prompts, un par template du studio. chacun construit ce template comme une vraie app sur le
+twin. les pages « pour qui » sont dans [docs/templates/](../docs/templates/README.md).
+
+| prompt | pour construire |
+|---|---|
+| [templates/personal.md](templates/personal.md) | une app de bien-être personnel : fréquence cardiaque, pas, sommeil, objectif, série |
+| [templates/gym.md](templates/gym.md) | une app de salle de sport et coach : séances, zones et la vue du coach |
+| [templates/school.md](templates/school.md) | une app d'EPS pour des mineurs : minutes actives et totaux anonymes de la classe |
+| [templates/family.md](templates/family.md) | une app de nouvelles en famille : porté ou non, résumé du jour, alertes. ce n'est pas une alarme médicale |
+| [templates/sleep.md](templates/sleep.md) | une app de coach du sommeil : nuits, routine du soir, bilan de la semaine |
+| [templates/team.md](templates/team.md) | un défi de pas en équipe, uniquement pour ceux qui rejoignent |
+| [templates/calm.md](templates/calm.md) | une app de méditation : respiration guidée avec fréquence cardiaque en direct |
+| [templates/research.md](templates/research.md) | un kit d'étude : le consentement d'abord, des sessions et un export local |
 
 les prompts restent en anglais. cet index existe aussi en [português](README.pt-BR.md) et en
 [español](README.es.md).

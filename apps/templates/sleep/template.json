@@ -1,0 +1,30 @@
+{
+  "id": "sleep",
+  "title": {
+    "en": "sleep coach",
+    "pt-BR": "coach de sono",
+    "es": "coach de sueño",
+    "fr": "coach sommeil"
+  },
+  "summary": {
+    "en": "for sleep coaches and their clients: nights, an evening routine and a weekly report.",
+    "pt-BR": "para coaches de sono e seus clientes: noites, uma rotina da noite e um relatório semanal.",
+    "es": "para coaches de sueño y sus clientes: noches, una rutina nocturna y un informe semanal.",
+    "fr": "pour les coachs sommeil et leurs clients. les nuits, une routine du soir et un bilan de la semaine."
+  },
+  "appName": {
+    "en": "good nights",
+    "pt-BR": "boas noites",
+    "es": "buenas noches",
+    "fr": "bonnes nuits"
+  },
+  "modules": ["sleep", "history", "routine", "weekly"],
+  "keyWidgets": ["sleep", "routine", "weekly"],
+  "background": "gradient",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "sleep-night", "speed": 60 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

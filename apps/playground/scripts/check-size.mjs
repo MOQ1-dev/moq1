@@ -4,7 +4,8 @@
 //   - the recordings (one small chunk each, loaded per device) are over 60 KB gzip together,
 //   - the lazy three-view chunk (3D only) is over 250 KB gzip,
 //   - the lazy status-tile chunk (the shared device-status widget, js + css) plus the shared widget
-//     code it has in common with the studio (the bundler's `core-*` chunk) is over 30 KB gzip,
+//     code it has in common with the studio (the bundler names that shared chunk after one of its
+//     modules: `core-*` before the templates, `device-status-*` since) is over 30 KB gzip,
 //   - the lazy studio chunk ("build your app", js + css) is over 40 KB gzip,
 // or if any file in site/playground/models/ is over 1 MB.
 import fs from "node:fs";
@@ -38,7 +39,7 @@ if (!fs.existsSync(assets)) {
 const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0 };
 for (const name of fs.readdirSync(assets)) {
   const file = path.join(assets, name);
-  if (/^(status-tile|core)-.*\.(js|css)$/.test(name)) sums.tile += gz(file);
+  if (/^(status-tile|core|device-status)-.*\.(js|css)$/.test(name)) sums.tile += gz(file);
   else if (/^studio-.*\.(js|css)$/.test(name)) sums.studio += gz(file);
   else if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
   else if (/^session-.*\.js$/.test(name)) sums.twin += gz(file);

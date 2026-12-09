@@ -60,12 +60,23 @@ CI builds it in the `playground` job of `ci.yml`.
   (web app, android phone, iphone, all labelled "preview") and a country picker that sets the
   preview's language, number and date formats, distance unit and the privacy rules of
   `apps/shared/privacy/regions.json` (from `docs/compliance/`; a country without an entry gets the
-  strictest defaults). the template picker and "start building" are placeholders for the next
-  studio steps. the preview reads the twin's state directly; it does not send protocol bytes.
+  strictest defaults). "start building" is a placeholder for the next studio step. the preview
+  reads the twin's state directly; it does not send protocol bytes.
+- "change template" opens the picker: the starter (a blank layout) and the eight templates of
+  `apps/templates/` (personal wellness, gym, school PE class, family check-in, sleep coach, team
+  challenge, meditation and breathing, research study kit; see `docs/templates/`). picking one
+  sets its modules and look (from its `brand.json`), keeps the app name, platform and country, and plays
+  its sample recording on the twin; "play sample" plays it again. the template cards (zones,
+  trainer view, class totals, routine, weekly report, breathing, consent, sessions, export, and the
+  shared streak, team, check-in and device-status widgets) are in `src/studio/cards.ts`; sample
+  people in them are made up and say so.
 - every studio choice lives in the URL fragment, so a link reopens the same layout:
-  `#studio&m=hr.steps.sleep&th=night&brand=ff5500&accent=112233&bg=gradient&font=system&corners=round&name=my%20app&pf=ios&cc=br&tab=style`.
-  every key is optional, defaults are left out, unknown values fall back to the default. `m=`
-  (empty) means no modules. leaving the studio clears the fragment. nothing goes to a server.
+  `#studio&t=gym&m=hr.steps.sleep&th=night&brand=ff5500&accent=112233&bg=gradient&font=system&corners=round&name=my%20app&pf=ios&cc=br&tab=style`.
+  every key is optional. `t=` picks the template the rest is compared with: values equal to the
+  template's are left out, so `#studio&t=gym` is the whole gym layout; a link never starts the
+  sample on its own. `brand=-` means the theme's own colour, unknown values fall back to the
+  template's, `m=` (empty) means no modules. leaving the studio clears the fragment. nothing goes to
+  a server.
 - the footer is one short legal line linking `/legal/?lang=<lang>`, the site's disclaimer and
   privacy page. that page exists only on the built site (`site/legal/`, served by
   `scripts/serve-site.mjs`), not under `npm run dev`.
@@ -93,7 +104,7 @@ playground itself can never be framed.
 | `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
 | `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
 | `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
-| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
+| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
@@ -119,4 +130,7 @@ heart rate in the app, a fault (not worn, disconnect) showing in it, the languag
 frame, the ring, tabs keeping the app connected, and `/app/` loading on its own. `e2e/studio.spec.ts`
 covers the studio: opening it (tab, [S], link), every feature and style switch, the twin reaching
 the preview, the platform frames, the country picker, the URL round trip, the four languages,
-keyboard use, reduced motion, and no CSP violation with the studio open.
+keyboard use, reduced motion, and no CSP violation with the studio open. `e2e/templates.spec.ts`
+loads each of the eight templates by link and from the picker, checks its sample plays on the twin
+and its key cards react, then checks them again on the ring; plus the four languages, the minors
+note of the school template, the export download and no request to another origin.

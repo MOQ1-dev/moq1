@@ -4,7 +4,16 @@
 // working (demo-path.spec.ts and wiring.spec.ts are not touched by this file).
 
 import { expect, test, type Page } from "@playwright/test";
-import { MODULE_IDS } from "../src/studio/state.ts";
+
+// the module ids come from the switches on the page (state.ts now pulls in the bundler's glob import,
+// which the test runner cannot load)
+async function moduleIds(page: Page): Promise<string[]> {
+  const ids = await page
+    .locator('[data-testid="st-panel-features"] li[data-module]')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.module ?? ""));
+  expect(ids.length).toBeGreaterThanOrEqual(22);
+  return ids;
+}
 
 async function ready(page: Page, url = "/playground/?view=2d&lang=en"): Promise<void> {
   await page.goto(url);
@@ -50,6 +59,7 @@ test.describe("the studio", () => {
   test("every feature switch updates the preview at once", async ({ page }) => {
     await ready(page);
     await openStudio(page);
+    const MODULE_IDS = await moduleIds(page);
     for (const id of MODULE_IDS) {
       const sw = page.getByTestId(`st-mod-${id}`);
       await expect(sw).toBeEnabled();
@@ -283,14 +293,29 @@ test.describe("the studio", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the placeholders say what comes next and do nothing else", async ({ page }) => {
+  test("the starter is the default, the picker opens and closes, and start building says it is coming", async ({ page }) => {
     await ready(page);
     await openStudio(page);
     await expect(page.getByTestId("st-template")).toHaveText("starter");
-    // aria-disabled (not disabled): still reachable by keyboard, so the message can be read
-    await page.getByTestId("st-change-template").focus();
+    await expect(page.getByTestId("st-play")).toBeHidden();
+    const change = page.getByTestId("st-change-template");
+    await expect(page.getByTestId("st-picker")).toBeHidden();
+    await expect(change).toHaveAttribute("aria-expanded", "false");
+    await change.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("st-message")).toContainText("more templates");
+    await expect(page.getByTestId("st-picker")).toBeVisible();
+    await expect(change).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("st-tpl-starter")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("st-picker")).toBeHidden();
+    await expect(change).toHaveAttribute("aria-expanded", "false");
+    await expect(change).toBeFocused();
+    // the button toggles too
+    await change.click();
+    await expect(page.getByTestId("st-picker")).toBeVisible();
+    await change.click();
+    await expect(page.getByTestId("st-picker")).toBeHidden();
+    // aria-disabled (not disabled): still reachable by keyboard, so the message can be read
     await page.getByTestId("st-start").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("st-message")).toContainText("copy the link");

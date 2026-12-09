@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "daily pulse",
+  "tagline": "studio template: personal wellness",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#2563eb", "accent": "#0f9d8a" },
+  "theme": "clear",
+  "corners": "rounded",
+  "font": "inter",
+  "features": ["hr", "steps", "sleep", "goals", "streak"]
+}

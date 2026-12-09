@@ -10,6 +10,24 @@
 .st button[aria-disabled="true"] { border-style: dashed; }
 .st-start { color: #000; background: #55ff55; border-color: #55ff55; }
 @media (hover: hover) { .st .st-start:hover { color: #000; background: #aaffaa; } }
+.st-tpl-summary { color: #aaa; font-size: 0.9em; margin: 0 0 6px; }
+.st-picker {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px;
+  border: 1px solid #333; padding: 8px; margin: 0 0 10px;
+}
+.st-picker[hidden] { display: none; }
+.st-tpl-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+  padding: 6px 8px; font: inherit; color: #ccc; background: #000; border: 1px solid #555; cursor: pointer;
+}
+.st-tpl-card strong { color: #fff; font-weight: normal; }
+.st-tpl-card span { font-size: 0.85em; color: #aaa; }
+.st-tpl-card small { font-size: 0.8em; color: #55ffff; }
+.st-tpl-card .st-tpl-minors { color: #ffff55; }
+.st-tpl-card[aria-pressed="true"] { border-color: #55ff55; box-shadow: inset 3px 0 0 #55ff55; }
+.st-tpl-card:focus-visible { outline: 2px solid #55ff55; outline-offset: 1px; }
+@media (hover: hover) { .st-tpl-card:hover { border-color: #aaa; } }
+.st-compliance .st-minors { color: #ffff55; }
 .st-msg { color: #ffff55; min-height: 0; }
 .st-msg:empty { display: none; }
 .st-hint { display: block; color: #888; font-size: 0.85em; margin: 6px 0 0; }
@@ -112,6 +130,44 @@
 /* brand and accent reach the widgets: the primary button of a card and the progress use them */
 .st-app .moq-w button { border-radius: var(--moq-radius-sm); }
 .st-integrations .moq-w-body { color: var(--moq-color-text-muted); }
+
+/* the template cards (studio/cards.ts): widget classes plus a few layouts of their own */
+.st-card-stack { display: flex; flex-direction: column; gap: var(--moq-space-2); }
+.st-card-note { color: var(--moq-color-text-muted); font-size: var(--moq-font-size-sm); }
+.st-card-ok { color: var(--moq-color-success); }
+.st-card .moq-w-body, .st-card-stack .moq-w-body { margin: 0 0 var(--moq-space-1); }
+.st-card-btn {
+  font: inherit; padding: var(--moq-space-1) var(--moq-space-3); cursor: pointer;
+  color: var(--moq-color-on-brand); background: var(--moq-color-brand); border: 1px solid var(--moq-color-brand);
+}
+.st-card-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.st-card-btn:focus-visible, .st-card input:focus-visible { outline: 2px solid var(--moq-color-focus); outline-offset: 2px; }
+.st-num { font-variant-numeric: tabular-nums; }
+.st-zones-list, .st-rows, .st-checks { list-style: none; margin: 0 0 var(--moq-space-2); padding: 0; }
+.st-zones-list li, .st-rows li {
+  display: flex; justify-content: space-between; gap: var(--moq-space-2); padding: 2px var(--moq-space-1);
+  border-radius: var(--moq-radius-sm); font-size: var(--moq-font-size-sm);
+}
+.st-zones-list li[aria-current="true"] { background: var(--moq-color-accent); color: var(--moq-color-on-accent); font-weight: var(--moq-font-weight-semibold); }
+.st-rows li[data-live] { font-weight: var(--moq-font-weight-semibold); }
+.st-rows li { align-items: center; }
+.st-checks li, .st-check { display: flex; align-items: center; gap: var(--moq-space-2); padding: 2px 0; margin: 0; }
+.st-checks input, .st-check input { accent-color: var(--moq-color-brand); }
+.st-breath {
+  width: 72px; height: 72px; margin: var(--moq-space-2) auto; border-radius: 50%;
+  background: color-mix(in srgb, var(--moq-color-brand) 30%, transparent); border: 2px solid var(--moq-color-brand);
+  transform: scale(0.7);
+}
+.st-breath[data-phase="in"] { transform: scale(1); }
+.st-breath[data-phase="out"] { transform: scale(0.7); }
+@media (prefers-reduced-motion: no-preference) {
+  .st-breath[data-phase="in"] { animation: st-breath-in 4s ease-in-out both; }
+  .st-breath[data-phase="out"] { animation: st-breath-out 6s ease-in-out both; }
+}
+@keyframes st-breath-in { from { transform: scale(0.7); } to { transform: scale(1); } }
+@keyframes st-breath-out { from { transform: scale(1); } to { transform: scale(0.7); } }
+.st-breath-text { text-align: center; }
+.st-hidden-link { display: none; }
 
 /* footer: platform, country, compliance */
 .st-foot {

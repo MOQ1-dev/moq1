@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "breathe",
+  "tagline": "studio template: meditation and breathing",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#0d9488", "accent": "#a78bfa" },
+  "theme": "friendly",
+  "corners": "round",
+  "font": "inter",
+  "features": ["hr", "breathing"]
+}

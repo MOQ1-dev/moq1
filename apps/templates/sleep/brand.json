@@ -1,0 +1,12 @@
+{
+  "$schema": "../../whitelabel-web/brand.schema.json",
+  "name": "good nights",
+  "tagline": "studio template: sleep coach",
+  "logo": "",
+  "region": "unknown",
+  "colors": { "primary": "#6366f1", "accent": "#22d3ee" },
+  "theme": "night",
+  "corners": "rounded",
+  "font": "inter",
+  "features": ["sleep", "history", "routine", "weekly"]
+}

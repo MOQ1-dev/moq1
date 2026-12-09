@@ -43,6 +43,22 @@ looks like. every prompt file has the same four parts:
 | [record-sessions.md](record-sessions.md) | record sensor sessions the twin can play back |
 | [translate-docs.md](translate-docs.md) | translate a doc and keep the translation check green |
 
+## templates
+
+eight prompts, one per studio template. each builds that template as a real app on the twin. the
+"who it is for" pages are in [docs/templates/](../docs/templates/README.md).
+
+| prompt | use it to build |
+|---|---|
+| [templates/personal.md](templates/personal.md) | a personal wellness app: heart rate, steps, sleep, goal, streak |
+| [templates/gym.md](templates/gym.md) | a gym and trainer app: workouts, zones and a trainer view |
+| [templates/school.md](templates/school.md) | a school PE app for minors: activity minutes and anonymous class totals |
+| [templates/family.md](templates/family.md) | a family check-in app: worn or not, daily summary, alerts. not a medical alarm |
+| [templates/sleep.md](templates/sleep.md) | a sleep coach app: nights, evening routine, weekly report |
+| [templates/team.md](templates/team.md) | an opt-in team steps challenge |
+| [templates/calm.md](templates/calm.md) | a meditation app: guided breathing with live heart rate |
+| [templates/research.md](templates/research.md) | a research study kit: consent first, sessions and a local export |
+
 ## translations of this page
 
 [português](README.pt-BR.md) · [español](README.es.md) · [français](README.fr.md). only this index

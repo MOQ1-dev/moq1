@@ -1,0 +1,30 @@
+{
+  "id": "family",
+  "title": {
+    "en": "family check-in",
+    "pt-BR": "check-in da família",
+    "es": "check-in familiar",
+    "fr": "nouvelles de la famille"
+  },
+  "summary": {
+    "en": "for families and carers: is the band worn, a daily activity summary for an invited family member, battery and not-worn alerts. not a medical alarm.",
+    "pt-BR": "para famílias e cuidadores: a pulseira está no pulso, um resumo diário de atividade para um familiar convidado, alertas de bateria e de pulseira fora do pulso. não é um alarme médico.",
+    "es": "para familias y cuidadores: si la pulsera está puesta, un resumen diario de actividad para un familiar invitado, avisos de batería y de pulsera sin poner. no es una alarma médica.",
+    "fr": "pour les familles et les aidants. le bracelet est-il porté, un résumé d'activité du jour pour un proche invité, des alertes de batterie et de bracelet non porté. ce n'est pas une alarme médicale."
+  },
+  "appName": {
+    "en": "stay in touch",
+    "pt-BR": "sempre perto",
+    "es": "siempre cerca",
+    "fr": "toujours proches"
+  },
+  "modules": ["steps", "alerts", "checkin", "device"],
+  "keyWidgets": ["device", "checkin", "alerts"],
+  "background": "plain",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "resting", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

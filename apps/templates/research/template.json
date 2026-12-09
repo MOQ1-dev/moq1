@@ -1,0 +1,30 @@
+{
+  "id": "research",
+  "title": {
+    "en": "research study kit",
+    "pt-BR": "kit de estudo",
+    "es": "kit de estudio",
+    "fr": "kit d'étude"
+  },
+  "summary": {
+    "en": "for wellness researchers: a consent screen, recorded sessions and an export. wellness data only, no diagnosis.",
+    "pt-BR": "para pesquisadores de bem-estar: tela de consentimento, sessões gravadas e exportação. só dados de bem-estar, sem diagnóstico.",
+    "es": "para investigadores de bienestar: pantalla de consentimiento, sesiones grabadas y exportación. solo datos de bienestar, sin diagnóstico.",
+    "fr": "pour la recherche en bien-être. un écran de consentement, des sessions enregistrées et un export. données de bien-être seulement, aucun diagnostic."
+  },
+  "appName": {
+    "en": "study companion",
+    "pt-BR": "companheiro do estudo",
+    "es": "compañero del estudio",
+    "fr": "compagnon d'étude"
+  },
+  "modules": ["hr", "consent", "sessions", "export"],
+  "keyWidgets": ["consent", "sessions", "export"],
+  "background": "plain",
+  "devices": ["band-qc-01", "ring-qc-01"],
+  "samples": {
+    "band-qc-01": { "recording": "workout", "speed": 10 },
+    "ring-qc-01": { "recording": "resting", "speed": 10 }
+  },
+  "minors": false
+}

@@ -4,14 +4,18 @@ import { COUNTRIES, COUNTRY_IDS, REGIONS, regionFor } from "../src/studio/countr
 import { STUDIO_TABLES } from "../src/studio/i18n.ts";
 import {
   MODULE_IDS,
+  TEMPLATES,
   defaultState,
   formatState,
   parseState,
   supportedModules,
+  templateState,
   textOn,
   wantsStudio,
+  type ModuleId,
   type StudioState,
 } from "../src/studio/state.ts";
+import { TEMPLATE_DEFS, TEMPLATE_ORDER, hex6, type TemplateDef } from "../src/studio/templates.ts";
 
 describe("studio state in the fragment", () => {
   it("a bare #studio opens the defaults, and the defaults write a bare #studio", () => {
@@ -66,6 +70,68 @@ describe("studio state in the fragment", () => {
   });
 });
 
+describe("templates in the state", () => {
+  it("every id in the picker order has a loaded definition, and every loaded definition is in the order", () => {
+    for (const id of TEMPLATE_ORDER) expect(TEMPLATE_DEFS.has(id), id).toBe(true);
+    expect([...TEMPLATE_DEFS.keys()].sort()).toEqual([...TEMPLATE_ORDER].sort());
+    expect(TEMPLATES).toEqual(["starter", ...TEMPLATE_ORDER]);
+  });
+
+  it("a template's state has its modules and its brand's look", () => {
+    for (const id of TEMPLATE_ORDER) {
+      const def = TEMPLATE_DEFS.get(id) as TemplateDef;
+      const s = templateState(id);
+      expect(s.template).toBe(id);
+      expect(s.modules, id).toEqual(MODULE_IDS.filter((m) => def.modules.includes(m)));
+      expect(s.modules.length, id).toBe(def.modules.length);
+      expect(s.theme, id).toBe(def.brand.theme ?? "clear");
+      expect(s.brand, id).toBe(hex6(def.brand.colors?.primary));
+      expect(s.accent, id).toBe(hex6(def.brand.colors?.accent));
+      expect(s.background, id).toBe(def.background);
+      expect(s.font, id).toBe(def.brand.font ?? "inter");
+      expect(s.corners, id).toBe(def.brand.corners ?? "rounded");
+      expect(s.platform).toBe("web");
+      expect(s.country).toBe("auto");
+    }
+  });
+
+  it("#studio&t=gym is the gym template with defaults for the rest, and writes back as exactly that", () => {
+    expect(parseState("#studio&t=gym", COUNTRY_IDS)).toEqual(templateState("gym"));
+    expect(formatState(templateState("gym"))).toBe("studio&t=gym");
+    for (const id of TEMPLATE_ORDER) {
+      expect(formatState(templateState(id))).toBe(`studio&t=${id}`);
+      expect(parseState(`#studio&t=${id}`, COUNTRY_IDS)).toEqual(templateState(id));
+    }
+  });
+
+  it("overrides on top of a template round-trip", () => {
+    const base = templateState("gym");
+    const s: StudioState = { ...base, brand: null, theme: "clear", modules: ["hr"], country: "br" };
+    const hash = formatState(s);
+    expect(hash).toContain("t=gym");
+    expect(hash).toContain("brand=-");
+    expect(parseState(`#${hash}`, COUNTRY_IDS)).toEqual(s);
+    expect(parseState("#studio&t=gym&brand=-", COUNTRY_IDS).brand).toBeNull();
+  });
+
+  it("an unknown template falls back to the starter", () => {
+    expect(parseState("#studio&t=nope", COUNTRY_IDS)).toEqual(defaultState());
+    expect(parseState("#studio&t=", COUNTRY_IDS)).toEqual(defaultState());
+  });
+
+  it("every template module is a known module that both catalog devices can feed", () => {
+    for (const def of TEMPLATE_DEFS.values()) {
+      for (const m of def.modules) {
+        expect((MODULE_IDS as readonly string[]).includes(m), `${def.id}/${m}`).toBe(true);
+        for (const [device, caps] of Object.entries(CAPABILITIES)) {
+          expect(supportedModules(caps).has(m as ModuleId), `${def.id}/${m} on ${device}`).toBe(true);
+        }
+      }
+      for (const k of def.keyWidgets) expect(def.modules, `${def.id} key widget ${k}`).toContain(k);
+    }
+  });
+});
+
 describe("modules and devices", () => {
   it("both devices of the catalog feed every module (the switches start enabled)", () => {
     for (const caps of Object.values(CAPABILITIES)) {
@@ -114,6 +180,20 @@ describe("studio strings", () => {
 
   it("french has a no-break space before a colon or a semicolon", () => {
     for (const text of Object.values(STUDIO_TABLES.fr)) expect(text).not.toMatch(/ [:;]/);
+  });
+});
+
+describe("heart-rate zones", () => {
+  it("start exactly at 50, 60, 70, 80 and 90% of the maximum (no floating-point slip)", async () => {
+    const { zoneOf } = await import("../src/studio/cards.ts");
+    expect(zoneOf(94, 190)).toBe(0);
+    expect(zoneOf(95, 190)).toBe(1);
+    expect(zoneOf(113, 190)).toBe(1);
+    expect(zoneOf(114, 190)).toBe(2);
+    expect(zoneOf(133, 190)).toBe(3);
+    expect(zoneOf(152, 190)).toBe(4);
+    expect(zoneOf(171, 190)).toBe(5);
+    expect(zoneOf(230, 190)).toBe(5);
   });
 });
 
