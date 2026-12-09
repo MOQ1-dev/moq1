@@ -26,7 +26,7 @@ declare global {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// [B] goes home: the github org page is MOQ1.dev's home (owner, 2026-12-09). The front door at
+// [B] goes home: the github org page is MOQ1.dev's home, where all the information is. The front door at
 // moq1.dev stays reachable by typing it; no page on the site links "/" as home.
 const HOME = "https://github.com/MOQ1-dev";
 

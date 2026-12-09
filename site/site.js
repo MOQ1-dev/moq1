@@ -144,7 +144,8 @@
   function manualPublic() { return body.getAttribute("data-manual-public") === "true"; }
 
   // On the legal and reservation pages, [ENTER] is "back to MOQ1.dev": the github org page, our
-  // home (owner, 2026-12-09). Those links carry data-home; on the front door [ENTER] is the Manual.
+  // home, where all the information is. Those links carry data-home; on the front door [ENTER]
+  // is the Manual.
   function isHome(a) { return a.hasAttribute("data-home"); }
 
   // [ENTER] opens the Manual; while the Manual is private, it says so instead.

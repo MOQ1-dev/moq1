@@ -15,6 +15,7 @@ from typing import Any
 
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.datastructures import Headers
+from websockets.exceptions import ConnectionClosedError
 from websockets.http11 import Request, Response
 
 from moq1.core.engine import Outgoing
@@ -183,6 +184,8 @@ class WebSocketTransport(Transport):
                     if not isinstance(e, HostError | KeyError | ValueError | TypeError):
                         log.exception("unexpected error on /ble")
                     sender.push(dumps({"op": "error", "message": str(e) or type(e).__name__}))
+        except ConnectionClosedError:
+            _log_abrupt_close("/ble")
         finally:
             host.remove_notify_listener(on_notify)
             host.remove_link_listener(on_link)
@@ -239,10 +242,18 @@ class WebSocketTransport(Transport):
                     if not isinstance(e, HostError | KeyError | ValueError | TypeError):
                         log.exception("unexpected error on /control")
                     sender.push(dumps({"type": "error", "message": str(e) or type(e).__name__}))
+        except ConnectionClosedError:
+            _log_abrupt_close("/control")
         finally:
             host.unsubscribe(callback)
             self._sessions.discard(sender)
             await sender.stop()
+
+
+def _log_abrupt_close(path: str) -> None:
+    """A client that exits without a close frame (an MCP client killed, a closed laptop) is
+    normal for a local twin: one line, not a traceback that reads like a crash."""
+    log.info("%s: client went away without a close frame", path)
 
 
 def _no_constants(name: str) -> Any:

@@ -6,7 +6,7 @@
 import type { Lang } from "./lang.ts";
 
 const en = {
-  pageTitle: "MOQ1 playground",
+  pageTitle: "playground · MOQ1.dev",
   promptText: "twin in your browser, app next to it",
   back: "back to MOQ1.dev",
   deviceLabel: "device:",
@@ -105,7 +105,7 @@ export type Key = keyof typeof en;
 type Table = Record<Key, string>;
 
 const pt: Table = {
-  pageTitle: "playground do MOQ1",
+  pageTitle: "playground · MOQ1.dev",
   promptText: "gêmeo digital no seu navegador, o app ao lado",
   back: "voltar para MOQ1.dev",
   deviceLabel: "dispositivo:",
@@ -201,7 +201,7 @@ const pt: Table = {
 };
 
 const es: Table = {
-  pageTitle: "playground de MOQ1",
+  pageTitle: "playground · MOQ1.dev",
   promptText: "gemelo digital en tu navegador, la app al lado",
   back: "volver a MOQ1.dev",
   deviceLabel: "dispositivo:",
@@ -297,7 +297,7 @@ const es: Table = {
 };
 
 const fr: Table = {
-  pageTitle: "playground MOQ1",
+  pageTitle: "playground · MOQ1.dev",
   promptText: "jumeau numérique dans ton navigateur, l'app à côté",
   back: "retour à MOQ1.dev",
   deviceLabel: "appareil :",

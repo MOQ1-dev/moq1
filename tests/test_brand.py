@@ -115,15 +115,7 @@ def test_hosted_app_gets_the_favicon_set_only_in_site_mode():
         assert all(link in text for link in FAVICON_LINKS) and "logo.svg" not in text
 
 
-@pytest.mark.parametrize(
-    "page",
-    [
-        SITE / "index.html",
-        SITE / "legal" / "index.html",
-        ROOT / "apps" / "playground" / "index.html",
-    ],
-    ids=lambda p: str(p.relative_to(ROOT)),
-)
+@pytest.mark.parametrize("page", SERVED_PAGES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_small_decorative_mark_on_the_page(page):
     text = page.read_text(encoding="utf-8")
     body = text.split("<body", 1)[1]

@@ -60,6 +60,10 @@ one branch and one pull request per change, with CI green before it is merged. s
 with a source are the most useful contribution. read [AGENTS.md](../AGENTS.md) for the rules. report
 a vulnerability privately: [SECURITY.md](../SECURITY.md).
 
+developer setup: python 3.11+ with [uv](https://docs.astral.sh/uv/) for the twin and the CLI;
+node 22 with npm 10 for the typescript projects (npm 11 fails `npm ci --prefix <dir>` on our lock
+files). the commands are in [AGENTS.md](../AGENTS.md), "developer setup".
+
 [docs/official-sources.md](official-sources.md) lists the only places MOQ1 publishes; how to
 check a release download is in [docs/verify-releases.md](verify-releases.md).
 

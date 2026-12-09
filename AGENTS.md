@@ -146,6 +146,14 @@ uv run ruff check . && uv run ruff format --check . && uv run pytest -q
 uv run python tools/style_check.py        # lowercase-prose check for public text
 ```
 
+the typescript projects (`sdk/ts`, `twin/ts`, `apps/*`, `examples/*`) need node 22 with npm 10,
+as in CI: install with `npm ci --prefix <dir>`. npm 11 fails that command on our lock files
+(it reports the project itself as missing from the lock file).
+
+all-lowercase prose is MOQ1's own house style, checked by `tools/style_check.py` on this repo's
+public text. it does not bind a builder's own app: write the UI text of `apps/<name>/` in
+whatever case your brand uses.
+
 run the vendor guard by hand with `python tools/vendor_guard.py --all` (whole tree), `--staged`,
 `--range <a>..<b>` or a list of paths.
 
@@ -153,9 +161,9 @@ CI (`.github/workflows/ci.yml`) runs lint, tests, the vendor guard (whole tree a
 in the PR), the generated-docs and generated-SDK freshness checks (`moq1 docs --check`,
 `moq1 sdk --check`), the SDK's typescript tests, the white-label app (typecheck, unit tests,
 build, playwright end-to-end against the twin) and the README quickstart on ubuntu. the clean-mac
-quickstart is a separate workflow (`.github/workflows/quickstart-macos.yml`) that runs on main,
-nightly and on demand, never on PRs. translations are checked by a separate workflow that warns
-but never blocks.
+quickstart is a separate workflow (`.github/workflows/quickstart-macos.yml`) that runs only when
+started by hand (mac runner minutes are expensive), never on PRs. translations are checked by a
+separate workflow that warns but never blocks.
 
 ## contributing
 

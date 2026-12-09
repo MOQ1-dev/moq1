@@ -1,14 +1,10 @@
-# The clean-Mac quickstart check. It is deliberately NOT a pull_request check: GitHub's free
-# Mac runners are often unavailable, and a job waiting for one blocks merges until it times out.
-# PRs prove the quickstart on Ubuntu (job `quickstart-ubuntu` in ci.yml); this workflow proves
-# it on a Mac after merge (push to main), nightly, and on demand.
+# The clean-Mac quickstart check. It runs on demand only (workflow_dispatch): macOS runner
+# minutes cost ten times the Linux ones, free Mac runners are often unavailable, and runs started
+# on every push to main were cancelled by the next push anyway. PRs prove the quickstart on
+# Ubuntu (job `quickstart-ubuntu` in ci.yml); start this one by hand before a release or a demo.
 name: quickstart-macos
 
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:

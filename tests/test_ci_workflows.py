@@ -42,8 +42,8 @@ def test_no_macos_job_on_pull_request() -> None:
 def test_quickstart_macos_is_its_own_workflow() -> None:
     workflow = _load(WORKFLOWS / "quickstart-macos.yml")
     triggers = _triggers(workflow)
-    assert "pull_request" not in triggers
-    assert {"push", "schedule", "workflow_dispatch"} <= triggers
+    # on demand only: macOS minutes cost 10x, and push runs were cancelled by newer pushes
+    assert triggers == {"workflow_dispatch"}
     job = workflow["jobs"]["quickstart-macos"]
     assert job["timeout-minutes"] == 45
     assert any("macos" in r for r in _runs_on(job))

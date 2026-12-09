@@ -267,6 +267,31 @@ def test_disconnect_fault_closes_the_ble_socket_and_it_comes_back(spec, codec):
     serving(spec, body)
 
 
+def test_client_gone_without_close_frame_logs_one_line(spec, caplog):
+    """An MCP client that exits without a close frame used to print two full tracebacks."""
+    caplog.set_level("INFO")
+
+    async def body(t, host):
+        for url in (t.ble_url, t.control_url):
+            ws = await connect(url)
+            await recv_json(ws)
+            ws.transport.abort()  # drop the TCP link: no close frame
+        for _ in range(50):  # the server notices on its next read
+            if len([r for r in caplog.records if "without a close frame" in r.getMessage()]) == 2:
+                break
+            await asyncio.sleep(0.05)
+        async with connect(t.ble_url) as again:  # the twin keeps serving
+            assert (await recv_json(again))["op"] == "link"
+
+    serving(spec, body)
+    lines = [r.getMessage() for r in caplog.records if "without a close frame" in r.getMessage()]
+    assert sorted(lines) == [
+        "/ble: client went away without a close frame",
+        "/control: client went away without a close frame",
+    ]
+    assert not [r for r in caplog.records if r.levelname == "ERROR" or r.exc_info]
+
+
 def test_reboot_command_drops_the_ble_socket(spec, codec):
     async def body(t, host):
         async with connect(t.ble_url) as ws:

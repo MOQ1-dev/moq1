@@ -294,7 +294,7 @@ test.describe("the page", () => {
     await expect(page.getByTestId("sim-banner")).toContainText("simulado");
     await expect(page.getByTestId("translation-note")).toContainText("traduzido do inglês");
     expect(new URL(page.url()).searchParams.get("lang")).toBe("pt");
-    // [B] goes home to the github org in every language (owner, 2026-12-09), labelled MOQ1.dev
+    // [B] goes home to the github org in every language (our home page), labelled MOQ1.dev
     await expect(page.getByTestId("back-link")).toHaveAttribute("href", "https://github.com/MOQ1-dev");
     await expect(page.getByTestId("back-link")).toContainText("voltar para MOQ1.dev");
     await page.keyboard.press("l"); // the L key: es
@@ -399,7 +399,7 @@ test.describe("the front door", () => {
     await expect(page.locator("#session .ok")).toHaveCount(1);
     await expect(page.locator(".menu > *")).toHaveCount(2);
     await expect(page.locator("#m-enter")).toContainText("[ENTER] build yourself");
-    // the order on screen (owner, 2026-12-10): the agent prompt sits below the menu
+    // the order on screen: the keys first, then the agent prompt below the menu
     const tops: number[] = [];
     for (const sel of ["#session", "#m-enter", "#m-lang", ".ask-label", "#ask", "h1.crew", "footer.legal"]) {
       tops.push((await page.locator(sel).boundingBox())!.y);

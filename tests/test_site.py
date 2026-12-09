@@ -2,7 +2,9 @@
 
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -93,6 +95,82 @@ def test_no_external_scripts():
         assert not inline, f"inline script {path.name}"
 
 
+APPS = SITE.parent / "apps"
+# every page moq1.dev serves: the static pages, the playground and hosted-app sources, and their
+# build output when it is present (after `npm run build` / `build:site`)
+SERVED_HTML = sorted(
+    {p for p in SITE.rglob("*.html")}
+    | {APPS / "playground" / "index.html", APPS / "whitelabel-web" / "index.html"}
+)
+SERVED_CSS = sorted(
+    {p for p in SITE.rglob("*.css")}
+    | {p for app in ("playground", "whitelabel-web") for p in (APPS / app / "src").rglob("*.css")}
+)
+# <link rel> values that load a resource (canonical, alternate and the like only name a URL)
+LOADING_RELS = {"stylesheet", "preload", "modulepreload", "prefetch", "icon", "manifest"}
+
+
+class _Resources(HTMLParser):
+    """Collects the URLs a page loads: <script src> and resource <link href>."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.urls: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v or "" for k, v in attrs}
+        if tag == "script" and a.get("src"):
+            self.urls.append(a["src"])
+        if tag == "base" and a.get("href"):  # a foreign <base> makes every path foreign
+            self.urls.append(a["href"])
+        rels = set(a.get("rel", "").lower().split())
+        if tag == "link" and a.get("href") and (rels & LOADING_RELS or "apple-touch-icon" in rels):
+            self.urls.append(a["href"])
+
+
+def _foreign(url: str) -> bool:
+    """Any URL with a scheme or a host is not the page's own: on moq1.dev, workers.dev or a
+    preview host, only a path stays same-origin. The CSP (script-src/style-src 'self') blocks
+    the rest in the browser; this catches it in the repo first."""
+    parts = urlsplit(url.strip())
+    return bool(parts.scheme or parts.netloc)
+
+
+@pytest.mark.parametrize("page", SERVED_HTML, ids=lambda p: str(p.relative_to(SITE.parent)))
+def test_served_page_loads_scripts_and_styles_only_from_its_own_host(page):
+    parser = _Resources()
+    parser.feed(page.read_text(encoding="utf-8"))
+    foreign = [u for u in parser.urls if _foreign(u)]
+    assert not foreign, foreign
+
+
+@pytest.mark.parametrize("sheet", SERVED_CSS, ids=lambda p: str(p.relative_to(SITE.parent)))
+def test_stylesheet_imports_nothing_from_another_host(sheet):
+    text = sheet.read_text(encoding="utf-8")
+    refs = re.findall(r"""@import\s+(?:url\()?\s*["']?([^"')\s;]+)""", text)
+    refs += re.findall(r"""url\(\s*["']?([^"')\s]+)""", text)
+    # inline data: images and fonts in CSS are fine; pages stay strict (no data: scripts or styles)
+    foreign = [u for u in refs if _foreign(u) and not u.startswith("data:")]
+    assert not foreign, foreign
+
+
+def test_foreign_resource_check_catches_an_injected_script():
+    """a script tag a CDN injects into the page (an analytics beacon, say) must fail the check;
+    the canonical link and same-origin files must not."""
+    parser = _Resources()
+    parser.feed(
+        '<script defer src="https://static.example.net/beacon.js"></script>'
+        '<link rel="stylesheet" href="//cdn.example.org/x.css"><link rel="canonical" '
+        'href="https://moq1.dev/"><script src="/site.js"></script>'
+        '<base href="https://example.com/">'
+    )
+    assert [u for u in parser.urls if _foreign(u)] == [
+        "https://static.example.net/beacon.js",
+        "//cdn.example.org/x.css",
+        "https://example.com/",
+    ]
+
+
 def test_all_languages_for_each_key():
     blocks = lang_blocks()
     assert tuple(blocks) == LANGS
@@ -133,8 +211,8 @@ def test_front_door_is_one_calm_screen():
     """the terminal session, [ENTER] and [L], the agent prompt, the hero line, one legal line."""
     assert 'data-manual-public="true"' in INDEX
     main = INDEX.split("<main", 1)[1].split("</main>", 1)[0]
-    # the session opens the page; the menu, then the agent prompt below it (owner, 2026-12-10);
-    # the hero line closes it, above the legal line (owner, 2026-12-09)
+    # the session opens the page; the menu, then the agent prompt below it (what to do first,
+    # then what to hand an agent); the hero line closes it, above the legal line
     order = [
         'id="session"',
         'id="m-enter"',
@@ -183,7 +261,7 @@ def test_agent_prompt_in_every_language():
         ):
             prose = prose.replace(keep, "")
         assert prose == prose.lower(), lang
-        assert len(ask) < 450, lang  # two repos and the ask-then-build steps (owner, 2026-12-09)
+        assert len(ask) < 450, lang  # two repos and the ask-then-build steps, short enough to paste
     en = lang_blocks()["en"]
     assert re.search(r'^\s+ask: "(.*)",$', en, re.M).group(1) in INDEX
     assert 'getElementById("ask")' in JS
@@ -232,6 +310,8 @@ def test_legal_page_holds_the_full_texts_in_four_languages():
 def test_reserve_page():
     page = (SITE / "reserve" / "index.html").read_text(encoding="utf-8")
     assert "<form" not in page and "<input" not in page
+    # no Manual link here, so the Manual's public flag has nothing to switch
+    assert "data-manual-public" not in page
     for lang, block in lang_blocks().items():
         assert "18" in re.search(r"rsvAge: \"(.*)\"", block).group(1), lang
 
@@ -244,7 +324,7 @@ ENTER["fr"] = "construis-le toi-même"
 
 
 def test_back_goes_to_the_github_org_never_to_the_site_root():
-    """github.com/MOQ1-dev is home (owner, 2026-12-09): every back command on the site goes there,
+    """github.com/MOQ1-dev is home: every back command on the site goes there,
     labelled "back to MOQ1.dev"; the front door's [ENTER] stays the Manual."""
     for lang, block in lang_blocks().items():
         assert re.search(r'^\s+back: "(.*)",$', block, re.M).group(1) == BACK[lang], lang

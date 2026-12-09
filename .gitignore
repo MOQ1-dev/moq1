@@ -11,7 +11,7 @@ KICKOFF.md
 *.zip
 *.xcuserstate
 
-# --- Raw packet logs from the real band (§4: captures/ is gitignored) ------
+# --- Raw packet logs from the real band: they hold personal health data ---
 captures/*
 !captures/README.md
 

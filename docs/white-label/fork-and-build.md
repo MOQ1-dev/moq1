@@ -148,6 +148,21 @@ before you publish, delete the example folders you do not want to ship from `int
 folders with a `brand.json` are copied to `brands/`), and read your `brand.json` once more as a
 stranger would.
 
+## a standalone app under `apps/<name>/`
+
+starting from scratch instead of forking? a small vite app in its own folder needs three things,
+all copied from `apps/whitelabel-web/vite.config.ts`:
+
+1. **the SDK by alias:** `resolve.alias` maps `@moq1/sdk` to `../../sdk/ts/src/index.ts`, and
+   `server.fs.allow` includes the repo root so vite may serve it. no npm package, no copied files.
+2. **the `/twin` proxy:** `server.proxy["/twin"]` forwards to `ws://127.0.0.1:4242` with
+   `ws: true` and strips the `/twin` prefix; the app connects to `/twin/ble` on its own origin.
+3. **the `Origin` rule:** the twin only accepts its own `Origin`, so the proxy sets that header to
+   `http://127.0.0.1:4242` on every websocket upgrade (`proxyReqWs`). without it the twin refuses
+   the connection.
+
+vite listens on `localhost`, not `127.0.0.1`, so open `http://localhost:<port>/`.
+
 ## checks before you push
 
 ```sh

@@ -1,4 +1,4 @@
-<!-- translation-of: docs/overview.md @ 29926c03f99dad85a3c422b7aa0028d6dcef4a4a -->
+<!-- translation-of: docs/overview.md @ 3bd9e337e0c54ba85793000268175db02de0b3c8 -->
 # visão geral
 
 traduzido do inglês; se houver diferença, vale o inglês.
@@ -61,6 +61,10 @@ discord: abrindo em breve.
 um branch e um pull request por mudança, com o CI verde antes do merge. correções na especificação,
 com fonte, são a contribuição mais útil. leia o [AGENTS.md](../../AGENTS.md) para conhecer as regras.
 para relatar uma vulnerabilidade em privado: [SECURITY.md](../../SECURITY.md).
+
+ambiente de desenvolvimento: python 3.11+ com [uv](https://docs.astral.sh/uv/) para o twin e a
+CLI; node 22 com npm 10 para os projetos em typescript (o npm 11 falha em `npm ci --prefix <dir>`
+com os nossos lock files). os comandos estão no [AGENTS.md](../../AGENTS.md), "developer setup".
 
 o [docs/official-sources.md](../official-sources.md) lista os únicos lugares onde a MOQ1 publica;
 como conferir o download de uma versão está em [docs/verify-releases.md](../verify-releases.md).
