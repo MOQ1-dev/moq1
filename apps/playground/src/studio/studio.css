@@ -135,6 +135,8 @@
 .st-logo[hidden], .st-mark[hidden] { display: none; }
 .st-app-name { font-weight: var(--moq-font-weight-semibold); font-size: var(--moq-font-size-lg); overflow-wrap: anywhere; }
 .st-today { margin: 0; color: var(--moq-color-text-muted); font-size: var(--moq-font-size-sm); font-variant-numeric: tabular-nums; }
+.st-live-note { margin: 0; padding-left: 6px; border-left: 3px solid var(--moq-color-warning); color: var(--moq-color-text); font-size: var(--moq-font-size-sm); }
+.st-live-note[hidden] { display: none; }
 .st-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--moq-space-3); align-items: start; }
 .st-frame:not([data-platform="web"]) .st-modules { grid-template-columns: minmax(0, 1fr); }
 .st-empty { color: var(--moq-color-text-muted); margin: 0; }

@@ -75,6 +75,9 @@ export interface StudioHandle {
   readonly el: HTMLElement;
   setLang(lang: Lang): void;
   setSession(session: StudioSession | null): void;
+  /** Values from the real band laid over the twin's (heart rate, steps, battery, link...), or null
+   *  to follow the twin again. Sleep, history and recordings stay the twin's. */
+  setLive(live: Partial<Snapshot> | null): void;
   /** Show the studio and put its state in the address. */
   open(): void;
   /** Hide it; the state is kept in memory for the next open, the fragment is cleared by the page. */
@@ -148,7 +151,7 @@ class Studio implements StudioHandle {
   private readonly ctx: CardCtx = {
     at: (key, p) => this.at(key, p),
     host: () => this.session?.host ?? null,
-    snap: () => this.snap ?? this.session?.host.snapshot() ?? null,
+    snap: () => this.view(),
     locale: () => this.locale(),
     maxHr: () => templateDef(this.state.template)?.brand.workout?.maxHr ?? 190,
     consentGates: () => this.state.modules.includes("consent"),
@@ -208,6 +211,8 @@ class Studio implements StudioHandle {
   private readonly appMark = h("span", { class: "st-mark", "aria-hidden": "true" });
   private readonly appName = h("span", { class: "st-app-name", "data-testid": "st-app-name" });
   private readonly appToday = h("p", { class: "st-today", "data-testid": "st-today" });
+  private readonly liveNote = h("p", { class: "st-live-note", hidden: true, "data-testid": "st-live-note" });
+  private live: Partial<Snapshot> | null = null;
   private readonly appBody = h("div", { class: "st-modules", "data-testid": "st-modules" });
   private readonly appEmpty = h("p", { class: "st-empty", "data-testid": "st-empty" });
   private readonly templateName = h("strong", { "data-testid": "st-template" });
@@ -294,6 +299,20 @@ class Studio implements StudioHandle {
   }
 
   // --- words
+
+  setLive(live: Partial<Snapshot> | null): void {
+    this.live = live;
+    this.liveNote.hidden = !live;
+    if (this.el.hidden) return;
+    if (live) this.schedule();
+    else this.tick(true);
+  }
+
+  /** The twin's last state, with the real band's values over it while the preview follows the band. */
+  private view(): Snapshot | null {
+    const base = this.snap ?? this.session?.host.snapshot() ?? null;
+    return base && this.live ? { ...base, ...this.live } : base;
+  }
 
   private t(key: Key, p?: Record<string, string | number>): string {
     return st(this.lang, key, p);
@@ -521,7 +540,7 @@ class Studio implements StudioHandle {
     this.lab(this.app, "previewAria", "aria-label");
     const appBar = h("header", { class: "st-app-bar" }, this.appMark, this.appLogo, this.appName);
     this.appMark.append(icon("heartbeat", { size: 18 }));
-    this.app.append(appBar, this.appToday, this.appBody, this.appEmpty);
+    this.app.append(appBar, this.lab(this.liveNote, "liveReal"), this.appToday, this.appBody, this.appEmpty);
     const chrome = h(
       "div",
       { class: "st-chrome", "aria-hidden": "true" },
@@ -1069,8 +1088,9 @@ class Studio implements StudioHandle {
   /** Push the twin's values into the mounted widgets; each one redraws only when its props change. */
   private tick(force: boolean): void {
     if (this.disposed || !this.session) return;
-    const s = this.snap ?? this.session.host.snapshot();
+    const s = this.view() ?? this.session.host.snapshot();
     const host = this.session.host;
+    this.liveNote.hidden = !this.live;
     const locale = this.locale();
     const c = countryFor(this.state.country);
 

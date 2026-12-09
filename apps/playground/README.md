@@ -101,6 +101,17 @@ CI builds it in the `playground` job of `ci.yml`.
   sample on its own. `brand=-` means the theme's own colour, unknown values fall back to the
   template's, `m=` (empty) means no modules. leaving the studio clears the fragment. nothing goes to
   a server.
+- **[R] real band** (shown only where the browser has web bluetooth on a secure page: desktop chrome
+  and edge) opens a panel next to the twin, its own chunk (`src/realband.ts`, `src/realband/`). it
+  first says what the page reads and that nothing leaves the browser, then the connect button opens
+  the browser's device chooser with the spec's scan filter (or, ticked, every nearby device with
+  the spec's services declared). the band is read through the SDK codec (`realband/client.ts`):
+  clock, battery, firmware and hardware texts, live heart rate with its keep-alive, the device
+  reports. the values show in the panel and, by default, the studio preview follows them (heart
+  rate, steps, battery, link; sleep and history stay the twin's). disconnect, the [x], [R] again or
+  another device lets the band go; a dropped link is tried again three times. the tests put the twin
+  behind a mocked `navigator.bluetooth` (`test/twin-bluetooth.ts`, `e2e/realband.spec.ts`); CI never
+  touches a radio. guide and hardware-day checklist: [docs/real-band-browser.md](../../docs/real-band-browser.md).
 - the footer is one short legal line linking `/legal/?lang=<lang>`, the site's disclaimer and
   privacy page. that page exists only on the built site (`site/legal/`, served by
   `scripts/serve-site.mjs`), not under `npm run dev`.
@@ -129,12 +140,15 @@ playground itself can never be framed.
 | `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
 | `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
 | `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `config.ts` (`moq1.app.json`, its check, the prompt), `build.ts` (the start building panel), `saved.ts` (layouts saved in the browser), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
+| `src/realband.ts`, `src/realband/` | the real band mode (its own chunk): the panel, `link.ts` (web bluetooth, bytes only), `client.ts` (the SDK codec, values), `scan.ts` (scan options from the spec), `i18n.ts` (its four languages), `realband.css`. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
 size budget (gzip, checked by `build`): page shell 30 KB, twin chunk 120 KB, recordings 60 KB,
 three.js chunk 250 KB (loaded only in 3D), status tile plus the shared widget code 30 KB, studio
-40 KB (loaded only when it opens), any model file 1 MB (there is none today). no CDN:
+40 KB (loaded only when it opens), real band 20 KB (loaded only when switched on; the SDK it shares
+with the twin sits in a `registry-*` chunk counted with the twin), any model file 1 MB (there is
+none today). no CDN:
 everything is bundled.
 
 ## tests
@@ -158,7 +172,11 @@ keyboard use, reduced motion, and no CSP violation with the studio open. `e2e/te
 loads each of the eight templates by link and from the picker, checks its sample plays on the twin
 and its key cards react, then checks them again on the ring; plus the four languages, the minors
 note of the school template, the export download and no request to another origin.
-`e2e/build.spec.ts` covers the start building panel: the download checked against the schema, opening
+`e2e/realband.spec.ts` covers the real band mode with the page's own twin behind a mocked
+`navigator.bluetooth`: hidden without web bluetooth, the permission text before any request, the
+spec's scan filter, values through the codec (a slider and a fault reach the panel), the studio
+following and letting go, a dropped link coming back, refusals, the device switch, four languages
+and no other origin. `e2e/build.spec.ts` covers the start building panel: the download checked against the schema, opening
 valid and invalid files, the other-device switch, the share link, saved layouts (reload, the limit of
 20, a browser that refuses storage), the agent prompt, the CLI line, the country list, the four
 languages and the keyboard.

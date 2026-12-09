@@ -70,7 +70,7 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
 .app-views { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .app-views [role="tab"][aria-selected="true"] { color: #000; background: #aaa; }
 .app-views [role="tab"][aria-selected="true"] .key { color: #000; }
-#app-live[hidden], #studio-root[hidden] { display: none; }
+#app-live[hidden], #studio-root[hidden], #real-toggle[hidden], #real-root[hidden] { display: none; }
 @media (min-width: 900px) { .split[data-studio="on"] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 .split[data-studio="on"] .pane-app { position: static; }
 .studio-loading { color: #55ffff; }

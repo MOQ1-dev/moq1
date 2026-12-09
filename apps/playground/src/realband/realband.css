@@ -1,0 +1,26 @@
+/* The real-band panel: the page's terminal look, a yellow frame so it never reads as the twin. */
+.rb { border: 1px solid #ffff55; padding: 10px 12px; margin: 0 0 16px; }
+.rb[hidden] { display: none; }
+.rb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rb-head h2 { color: #ffff55; }
+.rb h3 { margin: 10px 0 4px; font-size: 1em; font-weight: normal; color: #55ffff; }
+.rb-perm[hidden], .rb-values[hidden], .rb-follow[hidden], .rb-warn[hidden], .rb-note[hidden] { display: none; }
+.rb-note { color: #777; font-size: 0.9em; }
+.rb-warn { color: #ff5555; }
+.rb-check { display: flex; align-items: center; gap: 6px; margin: 8px 0; cursor: pointer; }
+.rb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.rb-actions button[hidden] { display: none; }
+.rb-connect { color: #000; background: #ffff55; border-color: #ffff55; padding: 4px 12px; }
+.rb-status { color: #55ffff; min-height: 1.5em; }
+.rb-status[data-state^="fail_"], .rb-status[data-state="lostFinal"] { color: #ff5555; }
+.rb-values { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 8px 0; }
+.rb-values dt { color: #777; }
+.rb-values dd { margin: 0; color: #fff; overflow-wrap: anywhere; }
+
+/* twin | real band: side by side where the device half has room, stacked (real band first) below */
+#real-root[hidden] { display: none; }
+@media (min-width: 1280px) {
+  .pane-device[data-real="on"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pane-device[data-real="on"] #real-root { order: 2; }
+  .pane-device[data-real="on"] #device-root { order: 1; }
+}

@@ -26,6 +26,9 @@ the day a band (and a ring) arrives. about 30 minutes per device, most of it wea
    report redacts health data; the numbers behind the probe answers are shown only in your
    terminal.
 
+7. the browser check: the playground's real band mode, over web bluetooth in chrome
+   ([real-band-browser.md](real-band-browser.md#hardware-day-the-browser-check), about 15 minutes).
+
 to rehearse all of this without hardware, add `--sim` to every command: the twin plays the band,
 the report is called `simulated` and nothing in `device.yaml` changes.
 

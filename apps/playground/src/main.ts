@@ -16,6 +16,7 @@ import { h } from "./dom.ts";
 import { tr, type Key } from "./i18n.ts";
 import { detectLang, htmlLang, nextLang, type Lang } from "./lang.ts";
 import { DevicePanel } from "./panel.ts";
+import type { RealBandHandle } from "./realband.ts";
 import type { PlaygroundHandle, Session } from "./session.ts";
 import type { StudioHandle } from "./studio.ts";
 import type { ViewMode } from "./views/index.ts";
@@ -52,6 +53,17 @@ const wantsStudio = () => new URLSearchParams(location.hash.slice(1)).has("studi
 let appView: "app" | "studio" = wantsStudio() ? "studio" : "app";
 let studio: StudioHandle | null = null;
 let studioLoad: Promise<StudioHandle | null> | null = null;
+
+// The real-band mode (Web Bluetooth): a toggle shown only where the browser has the API on a secure
+// page. Its panel is its own chunk; while it follows a band, the studio preview gets the band's values.
+// (the same test as webBluetooth() in realband/link.ts, repeated so the shell does not import it)
+const hasWebBluetooth = (): boolean => {
+  const bt = (navigator as { bluetooth?: { requestDevice?: unknown } }).bluetooth;
+  return window.isSecureContext && typeof bt?.requestDevice === "function";
+};
+let realOn = false;
+let real: RealBandHandle | null = null;
+let realLive: Parameters<StudioHandle["setLive"]>[0] = null;
 
 const t = (key: Key, p?: Record<string, string | number>) => tr(lang, key, p);
 
@@ -91,6 +103,7 @@ function applyLang(): void {
   document.querySelector("[data-testid='legal-link']")?.setAttribute("href", `/legal/?lang=${lang}`);
   panel?.setT(t, htmlLang(lang) as WidgetLang);
   studio?.setLang(lang);
+  real?.setLang(lang);
   if (!session) $("status").textContent = t("loading");
   writeAddress();
 }
@@ -149,7 +162,7 @@ async function start(): Promise<void> {
     // The app finds the twin here, so this comes before the frame gets its address.
     window.moq1Playground = { host: next.host, deviceId };
     status.textContent = "";
-    panel = new DevicePanel($("pane-device"), {
+    panel = new DevicePanel($("device-root"), {
       session: next,
       category: DEVICES[deviceId as keyof typeof DEVICES].category,
       mode: wantedMode,
@@ -171,6 +184,7 @@ async function start(): Promise<void> {
 async function switchDevice(id: string): Promise<void> {
   if (id === deviceId && session) return;
   deviceId = id;
+  real?.setDevice(id); // a band read with the old spec is let go
   generation += 1; // a start that is still loading gives up
   blankFrame(); // the app lets go of the old host before it is stopped
   panel?.dispose();
@@ -224,6 +238,7 @@ function loadStudio(): Promise<StudioHandle | null> {
       const { createStudio } = await import("./studio.ts");
       wait.remove();
       studio = createStudio(root, { lang, session: session ? { host: session.host, deviceId } : null });
+      if (realLive) studio.setLive(realLive);
       return studio;
     } catch (err) {
       console.error("Playground: the studio did not load", err);
@@ -278,6 +293,52 @@ function bindAppViews(): void {
   });
 }
 
+// --- the real band (Web Bluetooth), next to the twin
+
+function followReal(live: Parameters<StudioHandle["setLive"]>[0]): void {
+  realLive = live;
+  studio?.setLive(live);
+}
+
+async function setReal(on: boolean): Promise<void> {
+  if (on === realOn) return;
+  realOn = on;
+  const root = $("real-root");
+  $("real-toggle").setAttribute("aria-pressed", String(on));
+  $("pane-device").dataset.real = on ? "on" : "off";
+  root.hidden = !on;
+  if (!on) {
+    real?.dispose(); // disconnects the band; nothing was stored
+    real = null;
+    followReal(null);
+    return;
+  }
+  selectTab("device");
+  try {
+    const { createRealBand } = await import("./realband.ts");
+    if (!realOn || real) return; // switched off (or opened) while the chunk loaded
+    real = createRealBand(root, {
+      lang,
+      deviceId,
+      onFollow: followReal,
+      onClose: () => {
+        void setReal(false);
+        $("real-toggle").focus();
+      },
+    });
+  } catch (err) {
+    console.error("Playground: the real band panel did not load", err);
+    root.textContent = t("realLoadFail");
+  }
+}
+
+function bindReal(): void {
+  if (!hasWebBluetooth()) return; // the mode stays hidden where the browser cannot reach a band
+  const toggle = $("real-toggle");
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => void setReal(!realOn));
+}
+
 // --- keys
 
 function bindKeys(): void {
@@ -291,6 +352,7 @@ function bindKeys(): void {
     if (k === "l") setLang(nextLang(lang));
     else if (k === "d") $("device").focus();
     else if (k === "b") location.href = HOME;
+    else if (k === "r" && hasWebBluetooth()) void setReal(!realOn);
     else if (k === "s") {
       selectTab("app");
       void selectAppView(appView === "studio" ? "app" : "studio", true);
@@ -303,6 +365,7 @@ function bindKeys(): void {
 buildPicker();
 bindTabs();
 bindAppViews();
+bindReal();
 bindKeys();
 $("lang").addEventListener("click", () => setLang(nextLang(lang)));
 $("mode-3d").addEventListener("click", () => void pickMode("3d"));

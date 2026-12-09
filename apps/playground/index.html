@@ -29,6 +29,7 @@
         <button type="button" id="mode-3d" data-testid="mode-3d" data-i18n-aria="view3dAria" aria-pressed="false">[3D]</button>
         <button type="button" id="mode-2d" data-testid="mode-2d" data-i18n-aria="view2dAria" aria-pressed="false">[2D]</button>
       </span>
+      <button type="button" id="real-toggle" data-testid="real-toggle" aria-pressed="false" aria-controls="real-root" hidden><span class="key">[R]</span> <span data-i18n="realToggle">real band</span></button>
       <button type="button" id="lang" data-testid="lang-switch" data-i18n-aria="langAria"><span class="key">[L]</span> <span data-i18n="langLabel">language:</span> <span id="lang-now">EN</span></button>
     </nav>
     <p class="banner" role="note" data-testid="sim-banner" data-i18n="simBanner">simulated: every value here comes from the twin running in your browser. nothing is measured. wellness readings only.</p>
@@ -43,7 +44,10 @@
   </div>
 
   <main class="split" id="split" data-tab="device">
-    <section class="pane pane-device" id="pane-device" role="tabpanel" aria-labelledby="tab-device" data-testid="pane-device"></section>
+    <section class="pane pane-device" id="pane-device" role="tabpanel" aria-labelledby="tab-device" data-testid="pane-device" data-real="off">
+      <div id="real-root" data-testid="real-root" hidden></div>
+      <div id="device-root"></div>
+    </section>
     <section class="pane pane-app" id="pane-app" role="tabpanel" aria-labelledby="tab-app" data-testid="pane-app">
       <div class="app-views" role="tablist" data-i18n-aria="appViewsAria" aria-label="app side">
         <button type="button" role="tab" id="view-app" data-testid="view-app" aria-controls="app-live" aria-selected="true" data-i18n="viewApp">app</button>
