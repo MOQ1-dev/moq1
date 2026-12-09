@@ -131,6 +131,12 @@ def classify(rel: str) -> str | None:
         return None
     if name.endswith(".json") and len(parts) == 4 and parts[:3] == ("apps", "shared", "strings"):
         return "table"
+    if (
+        name.endswith(".json")
+        and len(parts) == 5
+        and parts[:4] == ("apps", "shared", "widgets", "strings")
+    ):
+        return "table"
     return None
 
 

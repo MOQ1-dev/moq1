@@ -27,7 +27,7 @@
     "colors": {
       "type": "object",
       "additionalProperties": false,
-      "description": "CSS colours by role. Each becomes a CSS variable, for example --color-primary.",
+      "description": "CSS colours by role. Each sets a design token: primary is --moq-color-brand, accent is --moq-color-accent; background, surface, text, muted, danger and warning set the matching --moq-color-* role (new brands should leave those to the theme).",
       "properties": {
         "primary": { "$ref": "#/$defs/color" },
         "accent": { "$ref": "#/$defs/color" },
@@ -38,6 +38,18 @@
         "danger": { "$ref": "#/$defs/color" },
         "warning": { "$ref": "#/$defs/color" }
       }
+    },
+    "corners": {
+      "enum": ["sharp", "rounded", "round"],
+      "description": "Corner radius: sharp (small radii), rounded (the theme's own, default) or round (large radii)."
+    },
+    "font": {
+      "enum": ["inter", "system"],
+      "description": "inter (the design system's font, default) or system (the device's own font stack)."
+    },
+    "theme": {
+      "enum": ["clear", "night", "friendly"],
+      "description": "The design theme: clear (light, default), night (dark) or friendly (warm light, rounder corners)."
     },
     "features": {
       "type": "array",

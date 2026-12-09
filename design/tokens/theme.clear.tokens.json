@@ -1,0 +1,28 @@
+{
+  "$description": "theme \"clear\": the light base theme and the default. every theme file has the same colour roles.",
+  "color": {
+    "$type": "color",
+    "bg": { "$value": "#f6f7f9", "$description": "page background" },
+    "surface": { "$value": "#ffffff", "$description": "cards, tiles, inputs" },
+    "surface-2": { "$value": "#eef1f4", "$description": "a surface inside a surface, empty tracks" },
+    "text": { "$value": "#17202a" },
+    "text-muted": { "$value": "#5b6672", "$description": "labels, footnotes" },
+    "border": { "$value": "#d9dee4" },
+    "brand": { "$value": "#0f766e", "$description": "brand.json colors.primary overrides it" },
+    "on-brand": { "$value": "#ffffff", "$description": "text on the brand colour" },
+    "accent": { "$value": "#f59e0b", "$description": "brand.json colors.accent overrides it" },
+    "on-accent": { "$value": "#17202a" },
+    "success": { "$value": "#15803d" },
+    "warning": { "$value": "#b54708" },
+    "danger": { "$value": "#b42318" },
+    "info": { "$value": "#1d4ed8" },
+    "focus": { "$value": "#f59e0b", "$description": "keyboard focus ring" },
+    "chart": {
+      "1": { "$value": "#0f766e", "$description": "first series (deep sleep, today)" },
+      "2": { "$value": "#5eead4", "$description": "light sleep" },
+      "3": { "$value": "#f59e0b", "$description": "REM" },
+      "4": { "$value": "#b42318", "$description": "awake" },
+      "5": { "$value": "#94a3b8", "$description": "other, unknown" }
+    }
+  }
+}

@@ -65,6 +65,16 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
 }
 .phone iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 
+/* The app side has two views: the app (today's, the default) and the studio ("build your app"). The
+   app stays loaded while the studio shows. The studio needs room: the app side gets more of the width. */
+.app-views { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.app-views [role="tab"][aria-selected="true"] { color: #000; background: #aaa; }
+.app-views [role="tab"][aria-selected="true"] .key { color: #000; }
+#app-live[hidden], #studio-root[hidden] { display: none; }
+@media (min-width: 900px) { .split[data-studio="on"] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.split[data-studio="on"] .pane-app { position: static; }
+.studio-loading { color: #55ffff; }
+
 /* Below 900 px: one half at a time, both stay in the page (the app is not unloaded). */
 @media (max-width: 899px) {
   .tabs { display: flex; padding: 0 16px; margin-top: 4px; }
@@ -80,6 +90,7 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
 /* Device half */
 .dp-section { border: 1px solid #333; padding: 10px 12px; margin: 0 0 12px; }
 .dp-view { margin-bottom: 4px; }
+.dp-status { margin: 8px 0; max-width: 320px; }
 .dp-find { color: #ffff55; min-height: 0; }
 .dp-find:empty { display: none; }
 .dp-err { color: #ff5555; margin: 8px 0 0; }

@@ -1,0 +1,28 @@
+{
+  "$description": "theme \"night\": the dark theme. same colour roles as \"clear\".",
+  "color": {
+    "$type": "color",
+    "bg": { "$value": "#0e1116" },
+    "surface": { "$value": "#161b22" },
+    "surface-2": { "$value": "#1f2630" },
+    "text": { "$value": "#e6edf3" },
+    "text-muted": { "$value": "#9aa6b2" },
+    "border": { "$value": "#2d3640" },
+    "brand": { "$value": "#2dd4bf" },
+    "on-brand": { "$value": "#042f2e" },
+    "accent": { "$value": "#fbbf24" },
+    "on-accent": { "$value": "#1c1305" },
+    "success": { "$value": "#4ade80" },
+    "warning": { "$value": "#fdb022" },
+    "danger": { "$value": "#f97066" },
+    "info": { "$value": "#60a5fa" },
+    "focus": { "$value": "#fbbf24" },
+    "chart": {
+      "1": { "$value": "#2dd4bf" },
+      "2": { "$value": "#99f6e4" },
+      "3": { "$value": "#fbbf24" },
+      "4": { "$value": "#f97066" },
+      "5": { "$value": "#64748b" }
+    }
+  }
+}

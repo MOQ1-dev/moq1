@@ -1,0 +1,35 @@
+{
+  "$description": "theme \"friendly\": warm and light, rounder corners. same colour roles as \"clear\", plus its own corner radius.",
+  "color": {
+    "$type": "color",
+    "bg": { "$value": "#fff8f1" },
+    "surface": { "$value": "#ffffff" },
+    "surface-2": { "$value": "#fdeee0" },
+    "text": { "$value": "#2b2118" },
+    "text-muted": { "$value": "#6f5e50" },
+    "border": { "$value": "#f1dcc8" },
+    "brand": { "$value": "#c2410c" },
+    "on-brand": { "$value": "#ffffff" },
+    "accent": { "$value": "#7c3aed" },
+    "on-accent": { "$value": "#ffffff" },
+    "success": { "$value": "#15803d" },
+    "warning": { "$value": "#a16207" },
+    "danger": { "$value": "#b42318" },
+    "info": { "$value": "#2563eb" },
+    "focus": { "$value": "#7c3aed" },
+    "chart": {
+      "1": { "$value": "#c2410c" },
+      "2": { "$value": "#fdba74" },
+      "3": { "$value": "#7c3aed" },
+      "4": { "$value": "#be123c" },
+      "5": { "$value": "#a8a29e" }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "sm": { "$value": "10px" },
+    "md": { "$value": "18px" },
+    "lg": { "$value": "26px" },
+    "pill": { "$value": "999px" }
+  }
+}

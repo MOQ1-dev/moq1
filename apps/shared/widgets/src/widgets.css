@@ -1,0 +1,587 @@
+/* MOQ1 shared widgets. Every value comes from a --moq-* token (design/generated/tokens.css), so
+   every widget follows the theme of the element it sits in (data-theme="clear|night|friendly"). */
+
+.moq-w {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--moq-space-4);
+  background: var(--moq-color-surface);
+  color: var(--moq-color-text);
+  border: 1px solid var(--moq-color-border);
+  border-radius: var(--moq-radius-md);
+  box-shadow: var(--moq-elevation-1);
+  font-family: var(--moq-font-family-sans);
+  font-size: var(--moq-font-size-sm);
+  line-height: var(--moq-font-line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.moq-w *,
+.moq-w *::before,
+.moq-w *::after {
+  box-sizing: border-box;
+}
+
+.moq-w p,
+.moq-w ul,
+.moq-w ol,
+.moq-w dl,
+.moq-w dd,
+.moq-w h3 {
+  margin: 0;
+  padding: 0;
+}
+
+.moq-w ul,
+.moq-w ol {
+  list-style: none;
+}
+
+.moq-w .moq-icon {
+  display: inline-flex;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.moq-w .moq-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.moq-w-head {
+  display: flex;
+  align-items: center;
+  gap: var(--moq-space-2);
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-title {
+  font-size: var(--moq-font-size-sm);
+  font-weight: var(--moq-font-weight-semibold);
+}
+
+.moq-w-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-3);
+  min-width: 0;
+}
+
+.moq-w-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--moq-space-2);
+}
+
+.moq-w-line .moq-icon {
+  align-self: center;
+}
+
+.moq-w-spread {
+  justify-content: space-between;
+}
+
+.moq-w-big {
+  font-size: var(--moq-font-size-2xl);
+  font-weight: var(--moq-font-weight-bold);
+  line-height: var(--moq-font-line-height-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.moq-w-unit,
+.moq-w-muted {
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-label {
+  font-weight: var(--moq-font-weight-medium);
+}
+
+.moq-w-center {
+  text-align: center;
+}
+
+.moq-w-empty {
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.moq-w-chip {
+  display: inline-block;
+  padding: 0 var(--moq-space-2);
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-surface-2);
+  color: var(--moq-color-text);
+  font-size: var(--moq-font-size-xs);
+  font-weight: var(--moq-font-weight-medium);
+}
+
+.moq-w-ok {
+  color: var(--moq-color-success);
+}
+
+.moq-w-btn {
+  align-self: flex-start;
+  padding: var(--moq-space-2) var(--moq-space-4);
+  border: 0;
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-brand);
+  color: var(--moq-color-on-brand);
+  font: inherit;
+  font-weight: var(--moq-font-weight-semibold);
+  cursor: pointer;
+}
+
+.moq-w-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.moq-w-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.moq-w-btn:focus-visible {
+  outline: 2px solid var(--moq-color-focus);
+  outline-offset: 2px;
+}
+
+/* heart rate */
+
+.moq-w-dot {
+  align-self: center;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-text-muted);
+  opacity: 0.5;
+}
+
+.moq-w-state-measuring .moq-w-dot {
+  background: var(--moq-color-danger);
+  opacity: 1;
+  animation: moq-w-pulse 1s var(--moq-motion-easing-standard) infinite;
+}
+
+.moq-w-state-stale .moq-w-big {
+  color: var(--moq-color-text-muted);
+}
+
+@keyframes moq-w-pulse {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.6;
+  }
+}
+
+/* steps ring and goal bar */
+
+.moq-w-ring {
+  position: relative;
+  align-self: center;
+  width: 9rem;
+  height: 9rem;
+}
+
+.moq-w-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.moq-w-ring-track,
+.moq-w-ring-fill {
+  stroke-width: 10;
+}
+
+.moq-w-ring-track {
+  stroke: var(--moq-color-surface-2);
+}
+
+.moq-w-ring-fill {
+  stroke: var(--moq-color-brand);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--moq-motion-duration-slow) var(--moq-motion-easing-standard);
+}
+
+.moq-w-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.moq-w-ring-center .moq-w-big {
+  font-size: var(--moq-font-size-xl);
+}
+
+.moq-w-track,
+.moq-w-bar {
+  overflow: hidden;
+  height: 0.625rem;
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-surface-2);
+}
+
+.moq-w-fill {
+  height: 100%;
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-brand);
+  transition: width var(--moq-motion-duration-slow) var(--moq-motion-easing-standard);
+}
+
+/* sleep */
+
+.moq-w-stack {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  height: 1.25rem;
+  border-radius: var(--moq-radius-sm);
+  background: var(--moq-color-surface-2);
+}
+
+.moq-w-seg {
+  min-width: 2px;
+  flex-basis: 0;
+}
+
+.moq-w-chart-1 {
+  background: var(--moq-color-chart-1);
+}
+
+.moq-w-chart-2 {
+  background: var(--moq-color-chart-2);
+}
+
+.moq-w-chart-3 {
+  background: var(--moq-color-chart-3);
+}
+
+.moq-w-chart-4 {
+  background: var(--moq-color-chart-4);
+}
+
+.moq-w-chart-5 {
+  background: var(--moq-color-chart-5);
+}
+
+.moq-w-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-1);
+}
+
+.moq-w-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--moq-space-2);
+}
+
+.moq-w-swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--moq-radius-sm);
+}
+
+.moq-w-legend-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.moq-w-legend-value {
+  color: var(--moq-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* workout */
+
+.moq-w-clock {
+  font-family: var(--moq-font-family-mono);
+}
+
+.moq-w-state-running .moq-w-chip {
+  background: var(--moq-color-brand);
+  color: var(--moq-color-on-brand);
+}
+
+.moq-w-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--moq-space-3);
+}
+
+.moq-w-stat-value {
+  font-weight: var(--moq-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.moq-w-zone {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.moq-w-zone-step {
+  height: 0.5rem;
+  border-radius: var(--moq-radius-sm);
+  background: var(--moq-color-surface-2);
+}
+
+.moq-w-zone-step.moq-w-on {
+  background: var(--moq-color-brand);
+}
+
+/* lists: history and alerts */
+
+.moq-w-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-3);
+}
+
+.moq-w-list-item,
+.moq-w-alert {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--moq-space-3);
+}
+
+.moq-w-lead {
+  margin-top: 0.125rem;
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-list-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.moq-w-list-title {
+  font-weight: var(--moq-font-weight-medium);
+}
+
+.moq-w-when {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--moq-font-size-xs);
+  text-align: right;
+}
+
+.moq-w-alert {
+  padding: var(--moq-space-2) var(--moq-space-3);
+  border-radius: var(--moq-radius-sm);
+  background: color-mix(in srgb, var(--moq-color-info) 12%, transparent);
+}
+
+.moq-w-alert .moq-w-lead {
+  color: var(--moq-color-info);
+}
+
+.moq-w-level-warning {
+  background: color-mix(in srgb, var(--moq-color-warning) 14%, transparent);
+}
+
+.moq-w-level-warning .moq-w-lead {
+  color: var(--moq-color-warning);
+}
+
+.moq-w-level-danger {
+  background: color-mix(in srgb, var(--moq-color-danger) 14%, transparent);
+}
+
+.moq-w-level-danger .moq-w-lead {
+  color: var(--moq-color-danger);
+}
+
+.moq-w-level-name {
+  font-weight: var(--moq-font-weight-semibold);
+}
+
+/* streak */
+
+.moq-w-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--moq-space-1);
+}
+
+.moq-w-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--moq-space-1);
+  min-width: 0;
+  font-size: var(--moq-font-size-xs);
+}
+
+.moq-w-day-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--moq-radius-pill);
+  background: var(--moq-color-surface-2);
+  color: var(--moq-color-on-brand);
+}
+
+.moq-w-day.moq-w-done .moq-w-day-mark {
+  background: var(--moq-color-brand);
+}
+
+/* leaderboard */
+
+.moq-w-rank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-3);
+}
+
+.moq-w-rank-row {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  align-items: center;
+  gap: var(--moq-space-1) var(--moq-space-2);
+}
+
+.moq-w-rank-row .moq-w-bar {
+  grid-column: 2 / 4;
+  height: 0.375rem;
+}
+
+.moq-w-rank-pos {
+  color: var(--moq-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.moq-w-rank-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--moq-space-2);
+  min-width: 0;
+  font-weight: var(--moq-font-weight-medium);
+}
+
+.moq-w-rank-steps {
+  font-variant-numeric: tabular-nums;
+}
+
+.moq-w-rank-row.moq-w-you .moq-w-chip {
+  background: var(--moq-color-accent);
+  color: var(--moq-color-on-accent);
+}
+
+/* device status */
+
+.moq-w-link-connected {
+  color: var(--moq-color-success);
+}
+
+.moq-w-link-connecting,
+.moq-w-link-reconnecting {
+  color: var(--moq-color-info);
+}
+
+.moq-w-link-disconnected {
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-link-failed {
+  color: var(--moq-color-danger);
+}
+
+/* packet log */
+
+.moq-w-packet-log {
+  font-family: var(--moq-font-family-mono);
+}
+
+.moq-w-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-2);
+  max-height: 16rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-family: var(--moq-font-family-mono);
+  font-size: var(--moq-font-size-xs);
+}
+
+.moq-w-log-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: var(--moq-space-2);
+  align-items: baseline;
+}
+
+.moq-w-log-time {
+  color: var(--moq-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.moq-w-log-dir {
+  padding: 0 var(--moq-space-1);
+  border-radius: var(--moq-radius-sm);
+  background: var(--moq-color-surface-2);
+}
+
+.moq-w-dir-tx .moq-w-log-dir {
+  color: var(--moq-color-brand);
+}
+
+.moq-w-dir-rx .moq-w-log-dir {
+  color: var(--moq-color-info);
+}
+
+.moq-w-dir-event .moq-w-log-dir {
+  color: var(--moq-color-warning);
+}
+
+.moq-w-log-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.moq-w-log-name {
+  font-weight: var(--moq-font-weight-semibold);
+}
+
+.moq-w-log-hex {
+  word-break: break-all;
+}
+
+.moq-w-log-text {
+  color: var(--moq-color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moq-w *,
+  .moq-w *::before,
+  .moq-w *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

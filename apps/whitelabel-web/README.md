@@ -51,7 +51,23 @@ disconnected, permission denied, no band chosen, band not worn, low battery (15 
 }
 ```
 
-colours become CSS variables (`--color-primary` and so on; defaults are in `src/style.css`).
+the app is styled with the shared design tokens (`--moq-*` variables from
+[design/](../../design/README.md); the stylesheet imports the tokens and the same-origin inter and
+jetbrains mono fonts). a brand file overrides a small set of them at run time, and everything else
+comes from the theme:
+
+| key | sets | values |
+|---|---|---|
+| `colors.primary` | `--moq-color-brand` | a hex colour, a colour name, or `rgb()`/`hsl()` |
+| `colors.accent` | `--moq-color-accent` | the same |
+| `colors.background`, `surface`, `text`, `muted`, `danger`, `warning` | `--moq-color-bg`, `-surface`, `-text`, `-text-muted`, `-danger`, `-warning` | the same; older keys, new brands should leave them to the theme |
+| `corners` | `--moq-radius-sm`, `-md`, `-lg` | `sharp` (2, 4, 6 px), `rounded` (the theme's own, default), `round` (10, 18, 26 px) |
+| `font` | `--moq-font-family-sans` | `inter` (default) or `system` (the device's own font stack) |
+| `theme` | `data-theme` on the page | `clear` (default), `night`, `friendly` |
+
+an unknown value in any of these makes the file invalid (see below). the older `--color-*` names
+and `--radius` still exist in `src/style.css` as aliases of the `--moq-color-*` roles and
+`--moq-radius-md`, for forks that use them.
 `features` lists the modules the brand offers; a module also needs the connected device to support
 what it uses, otherwise it is hidden and the reason is listed under "about this connection".
 
@@ -277,7 +293,10 @@ serves `e2e-site/dist` behind `site/`; nothing is added to `site/`).
 5. `src/app.ts` is the shell (top bar, banners, tabs, about panel); `src/brand.ts` loads and validates
    `brand.json` (with `src/schema.ts`, a small checker for `brand.schema.json`). `src/webhook.ts`,
    `src/outbox.ts`, `src/records.ts` and `src/export.ts` are the integrations.
-6. `@moq1/sdk` is `sdk/ts/src`, resolved by a vite alias and `tsconfig` paths. `src/names.ts` lists the
+6. `@moq1/widgets` is the shared widget package (`apps/shared/widgets/src`, same alias and paths): the
+   live module's heart-rate number and the sleep module's stage chart are its tiles, in the app's
+   language (`src/widgets.ts` maps the language code).
+7. `@moq1/sdk` is `sdk/ts/src`, resolved by a vite alias and `tsconfig` paths. `src/names.ts` lists the
    command, packet-kind and field names the app uses; no bytes, UUIDs or device ids are in `src/`
    (a test greps for them).
 

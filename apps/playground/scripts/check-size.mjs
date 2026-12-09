@@ -3,6 +3,9 @@
 //   - the twin chunk (twin + SDK data, loaded right after) is over 120 KB gzip,
 //   - the recordings (one small chunk each, loaded per device) are over 60 KB gzip together,
 //   - the lazy three-view chunk (3D only) is over 250 KB gzip,
+//   - the lazy status-tile chunk (the shared device-status widget, js + css) plus the shared widget
+//     code it has in common with the studio (the bundler's `core-*` chunk) is over 30 KB gzip,
+//   - the lazy studio chunk ("build your app", js + css) is over 40 KB gzip,
 // or if any file in site/playground/models/ is over 1 MB.
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +20,8 @@ const LIMITS = {
   twinGzip: 120 * KB,
   recordingsGzip: 60 * KB,
   threeGzip: 250 * KB,
+  tileGzip: 30 * KB,
+  studioGzip: 40 * KB,
   modelRaw: 1024 * KB,
 };
 
@@ -30,10 +35,12 @@ if (!fs.existsSync(assets)) {
   process.exit(1);
 }
 
-const sums = { entry: 0, twin: 0, recordings: 0, three: 0 };
+const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0 };
 for (const name of fs.readdirSync(assets)) {
   const file = path.join(assets, name);
-  if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
+  if (/^(status-tile|core)-.*\.(js|css)$/.test(name)) sums.tile += gz(file);
+  else if (/^studio-.*\.(js|css)$/.test(name)) sums.studio += gz(file);
+  else if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
   else if (/^session-.*\.js$/.test(name)) sums.twin += gz(file);
   else if (/^index-.*\.(js|css)$/.test(name)) sums.entry += gz(file);
   else if (/\.js$/.test(name)) sums.recordings += gz(file); // the per-recording chunks
@@ -44,12 +51,18 @@ report("page shell (entry js+css)", sums.entry, LIMITS.entryGzip);
 report("twin chunk", sums.twin, LIMITS.twinGzip);
 report("recordings", sums.recordings, LIMITS.recordingsGzip);
 report("three-view chunk", sums.three, LIMITS.threeGzip);
+report("status-tile chunk", sums.tile, LIMITS.tileGzip);
+report("studio chunk", sums.studio, LIMITS.studioGzip);
 if (sums.entry > LIMITS.entryGzip) problems.push("the page shell is over " + fmt(LIMITS.entryGzip));
 if (sums.twin === 0) problems.push("no session chunk found (is the twin still loaded on demand?)");
 if (sums.twin > LIMITS.twinGzip) problems.push("the twin chunk is over " + fmt(LIMITS.twinGzip));
 if (sums.recordings > LIMITS.recordingsGzip) problems.push("the recordings are over " + fmt(LIMITS.recordingsGzip));
 if (sums.three === 0) problems.push("no three-view chunk found (is three.js still lazy-loaded?)");
 if (sums.three > LIMITS.threeGzip) problems.push("three-view chunk is over " + fmt(LIMITS.threeGzip));
+if (sums.tile === 0) problems.push("no status-tile chunk found (is the widget still lazy-loaded?)");
+if (sums.tile > LIMITS.tileGzip) problems.push("the status-tile chunk is over " + fmt(LIMITS.tileGzip));
+if (sums.studio === 0) problems.push("no studio chunk found (is the studio still loaded on demand?)");
+if (sums.studio > LIMITS.studioGzip) problems.push("the studio chunk is over " + fmt(LIMITS.studioGzip));
 
 const models = path.join(out, "models");
 if (fs.existsSync(models)) {

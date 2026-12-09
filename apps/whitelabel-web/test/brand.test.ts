@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { brandChoice, DEFAULT_BRAND, loadBrand, parseBrand, validateBrand } from "../src/brand";
+import { applyBrand, brandChoice, DEFAULT_BRAND, loadBrand, parseBrand, validateBrand } from "../src/brand";
 import { exampleBrandIds } from "../vite.brands-plugin";
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -215,6 +215,99 @@ describe("loadBrand", () => {
     const r = await loadBrand(choice, fetcher({ "brand.json": { ok: true, status: 200, body: good } }).fn);
     expect(r.notes[0]).toBe(choice.note);
     expect(r.brand.name).toBe("Acme");
+  });
+});
+
+/** A document with just what applyBrand touches. */
+function fakeDoc() {
+  const props = new Map<string, string>();
+  const root = {
+    style: {
+      setProperty: (k: string, v: string) => void props.set(k, v),
+      removeProperty: (k: string) => void props.delete(k),
+    },
+    dataset: {} as Record<string, string>,
+  };
+  return { doc: { documentElement: root, title: "" } as unknown as Document, props, root };
+}
+
+describe("design tokens in the brand file", () => {
+  it("validates corners, font and theme, and refuses other values", () => {
+    expect(validateBrand({ ...good, corners: "sharp", font: "system", theme: "night" })).toEqual([]);
+    expect(validateBrand({ ...good, corners: "square" })[0]).toMatch(/^corners: must be one of/);
+    expect(validateBrand({ ...good, font: "comic" })[0]).toMatch(/^font: must be one of/);
+    expect(validateBrand({ ...good, theme: "neon" })[0]).toMatch(/^theme: must be one of/);
+  });
+
+  it("parseBrand defaults to rounded, inter and clear, and drops unknown values", () => {
+    const d = parseBrand(good);
+    expect([d.corners, d.font, d.theme]).toEqual(["rounded", "inter", "clear"]);
+    const b = parseBrand({ ...good, corners: "round", font: "system", theme: "friendly" });
+    expect([b.corners, b.font, b.theme]).toEqual(["round", "system", "friendly"]);
+    const bad = parseBrand({ ...good, corners: "x", font: 3, theme: null });
+    expect([bad.corners, bad.font, bad.theme]).toEqual(["rounded", "inter", "clear"]);
+  });
+
+  it("maps colour keys to the --moq-color roles", () => {
+    const { doc, props } = fakeDoc();
+    const colors = { primary: "#111111", accent: "#222222", background: "#333333", surface: "#444444", text: "#555555", muted: "#666666", danger: "#777777", warning: "#888888" };
+    applyBrand({ ...DEFAULT_BRAND, name: "Acme", colors }, doc);
+    expect(Object.fromEntries(props)).toEqual({
+      "--moq-color-brand": "#111111",
+      "--moq-color-accent": "#222222",
+      "--moq-color-bg": "#333333",
+      "--moq-color-surface": "#444444",
+      "--moq-color-text": "#555555",
+      "--moq-color-text-muted": "#666666",
+      "--moq-color-danger": "#777777",
+      "--moq-color-warning": "#888888",
+    });
+    expect(doc.title).toBe("Acme");
+  });
+
+  it("sets nothing for the default brand, and ignores an unknown colour role", () => {
+    const { doc, props, root } = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { toString: "red" } }, doc);
+    expect(props.size).toBe(0);
+    expect(root.dataset.theme).toBeUndefined();
+  });
+
+  it("corners set the three radii, rounded leaves the theme's own", () => {
+    const sharp = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, corners: "sharp" }, sharp.doc);
+    expect([...sharp.props]).toEqual([["--moq-radius-sm", "2px"], ["--moq-radius-md", "4px"], ["--moq-radius-lg", "6px"]]);
+    const round = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, corners: "round" }, round.doc);
+    expect([...round.props]).toEqual([["--moq-radius-sm", "10px"], ["--moq-radius-md", "18px"], ["--moq-radius-lg", "26px"]]);
+    const rounded = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, corners: "rounded" }, rounded.doc);
+    expect(rounded.props.size).toBe(0);
+  });
+
+  it("font system sets the old system stack, inter leaves the token", () => {
+    const sys = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, font: "system" }, sys.doc);
+    expect(sys.props.get("--moq-font-family-sans")).toBe('system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    const inter = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, font: "inter" }, inter.doc);
+    expect(inter.props.has("--moq-font-family-sans")).toBe(false);
+  });
+
+  it("theme sets data-theme, clear sets nothing", () => {
+    const night = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, theme: "night" }, night.doc);
+    expect(night.root.dataset.theme).toBe("night");
+    applyBrand({ ...DEFAULT_BRAND, theme: "clear" }, night.doc);
+    expect(night.root.dataset.theme).toBeUndefined();
+  });
+
+  it("a second brand resets what the first one set", () => {
+    const { doc, props, root } = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { primary: "#111111" }, corners: "sharp", font: "system", theme: "night" }, doc);
+    expect(props.size).toBe(5);
+    applyBrand({ ...DEFAULT_BRAND, colors: { accent: "#222222" } }, doc);
+    expect([...props]).toEqual([["--moq-color-accent", "#222222"]]);
+    expect(root.dataset.theme).toBeUndefined();
   });
 });
 

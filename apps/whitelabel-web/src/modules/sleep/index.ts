@@ -1,10 +1,12 @@
 // Sleep: reads the sleep log over the big-data channel and lists the nights with start, end and a
 // bar of light, deep, REM and awake minutes. Fetched nights are saved to History.
 
+import { createSleepChart, type SleepChartProps, type WidgetHandle } from "@moq1/widgets";
 import { fill, h } from "../../dom";
 import { errorParam } from "../../errors";
 import { clockOf, confidenceNote, formatDate, formatMinutes } from "../../format";
-import { t, tn, type Key } from "../../i18n";
+import { t, tn } from "../../i18n";
+import { widgetLang } from "../../widgets";
 import { CMD, STAGE } from "../../names";
 import { sleepOf, type SleepNight, type SleepStage } from "../../readings";
 import { nightTimes } from "../../store";
@@ -12,26 +14,6 @@ import type { FeatureModule, ModuleContext } from "../types";
 
 let teardown: (() => void) | null = null;
 let redraw: (() => void) | null = null;
-
-const STAGE_CLASS: Record<string, string> = {
-  [STAGE.light]: "stage-light",
-  [STAGE.deep]: "stage-deep",
-  [STAGE.rem]: "stage-rem",
-  [STAGE.awake]: "stage-awake",
-};
-
-const STAGE_KEY: Record<string, Key> = {
-  [STAGE.light]: "sleep.stageLight",
-  [STAGE.deep]: "sleep.stageDeep",
-  [STAGE.rem]: "sleep.stageRem",
-  [STAGE.awake]: "sleep.stageAwake",
-};
-
-function stageLabel(stage: SleepStage["stage"]): string {
-  if (typeof stage !== "string") return t("sleep.stageUnnamed", { stage });
-  const key = STAGE_KEY[stage];
-  return key ? t(key) : stage;
-}
 
 /** Minutes per stage; stages the spec does not name are kept apart, never folded into a named one. */
 export function stageTotals(night: SleepNight): { stage: SleepStage["stage"]; minutes: number }[] {
@@ -47,10 +29,22 @@ export function stageTotals(night: SleepNight): { stage: SleepStage["stage"]; mi
     });
 }
 
-export function nightCard(night: SleepNight, now: Date = new Date()): HTMLElement {
+/** Minutes per stage for the shared sleep tile; a stage the spec does not name goes to "other". */
+export function chartStages(night: SleepNight): NonNullable<SleepChartProps["stages"]> {
+  const out = { deep: 0, light: 0, rem: 0, awake: 0, other: 0 };
+  for (const s of stageTotals(night)) {
+    const key = typeof s.stage === "string" && Object.hasOwn(out, s.stage) ? (s.stage as keyof typeof out) : "other";
+    out[key] += s.minutes;
+  }
+  return out;
+}
+
+/** `widgets` collects the tiles a card made, so the module can destroy them when it redraws. */
+export function nightCard(night: SleepNight, now: Date = new Date(), widgets: WidgetHandle<SleepChartProps>[] = []): HTMLElement {
   const { startAt, endAt } = nightTimes(night, now);
-  const totals = stageTotals(night);
-  const all = totals.reduce((total, s) => total + s.minutes, 0);
+  const chart = createSleepChart({ stages: chartStages(night) }, { lang: widgetLang() });
+  chart.el.dataset.testid = "sleep-stages";
+  widgets.push(chart);
   return h(
     "div",
     { class: "card", "data-testid": "sleep-night" },
@@ -60,18 +54,7 @@ export function nightCard(night: SleepNight, now: Date = new Date()): HTMLElemen
       { class: "muted" },
       t("sleep.inBed", { from: clockOf(night.startMin), to: clockOf(night.endMin), duration: formatMinutes((endAt - startAt) / 60000) }),
     ),
-    h(
-      "div",
-      { class: "stagebar", role: "img", "aria-label": totals.map((s) => t("sleep.stageMinutes", { stage: stageLabel(s.stage), minutes: s.minutes })).join(", ") },
-      ...totals.map((s) =>
-        h("span", { class: STAGE_CLASS[String(s.stage)] ?? "stage-other", style: `width:${all > 0 ? (s.minutes / all) * 100 : 0}%` }),
-      ),
-    ),
-    h(
-      "p",
-      { class: "footnote", "data-testid": "sleep-stages" },
-      totals.map((s) => `${stageLabel(s.stage)} ${formatMinutes(s.minutes)}`).join(", ") || t("sleep.noStages"),
-    ),
+    chart.el,
   );
 }
 
@@ -92,7 +75,10 @@ const sleep: FeatureModule = {
     let statusText: () => string = () => t("sleep.reading");
     let unknownFields: string[] = [];
 
+    let widgets: WidgetHandle<SleepChartProps>[] = [];
     const paint = () => {
+      for (const w of widgets) w.destroy();
+      widgets = [];
       const note = confidenceNote([[t("confidence.sleep"), capabilities.sleep_history]]);
       fill(
         el,
@@ -106,7 +92,7 @@ const sleep: FeatureModule = {
             h("button", { "data-testid": "sleep-refresh", disabled: loading, onclick: () => void load() }, t("sleep.refresh")),
           ),
           h("p", { class: "muted", "data-testid": "sleep-status" }, statusText()),
-          h("div", { "data-testid": "sleep-list" }, ...nights.map((n) => nightCard(n))),
+          h("div", { "data-testid": "sleep-list" }, ...nights.map((n) => nightCard(n, new Date(), widgets))),
           h("p", { class: "footnote" }, [t("sleep.unnamedNote"), note].filter(Boolean).join(" ")),
           h(
             "p",
@@ -151,6 +137,8 @@ const sleep: FeatureModule = {
     redraw = paint;
     teardown = () => {
       mounted = false;
+      for (const w of widgets) w.destroy();
+      widgets = [];
     };
   },
 

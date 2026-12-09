@@ -1,0 +1,32 @@
+/* the page around the widgets; the widgets themselves are styled by src/widgets.css */
+body {
+  margin: 0;
+  font-family: var(--moq-font-family-sans);
+}
+
+.gallery-theme {
+  padding: var(--moq-space-4);
+  background: var(--moq-color-bg);
+  color: var(--moq-color-text);
+}
+
+.gallery-theme h2 {
+  margin: 0 0 var(--moq-space-3);
+  font-size: var(--moq-font-size-md);
+}
+
+.gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--moq-space-4);
+  align-items: flex-start;
+}
+
+/* fixed width: the box the tests measure and photograph */
+.gallery-figure {
+  box-sizing: border-box;
+  width: 320px;
+  margin: 0;
+  padding: var(--moq-space-3);
+  background: var(--moq-color-bg);
+}

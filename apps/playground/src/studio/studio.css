@@ -1,0 +1,129 @@
+/* The studio. Its controls keep the page's terminal look (page.css); the preview inside the frame
+   is the app, drawn with the design tokens (--moq-*) and the shared widgets. */
+
+.st { border: 1px solid #333; padding: 10px 12px 14px; }
+.st-heading { margin-bottom: 4px; }
+.st-intro { color: #888; font-size: 0.9em; }
+.st-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 4px 0 8px; }
+.st-tpl strong { color: #fff; font-weight: normal; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st button[aria-disabled="true"] { border-style: dashed; }
+.st-start { color: #000; background: #55ff55; border-color: #55ff55; }
+@media (hover: hover) { .st .st-start:hover { color: #000; background: #aaffaa; } }
+.st-msg { color: #ffff55; min-height: 0; }
+.st-msg:empty { display: none; }
+.st-hint { display: block; color: #888; font-size: 0.85em; margin: 6px 0 0; }
+
+.st-body { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1279px) { .st-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* left panel */
+.st-panel { border: 1px solid #333; padding: 8px 10px; min-width: 0; }
+.st-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.st-tabs [role="tab"] { flex: 1; padding: 4px 8px; }
+.st-tabs [role="tab"][aria-selected="true"] { color: #000; background: #aaa; }
+.st-switches { list-style: none; margin: 0; padding: 0; }
+.st-switches li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.st-switches label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; }
+.st-switches li[data-unsupported] label { color: #666; cursor: not-allowed; }
+.st-switches .moq-icon { display: inline-flex; width: 18px; height: 18px; color: #55ffff; }
+.st-switches .moq-icon svg { width: 100%; height: 100%; }
+.st-unsupported { color: #ffff55; font-size: 0.8em; }
+.st-radios { border: 0; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.st-radios legend { color: #55ffff; padding: 0; margin-bottom: 4px; width: 100%; }
+.st-radios label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.st-radios input { accent-color: #55ff55; }
+.st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+.st-row > label { color: #55ffff; min-width: 7.5em; }
+.st input[type="text"] {
+  font: inherit; color: #fff; background: #000; border: 1px solid #555; padding: 2px 6px; width: 100%; max-width: 16em;
+}
+.st input[type="color"] { width: 2.4em; height: 1.7em; padding: 0; border: 1px solid #555; background: #000; cursor: pointer; }
+.st input[type="file"] { font: inherit; font-size: 0.85em; color: #aaa; max-width: 100%; }
+.st input[type="file"]:focus-visible, .st input[type="text"]:focus-visible, .st input[type="color"]:focus-visible, .st-app:focus-visible {
+  outline: 2px solid #55ff55; outline-offset: 1px;
+}
+
+/* centre: the frame and the app in it */
+.st-stage { min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.st-note { color: #888; font-size: 0.85em; margin-top: 8px; text-align: center; }
+.st-frame {
+  position: relative; display: flex; flex-direction: column; overflow: hidden;
+  background: #1a1a1a; border: 1px solid #444; width: 100%; max-width: 720px; height: 600px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-frame { transition: max-width 200ms ease, border-radius 200ms ease; }
+}
+.st-badge {
+  position: absolute; z-index: 2; right: 10px; bottom: 10px; padding: 1px 8px; font-size: 11px;
+  color: #000; background: #ffff55; letter-spacing: 0.06em;
+}
+.st-chrome { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #222; color: #888; font-size: 12px; flex: none; }
+.st-dots { display: inline-flex; gap: 5px; }
+.st-dots i { width: 9px; height: 9px; border-radius: 50%; background: #555; display: block; }
+.st-url { flex: 1; background: #111; padding: 2px 10px; border-radius: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.st-time { display: none; }
+.st-island { display: none; }
+.st-homebar { display: none; }
+
+/* android phone: status bar with the time and a punch-hole camera, a gesture bar at the bottom */
+.st-frame[data-platform="android"] { max-width: 360px; height: 720px; border: 10px solid #2b2b2b; border-radius: 28px; }
+.st-frame[data-platform="android"] .st-chrome { justify-content: space-between; background: transparent; position: absolute; inset: 0 0 auto; z-index: 1; padding: 4px 14px; }
+/* iphone: a pill-shaped island and a home indicator */
+.st-frame[data-platform="ios"] { max-width: 375px; height: 740px; border: 11px solid #2b2b2b; border-radius: 46px; }
+.st-frame[data-platform="ios"] .st-chrome { justify-content: space-between; background: transparent; position: absolute; inset: 0 0 auto; z-index: 1; padding: 8px 26px; }
+.st-frame:not([data-platform="web"]) .st-dots, .st-frame:not([data-platform="web"]) .st-url { display: none; }
+.st-frame:not([data-platform="web"]) .st-time { display: inline; color: var(--st-chrome-ink, #888); }
+.st-frame[data-platform="android"] .st-island { display: block; width: 12px; height: 12px; border-radius: 50%; background: #000; margin: 0 auto; }
+.st-frame[data-platform="ios"] .st-island { display: block; width: 96px; height: 26px; border-radius: 14px; background: #000; margin: 0 auto; }
+.st-frame:not([data-platform="web"]) .st-chrome::after { content: ""; width: 3em; }
+.st-frame:not([data-platform="web"]) .st-homebar {
+  display: block; position: absolute; z-index: 1; left: 50%; bottom: 6px; transform: translateX(-50%);
+  width: 34%; height: 4px; border-radius: 2px; background: #888;
+}
+.st-frame[data-platform="android"] .st-app { padding-top: 28px; }
+.st-frame[data-platform="ios"] .st-app { padding-top: 46px; }
+
+.st-app {
+  flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--moq-space-3);
+  padding: var(--moq-space-3) var(--moq-space-4) var(--moq-space-8);
+  background: var(--moq-color-bg); color: var(--moq-color-text);
+  font-family: var(--moq-font-family-sans); font-size: var(--moq-font-size-md); line-height: var(--moq-font-line-height-normal);
+}
+.st-app[data-bg="tinted"] { background: color-mix(in srgb, var(--moq-color-brand) 9%, var(--moq-color-bg)); }
+.st-app[data-bg="gradient"] {
+  background: linear-gradient(170deg, color-mix(in srgb, var(--moq-color-brand) 26%, var(--moq-color-bg)) 0%, var(--moq-color-bg) 55%);
+}
+.st-app-bar { display: flex; align-items: center; gap: var(--moq-space-2); padding: var(--moq-space-2) 0; }
+.st-mark {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none;
+  border-radius: var(--moq-radius-md); background: var(--moq-color-brand); color: var(--moq-color-on-brand);
+}
+.st-mark .moq-icon { display: inline-flex; }
+.st-mark .moq-icon svg { width: 100%; height: 100%; }
+.st-logo { width: 32px; height: 32px; object-fit: contain; border-radius: var(--moq-radius-sm); flex: none; }
+.st-logo[hidden], .st-mark[hidden] { display: none; }
+.st-app-name { font-weight: var(--moq-font-weight-semibold); font-size: var(--moq-font-size-lg); overflow-wrap: anywhere; }
+.st-today { margin: 0; color: var(--moq-color-text-muted); font-size: var(--moq-font-size-sm); font-variant-numeric: tabular-nums; }
+.st-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--moq-space-3); align-items: start; }
+.st-frame:not([data-platform="web"]) .st-modules { grid-template-columns: minmax(0, 1fr); }
+.st-empty { color: var(--moq-color-text-muted); margin: 0; }
+.st-empty[hidden] { display: none; }
+/* brand and accent reach the widgets: the primary button of a card and the progress use them */
+.st-app .moq-w button { border-radius: var(--moq-radius-sm); }
+.st-integrations .moq-w-body { color: var(--moq-color-text-muted); }
+
+/* footer: platform, country, compliance */
+.st-foot {
+  display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px 18px;
+  border-top: 1px solid #333; margin-top: 12px; padding-top: 10px; align-items: start;
+}
+@media (max-width: 1279px) { .st-foot { grid-template-columns: minmax(0, 1fr); } }
+.st-country { display: flex; flex-direction: column; gap: 4px; }
+.st-country label { color: #55ffff; }
+.st-country select { width: 100%; max-width: 22em; }
+.st-formats { color: #aaa; font-size: 0.85em; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.st-compliance h3 { margin: 0 0 4px; font-size: 1em; font-weight: normal; color: #55ffff; }
+.st-compliance ul { margin: 0 0 4px; padding-left: 1.2em; }
+.st-compliance a { color: #55ff55; }
+.st-compliance p { margin: 0 0 4px; font-size: 0.9em; }

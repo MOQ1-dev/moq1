@@ -48,6 +48,24 @@ CI builds it in the `playground` job of `ci.yml`.
   record's `unknown_fields`, and the command's confidence, the lowest among its fields in the
   spec (order: unknown, community, vendor-doc, verified). rendering is limited to one draw per
   animation frame.
+- the device section shows the shared `device-status` widget (`@moq1/widgets`, in the `night`
+  theme) with the twin's battery, charging, worn and link; it follows the page language and loads
+  as its own chunk, budgeted apart from the page shell in `scripts/check-size.mjs`.
+- the app side has two views: **app** (today's, the default) and **build your app**, the studio
+  (the tab, or the [S] key). the studio has a left panel with two tabs, features (live heart rate,
+  steps, sleep, workouts, history, goals, alerts, integrations; a module the device cannot feed is
+  greyed out) and style (theme clear, night or friendly, brand and accent colour, background, font,
+  corners, app name, a logo kept in the browser tab only); in the centre a live preview built from
+  the shared widgets and fed by the twin already in the page; at the bottom the platform frames
+  (web app, android phone, iphone, all labelled "preview") and a country picker that sets the
+  preview's language, number and date formats, distance unit and the privacy rules of
+  `apps/shared/privacy/regions.json` (from `docs/compliance/`; a country without an entry gets the
+  strictest defaults). the template picker and "start building" are placeholders for the next
+  studio steps. the preview reads the twin's state directly; it does not send protocol bytes.
+- every studio choice lives in the URL fragment, so a link reopens the same layout:
+  `#studio&m=hr.steps.sleep&th=night&brand=ff5500&accent=112233&bg=gradient&font=system&corners=round&name=my%20app&pf=ios&cc=br&tab=style`.
+  every key is optional, defaults are left out, unknown values fall back to the default. `m=`
+  (empty) means no modules. leaving the studio clears the fragment. nothing goes to a server.
 - the footer is one short legal line linking `/legal/?lang=<lang>`, the site's disclaimer and
   privacy page. that page exists only on the built site (`site/legal/`, served by
   `scripts/serve-site.mjs`), not under `npm run dev`.
@@ -75,11 +93,13 @@ playground itself can never be framed.
 | `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
 | `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
 | `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
+| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
 size budget (gzip, checked by `build`): page shell 30 KB, twin chunk 120 KB, recordings 60 KB,
-three.js chunk 250 KB (loaded only in 3D), any model file 1 MB (there is none today). no CDN:
+three.js chunk 250 KB (loaded only in 3D), status tile plus the shared widget code 30 KB, studio
+40 KB (loaded only when it opens), any model file 1 MB (there is none today). no CDN:
 everything is bundled.
 
 ## tests
@@ -96,4 +116,7 @@ rate, locked controls, recordings, the packet log, band and ring, 3D and 2D, the
 the narrow tabs, and no CSP violation or request to another origin. the tests marked `[app]` also
 need the hosted app in `site/app/`: the app connecting to the shared twin, a slider changing the
 heart rate in the app, a fault (not worn, disconnect) showing in it, the language reaching the
-frame, the ring, tabs keeping the app connected, and `/app/` loading on its own.
+frame, the ring, tabs keeping the app connected, and `/app/` loading on its own. `e2e/studio.spec.ts`
+covers the studio: opening it (tab, [S], link), every feature and style switch, the twin reaching
+the preview, the platform frames, the country picker, the URL round trip, the four languages,
+keyboard use, reduced motion, and no CSP violation with the studio open.

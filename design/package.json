@@ -1,0 +1,21 @@
+{
+  "name": "@moq1/design",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "MOQ1 design tokens (W3C DTCG) built with Style Dictionary into CSS variables, plus the self-hosted fonts and the icon set.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@phosphor-icons/core": "^2.1.1",
+    "style-dictionary": "^5.8.0"
+  },
+  "overrides": {
+    "glob": "^14.0.9"
+  }
+}

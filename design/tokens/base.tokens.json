@@ -1,0 +1,71 @@
+{
+  "$description": "MOQ1 design tokens shared by every theme (W3C design tokens format). colours live in the theme files.",
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "sans": { "$value": ["Inter Variable", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"], "$description": "ui text" },
+      "mono": { "$value": ["JetBrains Mono Variable", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"], "$description": "numbers in logs, bytes, code" }
+    },
+    "size": {
+      "$type": "dimension",
+      "xs": { "$value": "0.75rem" },
+      "sm": { "$value": "0.875rem" },
+      "md": { "$value": "1rem" },
+      "lg": { "$value": "1.125rem" },
+      "xl": { "$value": "1.5rem" },
+      "2xl": { "$value": "2rem" },
+      "3xl": { "$value": "3rem", "$description": "the big number of a tile" }
+    },
+    "weight": {
+      "$type": "fontWeight",
+      "regular": { "$value": 400 },
+      "medium": { "$value": 500 },
+      "semibold": { "$value": 600 },
+      "bold": { "$value": 700 }
+    },
+    "line-height": {
+      "$type": "number",
+      "tight": { "$value": 1.1 },
+      "normal": { "$value": 1.5 }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "0": { "$value": "0rem" },
+    "1": { "$value": "0.25rem" },
+    "2": { "$value": "0.5rem" },
+    "3": { "$value": "0.75rem" },
+    "4": { "$value": "1rem" },
+    "5": { "$value": "1.25rem" },
+    "6": { "$value": "1.5rem" },
+    "8": { "$value": "2rem" },
+    "10": { "$value": "2.5rem" },
+    "12": { "$value": "3rem" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "sm": { "$value": "6px" },
+    "md": { "$value": "10px", "$description": "cards and tiles" },
+    "lg": { "$value": "16px" },
+    "pill": { "$value": "999px" }
+  },
+  "elevation": {
+    "$type": "shadow",
+    "1": { "$value": { "color": "#0000001f", "offsetX": "0px", "offsetY": "1px", "blur": "2px", "spread": "0px" }, "$description": "cards" },
+    "2": { "$value": { "color": "#00000029", "offsetX": "0px", "offsetY": "4px", "blur": "12px", "spread": "0px" }, "$description": "menus, popovers" },
+    "3": { "$value": { "color": "#00000033", "offsetX": "0px", "offsetY": "12px", "blur": "32px", "spread": "0px" }, "$description": "dialogs, the device frame" }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "fast": { "$value": "120ms" },
+      "normal": { "$value": "200ms" },
+      "slow": { "$value": "320ms" }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": { "$value": [0.2, 0, 0, 1] },
+      "emphasized": { "$value": [0.3, 0, 0, 1] }
+    }
+  }
+}

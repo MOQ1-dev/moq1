@@ -1,0 +1,25 @@
+{
+  "name": "@moq1/widgets",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Shared widgets of the MOQ1 design system: framework-free, display-only, themed with the --moq-* tokens.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gallery": "vite --config vite.config.ts",
+    "build:gallery": "vite build --config vite.config.ts",
+    "e2e": "playwright test",
+    "baselines": "playwright test --config playwright.baselines.config.ts",
+    "shots": "playwright test --config playwright.shots.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

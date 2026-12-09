@@ -50,6 +50,24 @@ test.describe("the page", () => {
     await expect(page.getByTestId("view")).toHaveAttribute("data-bpm", "120");
   });
 
+  test("the shared device-status tile shows the twin's battery and follows the page language", async ({ page }) => {
+    await open(page, "?view=2d&lang=en");
+    const tile = page.getByTestId("device-status");
+    await expect(tile).toHaveAttribute("data-theme", "night");
+    await expect(tile.locator(".moq-w-title")).toHaveText("device");
+    await page.getByTestId("slider-battery").fill("50");
+    await expect(tile).toContainText("50%");
+    await expect(tile).toContainText("connected");
+    await expect(tile).toContainText("worn");
+    await page.getByTestId("fault-not_worn").click();
+    await expect(tile).toContainText("not worn");
+    // the language button goes en -> pt
+    await page.locator("#lang").click();
+    await expect(tile.locator(".moq-w-title")).toHaveText("dispositivo");
+    await expect(tile).toContainText("50%");
+    await expect(tile).toContainText("fora do pulso");
+  });
+
   test("a fault locks the controls it holds, and a value set by hand ends the recording", async ({ page }) => {
     await open(page, "?view=2d");
     await expect(page.getByTestId("val-recording")).toContainText("resting");

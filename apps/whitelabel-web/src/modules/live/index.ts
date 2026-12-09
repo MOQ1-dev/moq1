@@ -5,12 +5,14 @@
 // `build()` draws it. A language change calls `relabel()`, which only draws it again: the live
 // measurement, its keep-alive and an on-demand measurement with its timer carry on untouched.
 
+import { createHeartRate, type WidgetHandle, type HeartRateProps } from "@moq1/widgets";
 import { fill, h } from "../../dom";
 import { errorParam } from "../../errors";
 import { confidenceNote, unknownFieldsNote } from "../../format";
 import { fmtNumber, fmtTime, t, tm, type Param } from "../../i18n";
 import { LiveBusy, type LiveSample } from "../../live";
 import { LIVE_ERROR, MEASURE, type Measurement } from "../../names";
+import { widgetLang } from "../../widgets";
 import type { FeatureModule, ModuleContext } from "../types";
 
 const OWNER = "live";
@@ -54,7 +56,7 @@ const live: FeatureModule = {
 
     // --- state: what the screen shows
 
-    let hrValue = "--";
+    let hrValue: number | null = null;
     let statusText: () => string = () => t("live.waiting");
     let noticeText: () => string = () => "";
     let totals: { steps: number; calories: number; distance: number } | null = null;
@@ -62,7 +64,7 @@ const live: FeatureModule = {
 
     // --- elements (drawn again by build)
 
-    let hr: HTMLElement;
+    let hrWidget: WidgetHandle<HeartRateProps> | null = null;
     let status: HTMLElement;
     let notice: HTMLElement;
     let steps: HTMLElement;
@@ -73,8 +75,20 @@ const live: FeatureModule = {
 
     const buttonText = (m: OnDemand) => t(measuring === m.measurement ? "live.measuring" : "live.measure", { label: m.label });
 
+    // The shared heart-rate tile draws the number. It redraws its body on every update, so the test
+    // id of the number is put back after each one. With no reading the app keeps showing "--", as
+    // every other empty value in it does (the tile's own placeholder is a dash).
+    const tagHeartRate = () => {
+      const big = hrWidget?.el.querySelector(".moq-w-big");
+      big?.setAttribute("data-testid", "live-hr");
+      if (big && hrValue === null) big.textContent = "--";
+    };
+    const heartRateProps = (): HeartRateProps => ({ bpm: hrValue, state: hrValue === null ? "idle" : "measuring" });
+
     function build(): void {
-      hr = h("div", { class: "big", "data-testid": "live-hr" }, hrValue);
+      hrWidget?.destroy();
+      hrWidget = createHeartRate(heartRateProps(), { lang: widgetLang() });
+      tagHeartRate();
       status = h("div", { class: "muted", "data-testid": "live-status" }, statusText());
       notice = h("div", { class: "muted", "data-testid": "live-notice" }, noticeText());
 
@@ -133,8 +147,9 @@ const live: FeatureModule = {
         h(
           "section",
           { class: "card", "data-testid": "module-live" },
-          h("h2", {}, t("live.heartRate")),
-          h("div", { class: "row" }, hr, h("div", {}, status, notice)),
+          // the card keeps an h2 like every other module, so the tile's own h3 sits under it
+          h("h2", {}, t("module.live")),
+          h("div", { class: "row" }, hrWidget.el, h("div", {}, status, notice)),
           activityRow,
           onDemandRows.length > 0 ? h("div", { class: "row", style: "margin-top:1rem" }, ...onDemandRows) : null,
           footnote,
@@ -157,14 +172,16 @@ const live: FeatureModule = {
 
     const showHeartRate = (s: LiveSample) => {
       if (s.error === LIVE_ERROR.notWorn) {
-        hrValue = "--";
-        hr.textContent = hrValue;
+        hrValue = null;
+        hrWidget?.update(heartRateProps());
+        tagHeartRate();
         setStatus(() => t("live.notWorn"));
       } else if (s.error !== LIVE_ERROR.ok) {
         setStatus(() => t("live.readError", { error: String(s.error) }));
       } else if (s.value > 0) {
-        hrValue = String(s.value);
-        hr.textContent = hrValue;
+        hrValue = s.value;
+        hrWidget?.update(heartRateProps());
+        tagHeartRate();
         setStatus(() => t("live.bpmUpdated", { time: fmtTime(s.at) }));
       } else {
         setStatus(() => t("live.waiting"));
@@ -267,6 +284,8 @@ const live: FeatureModule = {
     redraw = build;
     teardown = () => {
       mounted = false;
+      hrWidget?.destroy();
+      hrWidget = null;
       for (const off of offs) off();
       if (measureTimer) clearTimeout(measureTimer);
       void hub.release(OWNER);

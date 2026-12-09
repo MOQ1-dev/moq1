@@ -15,6 +15,7 @@ export default defineConfig({
     alias: {
       "@moq1/sdk": path.join(repoRoot, "sdk/ts/src/index.ts"),
       "@moq1/twin": path.join(repoRoot, "twin/ts/src/index.ts"),
+      "@moq1/widgets": path.join(repoRoot, "apps/shared/widgets/src/index.ts"),
     },
   },
   server: { port: 5174, strictPort: true, fs: { allow: [repoRoot] } },

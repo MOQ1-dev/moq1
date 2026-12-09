@@ -10,11 +10,13 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@moq1/sdk": ["../../sdk/ts/src/index.ts"],
-      "@moq1/twin": ["../../twin/ts/src/index.ts"]
+      "@moq1/twin": ["../../twin/ts/src/index.ts"],
+      "@moq1/widgets": ["../shared/widgets/src/index.ts"]
     }
   },
   "include": ["src", "test", "e2e", "vite.config.ts", "playwright.config.ts"]

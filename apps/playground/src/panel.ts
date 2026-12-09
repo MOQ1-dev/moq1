@@ -3,6 +3,7 @@
 // the right half is connected to, so a change here shows in the app at once.
 
 import type { HostEvent, Snapshot, TwinHost } from "@moq1/twin";
+import type { DeviceStatusProps, Lang as WidgetLang, WidgetHandle } from "@moq1/widgets";
 import { h } from "./dom.ts";
 import type { Key } from "./i18n.ts";
 import { LogBuffer, MAX_ROWS, toRow, type LogRow } from "./logrows.ts";
@@ -18,6 +19,8 @@ export interface PanelOptions {
   /** "auto" lets the view decide (WebGL, memory, phone). */
   mode: ViewMode | "auto";
   t: Translate;
+  /** The language of the shared widgets ("pt-BR" for the page's "pt"). */
+  widgetLang?: WidgetLang;
   /** Called with the mode actually shown, at start and after every change (also a fallback to 2D). */
   onMode?: (mode: ViewMode) => void;
 }
@@ -105,6 +108,11 @@ export class DevicePanel {
 
   // elements
   private readonly viewBox = h("div", { class: "dp-view", "data-testid": "view" });
+  /** The shared device-status tile; the wrapper carries the night theme of the dark page. */
+  private statusTile: WidgetHandle<DeviceStatusProps> | null = null;
+  private statusKey = "";
+  private widgetLang: WidgetLang;
+  private readonly statusBox = h("div", { class: "dp-status", "data-theme": "night", "data-testid": "device-status" });
   private readonly valueEls = new Map<string, HTMLElement>();
   private readonly sliders = new Map<string, { input: HTMLInputElement; out: HTMLOutputElement; held: HTMLElement }>();
   private readonly toggles = new Map<string, { input: HTMLInputElement; held: HTMLElement }>();
@@ -129,10 +137,12 @@ export class DevicePanel {
     this.host = opts.session.host;
     this.t = opts.t;
     this.wanted = opts.mode;
+    this.widgetLang = opts.widgetLang ?? "en";
     this.snap = this.host.snapshot();
     this.build();
     this.host.subscribe(this.onEvent);
     void this.mountView();
+    void this.mountStatus();
     this.applyLabels();
     this.schedule();
   }
@@ -142,8 +152,12 @@ export class DevicePanel {
     return this.view?.mode ?? "2d";
   }
 
-  setT(t: Translate): void {
+  setT(t: Translate, widgetLang?: WidgetLang): void {
     this.t = t;
+    if (widgetLang) {
+      this.widgetLang = widgetLang;
+      this.statusTile?.setLang(widgetLang);
+    }
     this.applyLabels();
     this.view?.setLabels(this.viewLabels());
     this.stateDirty = true;
@@ -165,6 +179,8 @@ export class DevicePanel {
     if (this.findTimer) clearTimeout(this.findTimer);
     this.view?.dispose();
     this.view = null;
+    this.statusTile?.destroy();
+    this.statusTile = null;
     this.root.replaceChildren();
   }
 
@@ -224,6 +240,28 @@ export class DevicePanel {
     const title = h("h2", { id: `dp-h-${id}` });
     this.lab(title, heading);
     return h("section", { class: "dp-section", "aria-labelledby": `dp-h-${id}` }, title, ...body);
+  }
+
+  /** What the twin knows, for the shared status tile: its battery, whether it is worn, its link. */
+  private statusProps(): DeviceStatusProps {
+    const s = this.snap;
+    return { battery: s.battery, charging: s.charging, worn: s.worn, link: s.link_up ? "connected" : "disconnected" };
+  }
+
+  /** The tile comes from its own chunk; it shows what the twin says now and follows it from then on. */
+  private async mountStatus(): Promise<void> {
+    let createDeviceStatus: typeof import("./status-tile.ts").createDeviceStatus;
+    try {
+      ({ createDeviceStatus } = await import("./status-tile.ts"));
+    } catch {
+      // the tile is extra: if its chunk cannot load (offline, a stale deploy) the panel works on
+      // without it, and the values section still shows battery and worn
+      return;
+    }
+    if (this.disposed) return;
+    this.statusKey = JSON.stringify(this.statusProps());
+    this.statusTile = createDeviceStatus(this.statusProps(), { lang: this.widgetLang });
+    this.statusBox.replaceChildren(this.statusTile.el);
   }
 
   private build(): void {
@@ -359,7 +397,7 @@ export class DevicePanel {
     this.lab(logRegion, "logRegion", "aria-label");
 
     this.root.replaceChildren(
-      this.section("device", "deviceHeading", this.viewBox, this.findEl),
+      this.section("device", "deviceHeading", this.viewBox, this.statusBox, this.findEl),
       this.section("values", "valuesHeading", values),
       this.section("controls", "controlsHeading", controls, toggles, heldNote, this.errEl),
       this.section("faults", "faultsHeading", faults, faultsNote),
@@ -464,6 +502,13 @@ export class DevicePanel {
   private renderState(): void {
     const s = this.snap;
     this.view?.update(viewState(s));
+    // the tile redraws on every update, so it is only told when something it shows changed
+    const status = this.statusProps();
+    const statusKey = JSON.stringify(status);
+    if (statusKey !== this.statusKey) {
+      this.statusKey = statusKey;
+      this.statusTile?.update(status);
+    }
     const rec = s.recording;
     const text: Record<string, string> = {
       heart_rate: String(s.heart_rate),

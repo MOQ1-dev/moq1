@@ -120,6 +120,23 @@ jobs:
       - name: Tests (conformance with the Python codec, assembly, reassembly)
         run: npm --prefix sdk/ts test
 
+  design-tokens:
+    # The design tokens (design/tokens, W3C DTCG) are built by Style Dictionary into
+    # design/generated/ (CSS variables, fonts, icons) and docs/design/tokens.md, all committed.
+    # Like the SDK, the build must reproduce exactly what is committed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: design/package-lock.json
+      - run: npm --prefix design ci
+      - name: Generated design outputs are up to date
+        run: npm --prefix design run check
+
   twin-ts:
     # The TypeScript twin must give the same bytes, errors, events and packet log as the Python
     # twin. The golden vectors are generated from the Python twin; the replay runs on the
@@ -223,7 +240,7 @@ jobs:
       - name: npm (every directory with a lockfile; high and critical fail)
         run: |
           status=0
-          for dir in sdk/ts twin/ts apps/whitelabel-web apps/playground examples/existing-app-web; do
+          for dir in design sdk/ts twin/ts apps/whitelabel-web apps/playground apps/shared/widgets examples/existing-app-web; do
             echo "::group::npm audit $dir"
             npm --prefix "$dir" audit --audit-level=high || status=1
             echo "::endgroup::"
@@ -266,4 +283,35 @@ jobs:
         with:
           name: playground-report
           path: apps/playground/playwright-report
+          retention-days: 7
+
+  widgets:
+    # The shared widgets of the design system: unit tests, then the gallery page in Chromium
+    # (structure, languages, no console errors). Pixel baselines are darwin only, so on linux
+    # the pixel tests skip themselves.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/shared/widgets/package-lock.json
+      - run: npm --prefix apps/shared/widgets ci
+      - name: Typecheck
+        run: npm --prefix apps/shared/widgets run typecheck
+      - name: Unit tests
+        run: npm --prefix apps/shared/widgets test
+      - name: Install the browser
+        working-directory: apps/shared/widgets
+        run: npx playwright install --with-deps chromium
+      - name: Gallery tests
+        run: npm --prefix apps/shared/widgets run e2e
+      - name: Keep the report when it fails
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: widgets-report
+          path: apps/shared/widgets/playwright-report
           retention-days: 7

@@ -1,5 +1,6 @@
 // Branding: one JSON file, loaded at run time, so changing it needs no rebuild of the code.
-// Colours become CSS variables (defaults live in style.css); `features` picks which modules the
+// Colours, corners, font and theme set design tokens (`--moq-*`, defaults come from the design
+// system, see design/README.md); `features` picks which modules the
 // app may show (a module also needs the device to support it); `integrations` configures the
 // webhook. The file is checked against brand.schema.json when it loads: a file that is not valid
 // is not used, the defaults are, and a banner names the field that is wrong.
@@ -19,6 +20,13 @@ export interface WebhookConfig {
   events: WebhookEvent[];
 }
 
+export const CORNERS = ["sharp", "rounded", "round"] as const;
+export type Corners = (typeof CORNERS)[number];
+export const FONTS = ["inter", "system"] as const;
+export type FontChoice = (typeof FONTS)[number];
+export const THEMES = ["clear", "night", "friendly"] as const;
+export type ThemeId = (typeof THEMES)[number];
+
 export interface Brand {
   name: string;
   tagline: string;
@@ -28,8 +36,15 @@ export interface Brand {
   region: RegionId;
   /** Link to the privacy policy (relative path or https URL). The user opens it; the app never fetches it. */
   privacyPolicy: string;
-  /** CSS colour values by role: primary, accent, background, surface, text, muted, danger, warning. */
+  /** CSS colour values by role: primary, accent, background, surface, text, muted, danger, warning.
+   *  Each sets a `--moq-color-*` design token (see COLOR_TOKENS). */
   colors: Record<string, string>;
+  /** Corner radius family: `rounded` keeps the theme's own radii. */
+  corners: Corners;
+  /** `inter` (the design system's font, default) or the `system` font stack. */
+  font: FontChoice;
+  /** The design theme; `clear` is the default and sets nothing. */
+  theme: ThemeId;
   /** Module ids the brand offers. */
   features: string[];
   workout: {
@@ -60,6 +75,9 @@ export const DEFAULT_BRAND: Brand = {
   region: "unknown",
   privacyPolicy: DEFAULT_PRIVACY_POLICY,
   colors: {},
+  corners: "rounded",
+  font: "inter",
+  theme: "clear",
   features: ["live", "workouts", "sleep", "history", "integrations"],
   workout: { maxHr: DEFAULT_MAX_HR },
   live: { keepaliveSec: DEFAULT_KEEPALIVE_SEC },
@@ -75,6 +93,10 @@ export function validateBrand(raw: unknown): string[] {
 
 function bounded(v: unknown, min: number, max: number, fallback: number): number {
   return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+}
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
 }
 
 function text(v: unknown, fallback: string): string {
@@ -130,6 +152,9 @@ export function parseBrand(raw: unknown): Brand {
     region: parseRegion(o.region),
     privacyPolicy: policyLink(o.privacyPolicy),
     colors,
+    corners: oneOf(o.corners, CORNERS, DEFAULT_BRAND.corners),
+    font: oneOf(o.font, FONTS, DEFAULT_BRAND.font),
+    theme: oneOf(o.theme, THEMES, DEFAULT_BRAND.theme),
     features,
     workout: { maxHr: bounded(section(o.workout).maxHr, 100, 250, DEFAULT_MAX_HR) },
     live: { keepaliveSec: bounded(section(o.live).keepaliveSec, 1, 60, DEFAULT_KEEPALIVE_SEC) },
@@ -209,8 +234,44 @@ export async function loadBrand(choice: BrandChoice = {}, fetcher: Fetcher = (u,
   return result(brand, messages);
 }
 
+/** brand.json colour key -> the design token it sets. */
+export const COLOR_TOKENS: Record<string, string> = {
+  primary: "--moq-color-brand",
+  accent: "--moq-color-accent",
+  background: "--moq-color-bg",
+  surface: "--moq-color-surface",
+  text: "--moq-color-text",
+  muted: "--moq-color-text-muted",
+  danger: "--moq-color-danger",
+  warning: "--moq-color-warning",
+};
+
+/** brand.json `corners` -> the three radius tokens it sets (`rounded` keeps the theme's own). */
+export const CORNER_RADII: Record<Corners, [string, string, string] | null> = {
+  sharp: ["2px", "4px", "6px"],
+  rounded: null,
+  round: ["10px", "18px", "26px"],
+};
+const RADIUS_TOKENS = ["--moq-radius-sm", "--moq-radius-md", "--moq-radius-lg"] as const;
+
+/** The system font stack the app used before it moved to the design tokens. */
+export const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const FONT_TOKEN = "--moq-font-family-sans";
+
+/** Every property applyBrand may set, so a later brand starts from the theme's values. */
+const MANAGED = [...Object.values(COLOR_TOKENS), ...RADIUS_TOKENS, FONT_TOKEN];
+
 export function applyBrand(brand: Brand, doc: Document = document): void {
   const root = doc.documentElement;
-  for (const [role, value] of Object.entries(brand.colors)) root.style.setProperty(`--color-${role}`, value);
+  for (const prop of MANAGED) root.style.removeProperty(prop);
+  delete root.dataset.theme;
+  if (brand.theme !== "clear") root.dataset.theme = brand.theme;
+  for (const [role, value] of Object.entries(brand.colors)) {
+    const token = Object.hasOwn(COLOR_TOKENS, role) ? COLOR_TOKENS[role] : undefined;
+    if (token) root.style.setProperty(token, value);
+  }
+  const radii = CORNER_RADII[brand.corners];
+  if (radii) RADIUS_TOKENS.forEach((token, i) => root.style.setProperty(token, radii[i]));
+  if (brand.font === "system") root.style.setProperty(FONT_TOKEN, SYSTEM_FONT);
   doc.title = brand.name;
 }
