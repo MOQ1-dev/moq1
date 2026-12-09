@@ -44,8 +44,12 @@
       "description": "Corner radius: sharp (small radii), rounded (the theme's own, default) or round (large radii)."
     },
     "font": {
-      "enum": ["inter", "system"],
-      "description": "inter (the design system's font, default) or system (the device's own font stack)."
+      "enum": ["inter", "system", "mono"],
+      "description": "inter (the design system's font, default), system (the device's own font stack) or mono (jetbrains mono)."
+    },
+    "background": {
+      "enum": ["plain", "tinted", "gradient"],
+      "description": "The page background: plain (the theme's own, default), tinted (a little of the brand colour) or gradient (from the brand colour to the theme's background)."
     },
     "theme": {
       "enum": ["clear", "night", "friendly"],

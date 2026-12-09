@@ -293,7 +293,7 @@ test.describe("the studio", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the starter is the default, the picker opens and closes, and start building says it is coming", async ({ page }) => {
+  test("the starter is the default, the picker opens and closes, and start building opens its panel", async ({ page }) => {
     await ready(page);
     await openStudio(page);
     await expect(page.getByTestId("st-template")).toHaveText("starter");
@@ -315,10 +315,11 @@ test.describe("the studio", () => {
     await expect(page.getByTestId("st-picker")).toBeVisible();
     await change.click();
     await expect(page.getByTestId("st-picker")).toBeHidden();
-    // aria-disabled (not disabled): still reachable by keyboard, so the message can be read
+    // start building is a real button that opens the build panel (build.spec.ts covers what is in it)
     await page.getByTestId("st-start").focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("st-message")).toContainText("copy the link");
+    await expect(page.getByTestId("st-build")).toBeVisible();
+    await expect(page.getByTestId("st-start")).toHaveAttribute("aria-expanded", "true");
     expect(new URL(page.url()).pathname).toBe("/playground/");
   });
 });

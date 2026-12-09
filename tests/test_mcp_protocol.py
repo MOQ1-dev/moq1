@@ -25,6 +25,7 @@ TOOLS = {
     "list_commands",
     "get_command_doc",
     "compliance_checklist",
+    "studio_config",
 }
 
 
@@ -87,11 +88,11 @@ def test_initialize_unknown_version_falls_back_to_latest():
     assert reply["result"]["protocolVersion"] == "2025-06-18"
 
 
-def test_tools_list_has_exactly_the_ten_tools():
+def test_tools_list_has_exactly_the_eleven_tools():
     (reply,) = talk([{"jsonrpc": "2.0", "id": 7, "method": "tools/list"}])
     tools = reply["result"]["tools"]
     assert {t["name"] for t in tools} == TOOLS
-    assert len(tools) == 10
+    assert len(tools) == 11
     for t in tools:
         assert t["description"]
         assert t["inputSchema"]["type"] == "object"

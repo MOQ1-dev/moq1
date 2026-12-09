@@ -6,7 +6,7 @@ standard library only. user guide: [docs/agents/mcp.md](../../docs/agents/mcp.md
 | file | what |
 |---|---|
 | `protocol.py` | JSON-RPC 2.0 loop, one JSON message per line. takes a reader and a writer, so tests run it in-process. |
-| `tools.py` | the ten tools: JSON schemas, argument checks, dispatch. |
+| `tools.py` | the eleven tools: JSON schemas, argument checks, dispatch. |
 | `targets.py` | `LocalTwinTarget` (embedded twin, also served on a port), `RemoteTwinTarget` (attach to a running `moq1 twin`), `RealTarget` (`moq1.device.session`). |
 | `cli.py` | `run(args)`: picks the target, wires stdin and stdout. stdout is protocol only; logs go to stderr. |
 

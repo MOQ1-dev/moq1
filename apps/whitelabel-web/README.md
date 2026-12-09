@@ -62,7 +62,8 @@ comes from the theme:
 | `colors.accent` | `--moq-color-accent` | the same |
 | `colors.background`, `surface`, `text`, `muted`, `danger`, `warning` | `--moq-color-bg`, `-surface`, `-text`, `-text-muted`, `-danger`, `-warning` | the same; older keys, new brands should leave them to the theme |
 | `corners` | `--moq-radius-sm`, `-md`, `-lg` | `sharp` (2, 4, 6 px), `rounded` (the theme's own, default), `round` (10, 18, 26 px) |
-| `font` | `--moq-font-family-sans` | `inter` (default) or `system` (the device's own font stack) |
+| `font` | `--moq-font-family-sans` | `inter` (default), `system` (the device's own font stack) or `mono` (jetbrains mono, `--moq-font-family-mono`) |
+| `background` | `data-bg` on the page | `plain` (default, the theme's own), `tinted` (a little of the brand colour) or `gradient` |
 | `theme` | `data-theme` on the page | `clear` (default), `night`, `friendly` |
 
 an unknown value in any of these makes the file invalid (see below). the older `--color-*` names

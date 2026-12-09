@@ -1,0 +1,6 @@
+{
+  "schema": "moq1.app.v1",
+  "template": "starter",
+  "device": "band-qc-01",
+  "platform": "web"
+}

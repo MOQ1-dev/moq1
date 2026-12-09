@@ -95,7 +95,26 @@ export interface StudioState {
   platform: Platform;
   /** a country id from countries.ts, or "auto" (the strictest defaults, the page's language) */
   country: string;
+  /** the further countries after the first, in order (always empty when country is "auto") */
+  more: string[];
   tab: PanelTab;
+}
+
+/** Every country of the state, the preview's first; empty for "auto". */
+export function countryList(s: Pick<StudioState, "country" | "more">): string[] {
+  return s.country === "auto" ? [] : [s.country, ...s.more];
+}
+
+/** A list of country ids (already known, any order of duplicates) as the state's two fields. */
+export function countryFields(list: readonly string[]): Pick<StudioState, "country" | "more"> {
+  const ids = [...new Set(list)];
+  return ids.length ? { country: ids[0] as string, more: ids.slice(1) } : { country: "auto", more: [] };
+}
+
+/** The footer picker's choice: it becomes the first and the others stay; "auto" clears the list. */
+export function pickCountry(s: StudioState, id: string): Pick<StudioState, "country" | "more"> {
+  if (id === "auto") return { country: "auto", more: [] };
+  return countryFields([id, ...countryList(s).filter((c) => c !== id)]);
 }
 
 export const NAME_MAX = 32;
@@ -113,6 +132,7 @@ export function defaultState(): StudioState {
     name: "",
     platform: "web",
     country: "auto",
+    more: [],
     tab: "features",
   };
 }
@@ -169,7 +189,9 @@ export function parseState(hash: string, countries: readonly string[]): StudioSt
       ? d.modules
       : MODULE_IDS.filter((id) => m.split(".").includes(id)); // known ids, in the fixed order, once each
   const name = (q.get("name") ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NAME_MAX);
-  const cc = q.get("cc");
+  // `cc` is a dot list (`br.pt`; the first is the preview's); an old single value is a list of one
+  const cc = (q.get("cc") ?? "").split(".").filter((id) => id !== "auto" && countries.includes(id));
+  const where = cc.length ? countryFields(cc) : { country: d.country, more: d.more };
   // a colour key: absent = the template's colour, "-" = the theme's own, a bad value = the template's
   const col = (key: string, fallback: string | null) => {
     const v = q.get(key);
@@ -188,7 +210,7 @@ export function parseState(hash: string, countries: readonly string[]): StudioSt
     corners: pick(CORNERS, q.get("corners"), d.corners),
     name,
     platform: pick(PLATFORMS, q.get("pf"), d.platform),
-    country: cc !== null && (cc === "auto" || countries.includes(cc)) ? cc : d.country,
+    ...where,
     tab: pick(PANEL_TABS, q.get("tab"), d.tab),
   };
 }
@@ -209,7 +231,7 @@ export function formatState(s: StudioState): string {
   if (s.corners !== d.corners) q.set("corners", s.corners);
   if (s.name) q.set("name", s.name);
   if (s.platform !== d.platform) q.set("pf", s.platform);
-  if (s.country !== d.country) q.set("cc", s.country);
+  if (s.country !== "auto") q.set("cc", countryList(s).join("."));
   if (s.tab !== d.tab) q.set("tab", s.tab);
   // "studio=" reads better as "studio"; an empty module list must stay "m=" (it means "none").
   return q.toString().replace(/^studio=(&|$)/, "studio$1");

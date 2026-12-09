@@ -22,8 +22,10 @@ export interface WebhookConfig {
 
 export const CORNERS = ["sharp", "rounded", "round"] as const;
 export type Corners = (typeof CORNERS)[number];
-export const FONTS = ["inter", "system"] as const;
+export const FONTS = ["inter", "system", "mono"] as const;
 export type FontChoice = (typeof FONTS)[number];
+export const BACKGROUNDS = ["plain", "tinted", "gradient"] as const;
+export type BackgroundChoice = (typeof BACKGROUNDS)[number];
 export const THEMES = ["clear", "night", "friendly"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
@@ -41,8 +43,10 @@ export interface Brand {
   colors: Record<string, string>;
   /** Corner radius family: `rounded` keeps the theme's own radii. */
   corners: Corners;
-  /** `inter` (the design system's font, default) or the `system` font stack. */
+  /** `inter` (the design system's font, default), the `system` font stack or `mono` (jetbrains mono). */
   font: FontChoice;
+  /** The page background: `plain` (default, the theme's own), `tinted` or `gradient` (drawn from the brand colour). */
+  background: BackgroundChoice;
   /** The design theme; `clear` is the default and sets nothing. */
   theme: ThemeId;
   /** Module ids the brand offers. */
@@ -77,6 +81,7 @@ export const DEFAULT_BRAND: Brand = {
   colors: {},
   corners: "rounded",
   font: "inter",
+  background: "plain",
   theme: "clear",
   features: ["live", "workouts", "sleep", "history", "integrations"],
   workout: { maxHr: DEFAULT_MAX_HR },
@@ -154,6 +159,7 @@ export function parseBrand(raw: unknown): Brand {
     colors,
     corners: oneOf(o.corners, CORNERS, DEFAULT_BRAND.corners),
     font: oneOf(o.font, FONTS, DEFAULT_BRAND.font),
+    background: oneOf(o.background, BACKGROUNDS, DEFAULT_BRAND.background),
     theme: oneOf(o.theme, THEMES, DEFAULT_BRAND.theme),
     features,
     workout: { maxHr: bounded(section(o.workout).maxHr, 100, 250, DEFAULT_MAX_HR) },
@@ -256,6 +262,8 @@ const RADIUS_TOKENS = ["--moq-radius-sm", "--moq-radius-md", "--moq-radius-lg"] 
 
 /** The system font stack the app used before it moved to the design tokens. */
 export const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+/** `mono` uses the design system's monospace token (jetbrains mono, then the device's own). */
+export const MONO_FONT = "var(--moq-font-family-mono)";
 const FONT_TOKEN = "--moq-font-family-sans";
 
 /** Every property applyBrand may set, so a later brand starts from the theme's values. */
@@ -265,7 +273,9 @@ export function applyBrand(brand: Brand, doc: Document = document): void {
   const root = doc.documentElement;
   for (const prop of MANAGED) root.style.removeProperty(prop);
   delete root.dataset.theme;
+  delete root.dataset.bg;
   if (brand.theme !== "clear") root.dataset.theme = brand.theme;
+  if (brand.background !== "plain") root.dataset.bg = brand.background;
   for (const [role, value] of Object.entries(brand.colors)) {
     const token = Object.hasOwn(COLOR_TOKENS, role) ? COLOR_TOKENS[role] : undefined;
     if (token) root.style.setProperty(token, value);
@@ -273,5 +283,6 @@ export function applyBrand(brand: Brand, doc: Document = document): void {
   const radii = CORNER_RADII[brand.corners];
   if (radii) RADIUS_TOKENS.forEach((token, i) => root.style.setProperty(token, radii[i]));
   if (brand.font === "system") root.style.setProperty(FONT_TOKEN, SYSTEM_FONT);
+  if (brand.font === "mono") root.style.setProperty(FONT_TOKEN, MONO_FONT);
   doc.title = brand.name;
 }

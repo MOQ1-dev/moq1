@@ -1,8 +1,9 @@
 """Command-line entry point: ``moq1``.
 
 Subcommands: ``twin``, ``demo``, ``device`` (scan, connect, send, record, verify), ``decode``,
-``docs``, ``sdk``, ``validate``, ``mcp``, ``compliance``. Every one supports ``--json``; the
-output contract (shapes, exit codes) is in ``docs/cli.md`` and the helpers in ``moq1.cliutil``.
+``docs``, ``sdk``, ``validate``, ``mcp``, ``compliance``, ``app``. Every one supports ``--json``;
+the output contract (shapes, exit codes) is in ``docs/cli.md`` and the helpers in
+``moq1.cliutil``.
 """
 
 from __future__ import annotations
@@ -93,6 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     from moq1.demo import add_arguments as add_demo
 
     add_demo(sub)
+    from moq1.appcli import add_arguments as add_app
+
+    add_app(sub)
     _add_decode(sub)
     _add_device(sub)
     _add_mcp(sub)
@@ -501,6 +505,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from moq1.demo import run as run_demo
 
         return run_demo(args)
+    if args.command == "app":
+        from moq1.appcli import run as run_app
+
+        return run_app(args)
     if args.command == "decode":
         return _decode(args)
     if args.command == "device":

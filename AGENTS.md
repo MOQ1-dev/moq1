@@ -76,6 +76,7 @@ model, are in [docs/agents/README.md](docs/agents/README.md).
 | fork and build guide | `docs/white-label/fork-and-build.md` | how a builder, with their agent, forks, rebrands, adds a feature and adds a device. |
 | agent prompts | `prompts/` | ready-to-paste prompts for the common jobs (build an app, fork and rebrand, add a feature, integrate, add a device, verify a real unit, record sessions, translate). index: `prompts/README.md`. |
 | integrate into an existing app | `docs/integrate/README.md` | routes per stack (web, react native, flutter, android, ios, other languages, backend-only), a copy-paste agent prompt (`agent-prompt.md`), the normalized wellness data schema (`wellness-data.schema.json`) and the apple healthkit and health connect mapping. a throwaway app to practise on is `examples/existing-app-web/`. |
+| app config | `schemas/moq1.app.schema.json` | the studio's `moq1.app.json`: `moq1 app validate`, `moq1 app new`, MCP `studio_config`; guide in `docs/agents/studio.md`. |
 | integrations | `integrations/` | example brand configs: gym chain, sleep programme, corporate wellness. |
 | front door | `site/` | moq1.dev (one-screen terminal page; `/reserve` says reservations open soon). |
 | start here | `docs/start-here.md` | plain-language intro for newcomers; translated under `docs/pt-BR/`, `docs/es/`, `docs/fr/`. |
@@ -114,6 +115,25 @@ the builder says: "build a sleep summary app for this band using the twin."
   restate these rules, and the rules here win if they ever differ.
 - the record of an agent doing exactly this from a clean clone is in
   [docs/agent-eval/](docs/agent-eval/README.md).
+
+### when the builder brings a `moq1.app.json` (the studio)
+
+the studio in `/playground/` ("build your app") saves a layout as one file, `moq1.app.json`
+(template, modules, look, device, countries, platform; schema in
+[schemas/moq1.app.schema.json](schemas/moq1.app.schema.json)). with that file:
+
+1. `uvx --from . moq1 app validate moq1.app.json` (exit 0 valid, 2 not).
+2. `uvx --from . moq1 app new --from moq1.app.json --platform web` makes a branded copy of the
+   white-label app in `apps/<name>/` and runs it against the twin (`--json` only generates it and
+   prints the commands to run; with npm 11, install with `npx --yes npm@10 ci`). android and ios
+   are planned: the command says so and exits.
+3. tell the builder which modules are preview only (the command lists them), what is simulated,
+   and run the compliance checklist for the config's countries before storing health data.
+4. to show a config you wrote in code, call the MCP tool `studio_config`: it validates the
+   config, plays its sample on the twin and returns a studio link (marked untrusted: use its
+   `value`).
+
+the details, the module table and the link format: [docs/agents/studio.md](docs/agents/studio.md).
 
 ## rules
 

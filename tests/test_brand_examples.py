@@ -99,6 +99,16 @@ def test_the_schema_rejects_what_it_should():
         assert _errors({**ok, "logo": logo}) != [], logo
 
 
+def test_font_and_background_fields():
+    ok = {"name": "x"}
+    for font in ("inter", "system", "mono"):
+        assert _errors({**ok, "font": font}) == [], font
+    assert _errors({**ok, "font": "comic"}) != []
+    for background in ("plain", "tinted", "gradient"):
+        assert _errors({**ok, "background": background}) == [], background
+    assert _errors({**ok, "background": "neon"}) != []
+
+
 def test_region_and_privacy_policy_fields():
     ok = {"name": "x"}
     regions = SCHEMA["properties"]["region"]["enum"]

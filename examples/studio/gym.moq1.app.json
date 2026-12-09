@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schemas/moq1.app.schema.json",
+  "schema": "moq1.app.v1",
+  "name": "peak club",
+  "template": "gym",
+  "modules": ["hr", "workouts", "zones", "clients"],
+  "style": {
+    "theme": "night",
+    "brand": "#ea580c",
+    "accent": "#facc15",
+    "background": "gradient",
+    "font": "inter",
+    "corners": "sharp"
+  },
+  "device": "band-qc-01",
+  "countries": ["br"],
+  "platform": "web"
+}

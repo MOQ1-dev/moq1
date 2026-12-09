@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MOQ1-dev/moq1/schemas/moq1.app.schema.json",
+  "title": "MOQ1 app config (moq1.app.json)",
+  "description": "One file that describes an app made in the studio of /playground/ (build your app): its template, modules, look, device, countries and platform. The studio reads and writes it, `moq1 app new --from moq1.app.json` turns it into a runnable app, and the MCP tool studio_config opens it in the studio. It holds no health data, no secrets and no logo (a logo stays in the browser and goes in the app's brand.json). A key that is left out takes the template's value, so `{\"schema\": \"moq1.app.v1\", \"template\": \"gym\", \"device\": \"band-qc-01\", \"platform\": \"web\"}` is the whole gym layout.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "template", "device", "platform"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Optional pointer to this schema, for editors." },
+    "schema": { "const": "moq1.app.v1", "description": "The format and its version." },
+    "name": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "description": "The app's name, at most 32 characters, no control characters. Empty or left out: the template's app name in the app's language."
+    },
+    "template": {
+      "enum": ["starter", "personal", "gym", "school", "family", "sleep", "team", "calm", "research"],
+      "description": "The layout the other keys start from: starter (the studio's blank layout) or one of the templates in apps/templates/."
+    },
+    "modules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "hr", "steps", "sleep", "workouts", "history", "goals", "alerts", "integrations",
+          "streak", "team", "checkin", "device", "zones", "clients", "minutes", "class",
+          "routine", "weekly", "breathing", "consent", "sessions", "export"
+        ]
+      },
+      "description": "The modules (features) the app shows, by studio module id. An empty list means none. Left out: the template's modules. A module also needs the device to support what it uses (docs/agents/studio.md lists what each one needs)."
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The look, on the shared design tokens (design/). Every key left out takes the template's value.",
+      "properties": {
+        "theme": { "enum": ["clear", "night", "friendly"], "description": "clear (light), night (dark) or friendly (warm light, rounder corners)." },
+        "brand": {
+          "anyOf": [{ "type": "string", "pattern": "^#[0-9a-f]{6}$" }, { "type": "null" }],
+          "description": "The brand colour (--moq-color-brand) as #rrggbb in lower case, or null for the theme's own."
+        },
+        "accent": {
+          "anyOf": [{ "type": "string", "pattern": "^#[0-9a-f]{6}$" }, { "type": "null" }],
+          "description": "The accent colour (--moq-color-accent) as #rrggbb in lower case, or null for the theme's own."
+        },
+        "background": { "enum": ["plain", "tinted", "gradient"], "description": "The page background: plain, tinted (a little of the brand colour) or gradient." },
+        "font": { "enum": ["inter", "system", "mono"], "description": "inter (the design system's font), system (the device's own) or mono (jetbrains mono)." },
+        "corners": { "enum": ["sharp", "rounded", "round"], "description": "sharp (small radii), rounded (the theme's own) or round (large radii)." }
+      }
+    },
+    "device": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The device id the app is built for, from CATALOG.md (for example band-qc-01 or ring-qc-01). Tools also check that the device exists."
+    },
+    "countries": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["us", "us-ca", "us-wa", "gb", "ca", "au", "br", "pt", "es", "mx", "fr", "de", "cn"]
+      },
+      "description": "Where the app's users are, as studio country ids. The first one sets the app's language, units, number and date formats and its privacy region; all of them say which compliance notes apply. Empty or left out: any country, the strictest defaults."
+    },
+    "platform": {
+      "enum": ["web", "android", "ios"],
+      "description": "The platform to build first. web is built today; android and ios are planned (the CLI says so and exits)."
+    }
+  }
+}

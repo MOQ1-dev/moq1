@@ -7,7 +7,19 @@
 .st-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 4px 0 8px; }
 .st-tpl strong { color: #fff; font-weight: normal; }
 .st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.st button[aria-disabled="true"] { border-style: dashed; }
+.st-build { border: 1px solid #555; padding: 8px 10px; margin: 0 0 10px; }
+.st-build[hidden] { display: none; }
+.st-build-intro { margin: 0 0 8px; }
+.st-build-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
+.st-build-row > label { color: #55ffff; }
+.st-build-block { border-top: 1px solid #333; padding-top: 8px; margin-top: 8px; }
+.st-build-block h3, .st-build-block > label { color: #55ffff; font-weight: normal; font-size: inherit; margin: 0 0 4px; display: block; }
+.st-build code { color: #fff; background: #000; border: 1px solid #333; padding: 2px 6px; overflow-wrap: anywhere; }
+.st textarea { font: inherit; font-size: 0.85em; color: #ccc; background: #000; border: 1px solid #555; padding: 4px 6px; width: 100%; box-sizing: border-box; resize: vertical; }
+.st-saved { list-style: none; margin: 6px 0; padding: 0; }
+.st-saved li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 2px 0; }
+.st-saved-name { color: #fff; }
+.st-saved small { color: #888; }
 .st-start { color: #000; background: #55ff55; border-color: #55ff55; }
 @media (hover: hover) { .st .st-start:hover { color: #000; background: #aaffaa; } }
 .st-tpl-summary { color: #aaa; font-size: 0.9em; margin: 0 0 6px; }

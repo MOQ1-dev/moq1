@@ -293,6 +293,29 @@ describe("design tokens in the brand file", () => {
     expect(inter.props.has("--moq-font-family-sans")).toBe(false);
   });
 
+  it("font mono points the sans token at the mono token", () => {
+    const mono = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, font: "mono" }, mono.doc);
+    expect(mono.props.get("--moq-font-family-sans")).toBe("var(--moq-font-family-mono)");
+    expect(validateBrand({ ...good, font: "mono" })).toEqual([]);
+    expect(parseBrand({ ...good, font: "mono" }).font).toBe("mono");
+  });
+
+  it("background sets data-bg, plain sets nothing and a later brand resets it", () => {
+    expect(validateBrand({ ...good, background: "gradient" })).toEqual([]);
+    expect(validateBrand({ ...good, background: "neon" })[0]).toMatch(/^background: must be one of/);
+    expect(parseBrand(good).background).toBe("plain");
+    expect(parseBrand({ ...good, background: "tinted" }).background).toBe("tinted");
+    expect(parseBrand({ ...good, background: 3 }).background).toBe("plain");
+    const d = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, background: "tinted" }, d.doc);
+    expect(d.root.dataset.bg).toBe("tinted");
+    applyBrand({ ...DEFAULT_BRAND, background: "gradient" }, d.doc);
+    expect(d.root.dataset.bg).toBe("gradient");
+    applyBrand({ ...DEFAULT_BRAND, background: "plain" }, d.doc);
+    expect(d.root.dataset.bg).toBeUndefined();
+  });
+
   it("theme sets data-theme, clear sets nothing", () => {
     const night = fakeDoc();
     applyBrand({ ...DEFAULT_BRAND, theme: "night" }, night.doc);

@@ -23,6 +23,7 @@
 
 ## agents
 - [docs/agents/mcp.md](docs/agents/mcp.md): the MCP server (`moq1 mcp`): tools, targets, client config
+- [docs/agents/studio.md](docs/agents/studio.md): the studio's `moq1.app.json`, `moq1 app new` and the MCP tool `studio_config`
 - [docs/agents/README.md](docs/agents/README.md): setup guides per agent (how each finds AGENTS.md, MCP config, first prompt, quirks) and running agents on local models
 - bring your own agent: AGENTS.md is the one source of truth for every agent, and agents answer the builder in the builder's language
 - [prompts/README.md](prompts/README.md): ready-to-paste prompts for common jobs (build an app, fork and rebrand, add a feature, integrate an existing app, add a device, verify a real unit, record sessions, translate docs); index translated: [pt-BR](prompts/README.pt-BR.md), [es](prompts/README.es.md), [fr](prompts/README.fr.md)

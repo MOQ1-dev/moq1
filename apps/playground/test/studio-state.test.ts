@@ -7,7 +7,9 @@ import {
   TEMPLATES,
   defaultState,
   formatState,
+  countryList,
   parseState,
+  pickCountry,
   supportedModules,
   templateState,
   textOn,
@@ -39,10 +41,30 @@ describe("studio state in the fragment", () => {
       name: "peak pulse & co",
       platform: "ios",
       country: "br",
+      more: ["pt", "us-ca"],
       tab: "style",
     };
     const hash = `#${formatState(s)}`;
+    expect(hash).toContain("cc=br.pt.us-ca");
     expect(parseState(hash, COUNTRY_IDS)).toEqual(s);
+  });
+
+  it("reads the country list: an old single value still works, unknown ids and repeats are dropped", () => {
+    expect(parseState("#studio&cc=pt", COUNTRY_IDS)).toMatchObject({ country: "pt", more: [] });
+    expect(parseState("#studio&cc=br.nope.pt.br", COUNTRY_IDS)).toMatchObject({ country: "br", more: ["pt"] });
+    expect(parseState("#studio&cc=auto", COUNTRY_IDS)).toMatchObject({ country: "auto", more: [] });
+    expect(parseState("#studio&cc=nope.", COUNTRY_IDS)).toMatchObject({ country: "auto", more: [] });
+  });
+
+  it("the footer picker makes a country the first and keeps the others; auto clears", () => {
+    const s: StudioState = { ...defaultState(), country: "br", more: ["pt"] };
+    expect(pickCountry(s, "es")).toEqual({ country: "es", more: ["br", "pt"] });
+    expect(pickCountry(s, "pt")).toEqual({ country: "pt", more: ["br"] });
+    expect(pickCountry(s, "br")).toEqual({ country: "br", more: ["pt"] });
+    expect(pickCountry(s, "auto")).toEqual({ country: "auto", more: [] });
+    expect(pickCountry(defaultState(), "fr")).toEqual({ country: "fr", more: [] });
+    expect(countryList(s)).toEqual(["br", "pt"]);
+    expect(countryList(defaultState())).toEqual([]);
   });
 
   it("keeps an empty module list (m=) apart from the default list", () => {
@@ -169,11 +191,12 @@ describe("countries and compliance", () => {
 
 describe("studio strings", () => {
   it("are lowercase and filled in all four languages", () => {
-    // capitals only in acronyms and names typed exactly (MOQ1, HR, SpO2, ...): none are used here
+    // capitals only in MOQ1 and the acronyms JSON and KB
     for (const [lang, table] of Object.entries(STUDIO_TABLES)) {
       for (const [key, text] of Object.entries(table)) {
         expect(text.trim(), `${lang}.${key}`).not.toBe("");
-        expect(text, `${lang}.${key}`).toBe(text.toLocaleLowerCase());
+        const plain = text.replace(/\b(MOQ1|JSON|KB)\b/g, (w) => w.toLocaleLowerCase());
+        expect(plain, `${lang}.${key}`).toBe(plain.toLocaleLowerCase());
       }
     }
   });

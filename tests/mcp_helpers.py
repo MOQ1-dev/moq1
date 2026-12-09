@@ -136,7 +136,7 @@ def scripted_session(mcp: McpProc, expect_twin_tools: bool) -> None:
     assert init["serverInfo"]["name"] == "moq1"
     assert init["instructions"]
     tools = mcp.request("tools/list")["result"]["tools"]
-    assert len(tools) == 10
+    assert len(tools) == 11
 
     state, err = mcp.call("get_state")
     assert not err and state["ok"] is True

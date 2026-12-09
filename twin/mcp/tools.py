@@ -1,4 +1,4 @@
-"""The ten MCP tools: definitions (JSON Schema) and dispatch onto a target.
+"""The eleven MCP tools: definitions (JSON Schema) and dispatch onto a target.
 
 Every successful result has ``ok: true``, ``target`` and ``simulated``; a failure is the same
 shape with ``ok: false`` and ``error``, returned as an ``isError`` result (never a JSON-RPC error).
@@ -9,17 +9,20 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import yaml
 
+from moq1 import appconfig
+from moq1.appconfig import AppConfigError
 from moq1.cliutil import to_jsonable
 from moq1.core.codec import Codec
 from moq1.docs.render import answer_shape, id_text
 from moq1.explain import ExplainError, explain_packet, parse_hex
 from moq1.mcp.protocol import InvalidParams, UnknownTool
 from moq1.mcp.targets import MAX_WAIT_S, Target, TargetError
-from moq1.spec import SpecError, device_path
+from moq1.spec import SpecError, device_path, find_root
 from moq1.transports.base import FAULTS, SETTABLE
 from moq1.untrusted import (
     NOTICE,
@@ -211,6 +214,119 @@ async def _compliance_checklist(box: Toolbox, args: dict[str, Any]) -> dict[str,
         raise TargetError(str(e)) from e
 
 
+class ToolError(TargetError):
+    """A failure that also carries extra result keys (for example a list of errors)."""
+
+    def __init__(self, message: str, **extra: Any):
+        super().__init__(message)
+        self.extra = extra
+
+
+def _recording_names(state: dict[str, Any]) -> list[str]:
+    names = []
+    for item in state.get("recordings") or []:
+        name = item.get("name") if isinstance(item, dict) else item
+        if isinstance(name, dict):  # marked untrusted: the value is the file name
+            name = name.get("value")
+        if isinstance(name, str):
+            names.append(name)
+    return names
+
+
+def _readable_config_path(path: str) -> Path:
+    """The file an agent asked for, only when it is a .json file inside the folder the server
+    runs in or the repo (symlinks are resolved first). A tool argument must not be a way to read
+    any file on the machine, and schema errors quote the values they reject."""
+    resolved = Path(path).resolve()
+    if resolved.suffix.lower() != ".json":
+        raise AppConfigError(f"{path}: must be a .json file")
+    here = [find_root().resolve()]
+    cwd = Path.cwd().resolve()
+    if cwd not in (
+        Path(cwd.anchor),
+        Path.home().resolve(),
+    ):  # never the whole disk or a home folder
+        here.append(cwd)
+    inside = [base for base in here if resolved.is_relative_to(base)]
+    if not inside:
+        raise AppConfigError(f"{path}: must be inside the repo or the folder the server runs in")
+    # judged below the repo or working folder, so a checkout that itself lives in a hidden folder
+    # still works; captures hold real-band recordings and node_modules holds other people's files
+    # compared without case: on a case-insensitive disk "Captures" is the same folder
+    parts = {part.casefold() for base in inside for part in resolved.relative_to(base).parts[:-1]}
+    parts |= {resolved.name.casefold()} if resolved.name.startswith(".") else set()
+    if "captures" in parts or "node_modules" in parts or any(p.startswith(".") for p in parts):
+        raise AppConfigError(
+            f"{path}: files under captures/, node_modules/ or a hidden folder are not read"
+        )
+    return resolved
+
+
+async def _studio_config(box: Toolbox, args: dict[str, Any]) -> dict[str, Any]:
+    path, given = args.get("path"), args.get("config")
+    if (path is None) == (given is None):
+        raise ToolError("give exactly one of path (a .json file) or config (an object)")
+    try:
+        base = appconfig.check_base_url(args["base_url"])
+        config = appconfig.load(_readable_config_path(path)) if path is not None else given
+        errors = appconfig.validate(config)
+    except (AppConfigError, SpecError) as e:
+        raise ToolError(str(e), errors=[str(e)]) from e
+    if errors:
+        raise ToolError("invalid config: " + "; ".join(errors), errors=errors)
+
+    resolved = appconfig.resolve(config)
+    notes = appconfig.notes(config)
+    session_device = str(box.spec.get("id"))
+    if resolved["device"] != session_device:
+        notes.append(
+            f"the twin runs {session_device} but the config is for {resolved['device']}: restart "
+            f"`moq1 mcp {resolved['device']} --target twin` to see the app on its own device"
+        )
+    applied = None
+    if args["play_sample"]:
+        if box.target.kind != "twin":
+            notes.append("the target is a real device: no sample recording was played")
+        else:
+            applied = await _apply_sample(box, resolved, session_device, notes)
+
+    brand = appconfig.to_brand(resolved)
+    out_config = {**config}
+    if "name" in out_config:
+        out_config["name"] = untrusted(str(out_config["name"]), "config")
+    return {
+        "config": out_config,
+        "resolved": {**resolved, "name": untrusted(resolved["name"], "config")},
+        "studio_link": untrusted(appconfig.studio_link(config, base), "config"),
+        "brand": {**brand, "name": untrusted(brand["name"], "config")},
+        "preview_only": appconfig.preview_only(resolved),
+        "applied": applied,
+        "notes": notes,
+    }
+
+
+async def _apply_sample(
+    box: Toolbox, resolved: dict[str, Any], device: str, notes: list[str]
+) -> dict[str, Any] | None:
+    """Play the template's sample for the session's device in a loop, else ``resting``."""
+    sample = appconfig.sample_for(resolved, device)
+    available = _recording_names(await box.target.get_state())
+    if sample is None or sample["recording"] not in available:
+        wanted = sample["recording"] if sample else None
+        if wanted:
+            notes.append(f"the twin has no recording {wanted!r}; using resting")
+        sample = {"recording": "resting", "speed": 1}
+    if sample["recording"] not in available:
+        notes.append("the twin has no recording to play")
+        return None
+    try:
+        await box.target.play_recording(sample["recording"], float(sample["speed"]), True)
+    except TargetError as e:
+        notes.append(f"could not play the sample: {e}")
+        return None
+    return {"recording": sample["recording"], "speed": sample["speed"]}
+
+
 def _compliance_ids() -> str:
     """Region ids for the tool description; a broken checklist must not break tool listing."""
     from moq1 import compliance
@@ -379,6 +495,38 @@ def build_tools() -> list[Tool]:
             ),
             _compliance_checklist,
         ),
+        Tool(
+            "studio_config",
+            "Read a moq1.app.json (the config the studio of /playground/ writes: template, "
+            "modules, look, device, countries, platform), validate it, play its template's "
+            "sample recording on the twin (looped) and return the studio link, so you can show "
+            "the builder the app in /playground/. Give exactly one of path (a .json file, at "
+            "most 64 KB) or config (the object itself). The result has the config as given, the "
+            "resolved config (every key left out filled from the template), the link, the "
+            "brand.json the web app would get, the modules that are preview only, what was "
+            "applied to the twin and notes. The app name comes from a config someone wrote and "
+            "is marked untrusted, and so is the whole studio_link (it carries the name "
+            "URL-encoded; the brand tagline is left empty; error "
+            "messages may quote values from the file, shortened): " + NOTICE + " Format: "
+            "schemas/moq1.app.schema.json.",
+            _obj(
+                {
+                    "path": {"type": "string", "description": "a moq1.app.json file"},
+                    "config": {"type": "object", "description": "the config, as an object"},
+                    "base_url": {
+                        "type": "string",
+                        "default": appconfig.DEFAULT_BASE,
+                        "description": "where the studio is: https, or http://localhost:<port>",
+                    },
+                    "play_sample": {
+                        "type": "boolean",
+                        "default": True,
+                        "description": "play the template's sample recording on the twin",
+                    },
+                }
+            ),
+            _studio_config,
+        ),
     ]
 
 
@@ -413,7 +561,8 @@ class Toolbox:
                 raise TargetError(f"{name} is only available on the twin target")
             result = await tool.handler(self, args)
         except (ArgError, TargetError) as e:
-            return {"ok": False, **self._base(), "error": str(e)}, True
+            extra = getattr(e, "extra", {})
+            return {"ok": False, **self._base(), "error": str(e), **extra}, True
         except Exception as e:
             log.exception("tool %s failed", name)
             return {

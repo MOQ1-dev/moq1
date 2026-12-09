@@ -60,8 +60,32 @@ CI builds it in the `playground` job of `ci.yml`.
   (web app, android phone, iphone, all labelled "preview") and a country picker that sets the
   preview's language, number and date formats, distance unit and the privacy rules of
   `apps/shared/privacy/regions.json` (from `docs/compliance/`; a country without an entry gets the
-  strictest defaults). "start building" is a placeholder for the next studio step. the preview
-  reads the twin's state directly; it does not send protocol bytes.
+  strictest defaults). the picker picks one country, which becomes the first of a list and keeps the
+  others (a file or a link can hold several: `cc=br.pt`); the first sets the preview, every one adds
+  its privacy rules to the notes, and the footer says "also: ..." for the rest; "any country"
+  clears the list. the preview reads the twin's state directly; it does not send protocol bytes.
+- "start building" opens a panel under the top bar (escape closes it) with what to do with the
+  layout. everything stays in the browser: no account, no server, nothing is sent anywhere, and
+  every action reports in the studio's message line. the actions:
+  - **download** the layout as `moq1.app.json` (format: `schemas/moq1.app.schema.json`; the studio
+    writes every key, never the logo), made as a `blob:` link in the page.
+  - **open a config file** (`.json`, at most 64 KB). it is checked key by key against the schema
+    (`src/studio/config.ts`; a unit test keeps its lists equal to the schema file); an invalid file
+    shows the first errors with their path and changes nothing. a config for the other device is
+    opened too, and a button reloads the page on that device with the same layout.
+  - **copy share link**: the address already holds the layout (the fragment) and the device
+    (`?device=`); MOQ1 stores nothing.
+  - **save in this browser**: named layouts in `localStorage` (`moq1.studio.layouts.v1`, at most 20,
+    the oldest dropped and said so), listed newest first with open and delete. a browser that
+    refuses storage (a private window) gets a message and the rest keeps working; they never leave
+    the browser.
+  - **copy agent prompt**: a plain prompt, always in english, for the builder's coding agent (clone the repo,
+    read `AGENTS.md`, save the config, validate and build it with `moq1 app ...`, run it on the
+    twin, check confidence, run the compliance checklist, wellness only, answer in the page's
+    language) with the config in a fenced block. it is shown in a read-only box as well, for when
+    the clipboard is refused.
+  - **the CLI command** `uvx --from . moq1 app new --from moq1.app.json --platform <platform>`,
+    which follows the platform radio, with a copy button.
 - "change template" opens the picker: the starter (a blank layout) and the eight templates of
   `apps/templates/` (personal wellness, gym, school PE class, family check-in, sleep coach, team
   challenge, meditation and breathing, research study kit; see `docs/templates/`). picking one
@@ -71,7 +95,7 @@ CI builds it in the `playground` job of `ci.yml`.
   shared streak, team, check-in and device-status widgets) are in `src/studio/cards.ts`; sample
   people in them are made up and say so.
 - every studio choice lives in the URL fragment, so a link reopens the same layout:
-  `#studio&t=gym&m=hr.steps.sleep&th=night&brand=ff5500&accent=112233&bg=gradient&font=system&corners=round&name=my%20app&pf=ios&cc=br&tab=style`.
+  `#studio&t=gym&m=hr.steps.sleep&th=night&brand=ff5500&accent=112233&bg=gradient&font=system&corners=round&name=my%20app&pf=ios&cc=br.pt&tab=style`.
   every key is optional. `t=` picks the template the rest is compared with: values equal to the
   template's are left out, so `#studio&t=gym` is the whole gym layout; a link never starts the
   sample on its own. `brand=-` means the theme's own colour, unknown values fall back to the
@@ -104,7 +128,7 @@ playground itself can never be framed.
 | `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
 | `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
 | `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
-| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
+| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `config.ts` (`moq1.app.json`, its check, the prompt), `build.ts` (the start building panel), `saved.ts` (layouts saved in the browser), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
@@ -134,3 +158,7 @@ keyboard use, reduced motion, and no CSP violation with the studio open. `e2e/te
 loads each of the eight templates by link and from the picker, checks its sample plays on the twin
 and its key cards react, then checks them again on the ring; plus the four languages, the minors
 note of the school template, the export download and no request to another origin.
+`e2e/build.spec.ts` covers the start building panel: the download checked against the schema, opening
+valid and invalid files, the other-device switch, the share link, saved layouts (reload, the limit of
+20, a browser that refuses storage), the agent prompt, the CLI line, the country list, the four
+languages and the keyboard.

@@ -1,8 +1,8 @@
 // The studio: the "build your app" view of the app side of the Playground. Left, two tabs (features
 // and style); centre, a live preview of the app built from the shared widgets and fed by the twin
 // already in the page; footer, the platform frames and the country picker; top, the template picker
-// (apps/templates/, see studio/templates.ts), "play sample" and "start building" (a placeholder
-// until the next studio step).
+// (apps/templates/, see studio/templates.ts), "play sample" and "start building", which opens the
+// panel of studio/build.ts (download, open, share, save, agent prompt, CLI command).
 //
 // This file is loaded on demand (its own chunk, budgeted in scripts/check-size.mjs), so the page shell
 // and the demo path do not carry it. Every choice lives in the URL fragment (studio/state.ts); the
@@ -33,9 +33,11 @@ import {
   type WorkoutCardProps,
 } from "@moq1/widgets";
 import { CAPABILITIES } from "../../../sdk/ts/src/generated/capabilities.ts";
-import type { DeviceId } from "../../../sdk/ts/src/generated/devices.ts";
+import { DEVICE_IDS, type DeviceId } from "../../../sdk/ts/src/generated/devices.ts";
 import { h } from "./dom.ts";
 import { htmlLang, type Lang } from "./lang.ts";
+import { BuildPanel } from "./studio/build.ts";
+import { fromConfig } from "./studio/config.ts";
 import { STEP_GOAL, cardProps, freshCardState, mountCard, type CardCtx, type Mounted } from "./studio/cards.ts";
 import { COMPLIANCE_BASE, COUNTRIES, COUNTRY_IDS, countryFor, regionFor } from "./studio/countries.ts";
 import { st, type Key } from "./studio/i18n.ts";
@@ -49,8 +51,10 @@ import {
   PLATFORMS,
   TEMPLATES,
   THEMES,
+  countryList,
   formatState,
   parseState,
+  pickCountry,
   supportedModules,
   templateState,
   textOn,
@@ -215,6 +219,14 @@ class Studio implements StudioHandle {
     "data-testid": "st-change-template",
   });
   private readonly playBtn = h("button", { type: "button", "data-testid": "st-play" });
+  private readonly startBtn = h("button", {
+    type: "button",
+    class: "st-start",
+    "aria-expanded": "false",
+    "data-testid": "st-start",
+  });
+  private readonly alsoLine = h("p", { class: "st-formats", hidden: true, "data-testid": "st-also" });
+  private buildPanel!: BuildPanel;
 
   constructor(
     private readonly root: HTMLElement,
@@ -366,7 +378,14 @@ class Studio implements StudioHandle {
    */
   private applyTemplate(t: Template): void {
     const keep = this.state;
-    this.state = { ...templateState(t), name: keep.name, platform: keep.platform, country: keep.country, tab: keep.tab };
+    this.state = {
+      ...templateState(t),
+      name: keep.name,
+      platform: keep.platform,
+      country: keep.country,
+      more: keep.more,
+      tab: keep.tab,
+    };
     Object.assign(this.cardState, freshCardState());
     this.togglePicker(false);
     this.changeTpl.focus();
@@ -433,16 +452,34 @@ class Studio implements StudioHandle {
     });
     this.lab(this.playBtn, "playSample");
     this.playBtn.addEventListener("click", () => this.playSample());
-    const start = this.lab(
-      h("button", {
-        type: "button",
-        class: "st-start",
-        "aria-disabled": "true",
-        "data-testid": "st-start",
-        onclick: () => this.say("startSoon"),
-      }),
-      "startBuilding",
+    const start = this.lab(this.startBtn, "startBuilding");
+    this.buildPanel = new BuildPanel(
+      {
+        t: (key, p) => this.t(key, p),
+        lang: () => this.lang,
+        state: () => this.state,
+        deviceId: () => this.deviceId(),
+        defaultName: () => this.state.name || this.tplText(this.state.template, "title", this.lang),
+        say: (key, p) => this.say(key, p),
+        copyLink: () => this.copyLink(),
+        apply: (json, label) => this.applyConfig(json, label),
+        valid: (json) => fromConfig(json, DEVICE_IDS).ok,
+      },
+      this.id,
     );
+    start.setAttribute("aria-controls", this.buildPanel.el.id);
+    start.addEventListener("click", () => this.toggleBuild(this.buildPanel.el.hidden === true));
+    start.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || this.buildPanel.el.hidden) return;
+      e.stopPropagation();
+      this.toggleBuild(false);
+    });
+    this.buildPanel.el.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      this.toggleBuild(false);
+      this.startBtn.focus();
+    });
     const copy = this.lab(
       h("button", { type: "button", "data-testid": "st-copy", onclick: () => void this.copyLink() }),
       "copyLink",
@@ -504,14 +541,14 @@ class Studio implements StudioHandle {
     });
     const countryLabel = this.lab(h("label", { for: this.countrySelect.id }), "countryLabel");
     this.countrySelect.addEventListener("change", () => {
-      this.state.country = this.countrySelect.value;
+      Object.assign(this.state, pickCountry(this.state, this.countrySelect.value));
       this.changed();
     });
     const foot = h(
       "div",
       { class: "st-foot", "data-testid": "st-foot" },
       platforms,
-      h("div", { class: "st-country" }, countryLabel, this.countrySelect, this.formatsLine),
+      h("div", { class: "st-country" }, countryLabel, this.countrySelect, this.formatsLine, this.alsoLine),
       this.compliance,
     );
 
@@ -523,6 +560,7 @@ class Studio implements StudioHandle {
       top,
       this.templateSummary,
       this.picker,
+      this.buildPanel.el,
       this.msg,
       h("div", { class: "st-body" }, panel, stage),
       foot,
@@ -687,6 +725,47 @@ class Studio implements StudioHandle {
     this.msg.textContent = this.t(key, p);
   }
 
+  /** The device the page runs: the session's, or the one the address names while it reloads. */
+  private deviceId(): string {
+    if (this.session) return this.session.deviceId;
+    const q = new URLSearchParams(location.search).get("device") ?? "";
+    return (DEVICE_IDS as readonly string[]).includes(q) ? q : (DEVICE_IDS[0] as string);
+  }
+
+  private toggleBuild(open: boolean): void {
+    this.buildPanel.el.hidden = !open;
+    this.startBtn.setAttribute("aria-expanded", String(open));
+    if (open) this.buildPanel.reset();
+  }
+
+  /** Take a config (a file or a saved layout) as the studio's state; the logo and the open tab stay. */
+  private applyConfig(json: unknown, label: string): void {
+    this.buildPanel.showSwitch(null);
+    const got = fromConfig(json, DEVICE_IDS);
+    if (!got.ok) {
+      this.say("configInvalid", { why: got.errors.slice(0, 3).join("; ") });
+      return;
+    }
+    this.state = { ...got.state, tab: this.state.tab };
+    Object.assign(this.cardState, freshCardState());
+    this.render();
+    this.writeHash();
+    const now = this.deviceId();
+    if (got.device === now) {
+      this.say("configOpened", { name: label });
+    } else {
+      this.buildPanel.showSwitch(got.device);
+      this.say("configOtherDevice", { id: got.device, now });
+    }
+  }
+
+  private countryName(id: string): string {
+    const c = countryFor(id);
+    const l = htmlLang(this.lang);
+    const label = c?.iso ? new Intl.DisplayNames([l], { type: "region" }).of(c.iso) ?? id : this.t(`country_${id}` as Key);
+    return label.toLocaleLowerCase(l);
+  }
+
   private async copyLink(): Promise<void> {
     this.writeHash();
     try {
@@ -844,6 +923,7 @@ class Studio implements StudioHandle {
     this.appEmpty.hidden = !none;
 
     this.renderFooter();
+    if (!this.buildPanel.el.hidden) this.buildPanel.refresh();
     this.tick(true);
   }
 
@@ -861,11 +941,24 @@ class Studio implements StudioHandle {
       unit: this.t(units === "imperial" ? "unit_imperial" : "unit_metric"),
     });
 
-    const region = regionFor(c?.region ?? "unknown");
-    const d = region.defaults;
+    // every chosen country says which notes apply; the first one's region names the footer
+    const extra = this.state.country === "auto" ? [] : this.state.more;
+    this.alsoLine.hidden = extra.length === 0;
+    this.alsoLine.textContent = extra.length ? this.t("alsoCountries", { list: extra.map((id) => this.countryName(id)).join(", ") }) : "";
+    const regions = countryList(this.state).map((id) => regionFor(countryFor(id)?.region ?? "unknown"));
+    if (regions.length === 0) regions.push(regionFor("unknown"));
+    const region = regions[0] as (typeof regions)[number];
+    const regimes = new Map(regions.flatMap((r) => r.regimes).map((r) => [r.id, r]));
+    const ages = regions.map((r) => r.defaults.min_age).filter((n): n is number => n !== null);
+    const days = regions.map((r) => r.defaults.rights_response_days).filter((n): n is number => n !== null);
+    const d = {
+      min_age: ages.length ? Math.max(...ages) : null,
+      rights_response_days: days.length ? Math.min(...days) : null,
+      notice_languages: [...new Set(regions.flatMap((r) => r.defaults.notice_languages))],
+    };
     const items: HTMLElement[] = [];
-    if (region.regimes.length === 0) items.push(h("li", {}, this.t("complianceStrictest")));
-    for (const r of region.regimes) {
+    if (regimes.size === 0) items.push(h("li", {}, this.t("complianceStrictest")));
+    for (const r of regimes.values()) {
       items.push(
         h(
           "li",

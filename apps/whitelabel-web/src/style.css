@@ -20,6 +20,15 @@
   background: var(--moq-color-bg);
 }
 
+/* brand.json "background": brand.ts sets data-bg on the root element */
+:root[data-bg="tinted"] {
+  background: color-mix(in srgb, var(--moq-color-brand) 9%, var(--moq-color-bg));
+}
+:root[data-bg="gradient"] {
+  background: linear-gradient(170deg, color-mix(in srgb, var(--moq-color-brand) 26%, var(--moq-color-bg)) 0%, var(--moq-color-bg) 55%);
+  background-attachment: fixed;
+}
+
 * {
   box-sizing: border-box;
 }
