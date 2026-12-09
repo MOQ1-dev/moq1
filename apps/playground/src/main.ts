@@ -1,0 +1,225 @@
+// The Playground page: one shared twin, the device on the left, the app in a phone frame on the
+// right. The page shell is small; the twin, the SDK and the recordings load on demand (session.ts).
+//
+// Contract with the hosted app (see README.md):
+//   - window.moq1Playground = { host, deviceId } is set BEFORE the app frame loads;
+//   - the frame's address is /app/?twin=parent&device=<id>&lang=<code>&embed=1;
+//   - a language change is posted to the frame: { type: "moq1:lang", lang };
+//   - a device switch stops the old host, creates the new one, updates window.moq1Playground and
+//     loads the frame again.
+
+import "./page.css";
+// Only the device list is needed up front: import the small generated file, not the whole SDK.
+import { DEVICE_IDS, DEVICES } from "../../../sdk/ts/src/generated/devices.ts";
+import { h } from "./dom.ts";
+import { tr, type Key } from "./i18n.ts";
+import { detectLang, htmlLang, nextLang, type Lang } from "./lang.ts";
+import { DevicePanel } from "./panel.ts";
+import type { PlaygroundHandle, Session } from "./session.ts";
+import type { ViewMode } from "./views/index.ts";
+
+declare global {
+  interface Window {
+    moq1Playground?: PlaygroundHandle;
+  }
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// [B] goes home: the github org page is MOQ1.dev's home (owner, 2026-12-09). The front door at
+// moq1.dev stays reachable by typing it; no page on the site links "/" as home.
+const HOME = "https://github.com/MOQ1-dev";
+
+const params = new URLSearchParams(location.search);
+let lang: Lang = detectLang(location.search, navigator.languages ?? [navigator.language ?? "en"]);
+const forced = params.get("view");
+const forcedMode: ViewMode | "auto" = forced === "3d" || forced === "2d" ? forced : "auto";
+
+const requested = params.get("device");
+let deviceId: string = (DEVICE_IDS as readonly string[]).includes(requested ?? "") ? (requested as string) : (DEVICE_IDS[0] as string);
+
+let session: Session | null = null;
+let panel: DevicePanel | null = null;
+let generation = 0;
+let wantedMode: ViewMode | "auto" = forcedMode;
+
+const t = (key: Key, p?: Record<string, string | number>) => tr(lang, key, p);
+
+// --- address
+
+function writeAddress(): void {
+  const url = new URL(location.href);
+  url.searchParams.set("lang", lang);
+  url.searchParams.set("device", deviceId);
+  if (forcedMode !== "auto") url.searchParams.set("view", forcedMode);
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
+function appUrl(): string {
+  const q = new URLSearchParams({ twin: "parent", device: deviceId, lang, embed: "1" });
+  return `/app/?${q.toString()}`;
+}
+
+// --- language
+
+function applyLang(): void {
+  document.documentElement.lang = htmlLang(lang);
+  document.title = t("pageTitle");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+    el.textContent = t(el.dataset.i18n as Key);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n-aria]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria as Key));
+  }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n-title]")) {
+    el.setAttribute("title", t(el.dataset.i18nTitle as Key));
+  }
+  $("lang-now").textContent = lang.toUpperCase();
+  const note = $("translation-note");
+  note.hidden = lang === "en";
+  note.textContent = lang === "en" ? "" : t("translationNote");
+  document.querySelector("[data-testid='legal-link']")?.setAttribute("href", `/legal/?lang=${lang}`);
+  panel?.setT(t);
+  if (!session) $("status").textContent = t("loading");
+  writeAddress();
+}
+
+function setLang(next: Lang): void {
+  lang = next;
+  applyLang();
+  postLang();
+}
+
+function postLang(): void {
+  const frame = $<HTMLIFrameElement>("app-frame");
+  frame.contentWindow?.postMessage({ type: "moq1:lang", lang }, location.origin);
+}
+
+// --- device picker and view toggles
+
+function buildPicker(): void {
+  const select = $<HTMLSelectElement>("device");
+  for (const id of DEVICE_IDS) {
+    const info = DEVICES[id];
+    select.append(h("option", { value: id, "data-category": info.category }, id));
+  }
+  select.value = deviceId;
+  select.addEventListener("change", () => void switchDevice(select.value));
+}
+
+function showMode(mode: ViewMode): void {
+  $("mode-3d").setAttribute("aria-pressed", String(mode === "3d"));
+  $("mode-2d").setAttribute("aria-pressed", String(mode === "2d"));
+}
+
+async function pickMode(mode: ViewMode): Promise<void> {
+  wantedMode = mode;
+  await panel?.setMode(mode);
+}
+
+// --- the shared twin and the app frame
+
+function blankFrame(): void {
+  $<HTMLIFrameElement>("app-frame").setAttribute("src", "about:blank");
+}
+
+async function start(): Promise<void> {
+  const mine = ++generation;
+  const status = $("status");
+  status.textContent = t("loading");
+  try {
+    const { createSession } = await import("./session.ts");
+    const next = await createSession(deviceId);
+    if (mine !== generation) {
+      next.dispose();
+      return;
+    }
+    session = next;
+    // The app finds the twin here, so this comes before the frame gets its address.
+    window.moq1Playground = { host: next.host, deviceId };
+    status.textContent = "";
+    panel = new DevicePanel($("pane-device"), {
+      session: next,
+      category: DEVICES[deviceId as keyof typeof DEVICES].category,
+      mode: wantedMode,
+      t,
+      onMode: showMode,
+    });
+    const frame = $<HTMLIFrameElement>("app-frame");
+    frame.setAttribute("src", appUrl());
+  } catch (err) {
+    if (mine !== generation) return;
+    console.error("Playground: the twin did not start", err);
+    blankFrame();
+    status.textContent = t("loadFail");
+  }
+}
+
+async function switchDevice(id: string): Promise<void> {
+  if (id === deviceId && session) return;
+  deviceId = id;
+  generation += 1; // a start that is still loading gives up
+  blankFrame(); // the app lets go of the old host before it is stopped
+  panel?.dispose();
+  panel = null;
+  session?.dispose();
+  session = null;
+  window.moq1Playground = undefined;
+  writeAddress();
+  await start();
+}
+
+// --- tabs (narrow screens): both halves stay in the page, one is hidden by CSS
+
+function selectTab(which: "device" | "app", focus = false): void {
+  $("split").dataset.tab = which;
+  for (const name of ["device", "app"] as const) {
+    const tab = $(`tab-${name}`);
+    const on = name === which;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on && focus) tab.focus();
+  }
+}
+
+function bindTabs(): void {
+  $("tab-device").addEventListener("click", () => selectTab("device"));
+  $("tab-app").addEventListener("click", () => selectTab("app"));
+  for (const name of ["device", "app"] as const) {
+    $(`tab-${name}`).addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        selectTab(e.key === "ArrowLeft" || e.key === "Home" ? "device" : "app", true);
+      }
+    });
+  }
+}
+
+// --- keys
+
+function bindKeys(): void {
+  document.addEventListener("keydown", (e) => {
+    if (!e.key || e.repeat || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const target = e.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+    const k = e.key.toLowerCase();
+    if (k === "l") setLang(nextLang(lang));
+    else if (k === "d") $("device").focus();
+    else if (k === "b") location.href = HOME;
+  });
+}
+
+// --- start
+
+buildPicker();
+bindTabs();
+bindKeys();
+$("lang").addEventListener("click", () => setLang(nextLang(lang)));
+$("mode-3d").addEventListener("click", () => void pickMode("3d"));
+$("mode-2d").addEventListener("click", () => void pickMode("2d"));
+// Once the app is loaded it may not have seen an earlier language message: tell it again.
+$<HTMLIFrameElement>("app-frame").addEventListener("load", postLang);
+applyLang();
+void start();

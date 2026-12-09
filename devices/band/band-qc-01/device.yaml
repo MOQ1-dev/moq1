@@ -1,0 +1,70 @@
+# band-qc-01: screenless activity tracker. Everything protocol-related is inherited from the
+# qc-wireless platform; this file adds the device's metadata, sources and sensors.
+# Nothing here is `verified`; that needs the real-device bridge.
+
+schema_version: 1
+kind: device
+id: band-qc-01
+name: Screenless activity tracker
+summary: >-
+  Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, battery and time
+  sync over Bluetooth LE. Wellness only.
+extends: qc-wireless
+category: band
+maker: maker-a
+status: twin-only
+
+sources:
+  vendor-user-manual:
+    kind: vendor-doc
+    title: Band maker user manual (private copy, not redistributed)
+    private: true
+  vendor-catalogue:
+    kind: vendor-doc
+    title: Band maker product catalogue, page for this band (private copy)
+    private: true
+
+sensors:
+  - name: bluetooth_soc
+    kind: radio-soc
+    part: Nordic nRF54L15
+    description: The catalogue page is matched to this band by its chip list.
+    confidence: vendor-doc
+    source: [vendor-catalogue]
+  - name: ppg
+    kind: optical-heart-rate-spo2
+    part: Goodix GH3026
+    description: The catalogue page is matched to this band by its chip list.
+    confidence: vendor-doc
+    source: [vendor-catalogue]
+  - name: imu
+    kind: 6-axis-accelerometer-gyroscope
+    part: ST LSM6DSO
+    description: The catalogue page is matched to this band by its chip list.
+    confidence: vendor-doc
+    source: [vendor-catalogue]
+
+features:
+  - time-sync
+  - battery
+  - firmware-version
+  - find-device
+  - heart-rate
+  - hrv
+  - spo2
+  - steps
+  - sleep
+  - temperature
+
+gaps:
+  - topic: temperature
+    missing: >-
+      No source gives the bytes of a live temperature reading, and nothing here is wired up yet.
+      What the vendor SDKs add: a live measurement may use data types for body temperature on
+      the 0x69 command (numbers not confirmed); an interval temperature list is big-data id 0x74
+      with values in hundredths of a degree; a sample app reads a "measured temperature" device
+      report 0x3B as hundredths, while the Android guide says tenths for manual readings. Device
+      report 0x05 means "temperature changed today"; its payload is unknown. Needs a real-band
+      capture.
+    source: [community-api-notes, vendor-sdk-ios, vendor-sdk-android, vendor-sdk-android-code]
+    vendor_ref: "Android SDK measurement request (body temperature type names), big-data handler (interval temperature sync, id 0x74, value / 100); Android guide p.23; Android sample app (report 0x3B)"

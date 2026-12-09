@@ -1,0 +1,44 @@
+name: translations
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  stale-translations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Warn about translations older than their English source
+        run: python tools/translation_check.py
+
+  # informational: checks the public Manual's pt-BR, es, fr and zh-CN files against the
+  # English hashes they recorded. never blocks a PR and opens nothing.
+  manual-translations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: MOQ1-dev/manual
+          path: _manual
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Check Manual translations against their English source
+        continue-on-error: true
+        run: >-
+          python tools/manual_i18n/check.py check _manual ||
+          { echo "::warning title=manual translations::some Manual translations are missing or stale; the job log lists what to regenerate"; exit 1; }

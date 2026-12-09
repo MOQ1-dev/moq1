@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@moq1/sdk": ["../../sdk/ts/src/index.ts"],
+      "@moq1/twin": ["../../twin/ts/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "e2e", "e2e-site", "vite.config.ts", "vite.sdk-plugin.ts", "vite.brands-plugin.ts", "playwright.config.ts", "playwright.site.config.ts"]
+}

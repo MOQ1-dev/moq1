@@ -1,0 +1,24 @@
+{
+  "$schema": "../../apps/whitelabel-web/brand.schema.json",
+  "name": "evenfall sleep programme",
+  "tagline": "fictional sleep coaching, example brand",
+  "logo": "logo.svg",
+  "region": "eu",
+  "colors": {
+    "primary": "#4338ca",
+    "accent": "#a5b4fc",
+    "background": "#eef2ff",
+    "surface": "#ffffff",
+    "text": "#1e1b4b",
+    "muted": "#5b5f8a",
+    "danger": "#b42318",
+    "warning": "#b54708"
+  },
+  "features": ["sleep", "history", "integrations"],
+  "integrations": {
+    "webhook": {
+      "url": "http://127.0.0.1:8787/sleep",
+      "events": ["sleep.synced"]
+    }
+  }
+}

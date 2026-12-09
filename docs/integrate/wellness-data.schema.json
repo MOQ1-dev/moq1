@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moq1.dev/docs/integrate/wellness-data.schema.json",
+  "title": "MOQ1 normalized wellness data (moq1.wellness.v1)",
+  "description": "One neutral shape for the wellness data an integration keeps, whatever the source device. Workout and sleep records reuse the field names of the moq1.session.v1 webhook payload. Wellness only: heart rate, HRV, SpO2, steps, sleep, temperature and workouts. Every record says which device it came from, whether it was simulated (twin) or real, and how far the spec behind it can be trusted (confidence).",
+  "type": "object",
+  "required": ["schema"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "moq1.wellness.v1",
+      "description": "Always moq1.wellness.v1. A breaking change gets a new value."
+    },
+    "generatedAt": { "$ref": "#/$defs/utcTime", "description": "When this document was built." },
+    "workouts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/workout" }
+    },
+    "heartRate": {
+      "type": "array",
+      "description": "Heart-rate series (live readings or history). A reading of 0 means no reading and is left out.",
+      "items": { "$ref": "#/$defs/heartRateSeries" }
+    },
+    "sleep": {
+      "type": "array",
+      "description": "One record per night.",
+      "items": { "$ref": "#/$defs/sleepNight" }
+    },
+    "steps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/stepsSeries" }
+    },
+    "spo2": {
+      "type": "array",
+      "description": "Optional. Blood-oxygen saturation series.",
+      "items": { "$ref": "#/$defs/spo2Series" }
+    },
+    "hrv": {
+      "type": "array",
+      "description": "Optional. Heart-rate-variability series. The band's HRV method and unit are not known yet.",
+      "items": { "$ref": "#/$defs/hrvSeries" }
+    },
+    "temperature": {
+      "type": "array",
+      "description": "Optional. Temperature series. The band spec has no bytes for temperature yet, so a real device cannot fill this today.",
+      "items": { "$ref": "#/$defs/temperatureSeries" }
+    }
+  },
+  "$defs": {
+    "utcTime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "ISO 8601 date and time in UTC, ending in Z."
+    },
+    "localDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Calendar day, YYYY-MM-DD."
+    },
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The device spec id, for example band-qc-01. Use unknown when the source could not tell. Never a serial number or a Bluetooth address."
+    },
+    "source": {
+      "enum": ["twin", "real"],
+      "description": "twin: simulated by the device twin. real: measured by a physical band."
+    },
+    "confidence": {
+      "enum": ["verified", "vendor-doc", "community", "unknown"],
+      "description": "The lowest confidence among the spec entries the values rely on (see sdk/README.md). Nothing is verified on a real band yet."
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["deviceId", "source"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/deviceId" },
+        "source": { "$ref": "#/$defs/source" },
+        "confidence": { "$ref": "#/$defs/confidence" }
+      }
+    },
+    "workout": {
+      "description": "Same fields as the workout of a moq1.session.v1 workout.finished payload, plus provenance.",
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "startedAt", "endedAt", "durationSec"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "startedAt": { "$ref": "#/$defs/utcTime" },
+        "endedAt": { "$ref": "#/$defs/utcTime" },
+        "durationSec": { "type": "integer", "minimum": 0 },
+        "activeSec": { "type": "integer", "minimum": 0, "description": "Duration without the time the link was down." },
+        "avgHr": { "type": ["integer", "null"], "minimum": 1, "maximum": 300, "description": "bpm." },
+        "maxHrSeen": { "type": ["integer", "null"], "minimum": 1, "maximum": 300, "description": "bpm." },
+        "samples": { "type": "integer", "minimum": 0, "description": "Heart-rate readings the averages come from." },
+        "steps": { "type": ["integer", "null"], "minimum": 0 },
+        "zoneSec": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 6,
+          "maxItems": 6,
+          "description": "Seconds in zones 0 (below zone 1) to 5."
+        },
+        "linkDrops": { "type": "integer", "minimum": 0 },
+        "maxHrSetting": { "type": "integer", "minimum": 1, "maximum": 300, "description": "The maximum heart rate the zones come from: a setting, not a measurement." },
+        "activityType": {
+          "enum": ["unspecified", "walking", "running", "cycling", "strength", "other"],
+          "description": "Added by your app. The band does not know what the wearer did, so the default is unspecified."
+        }
+      }
+    },
+    "heartRateSeries": {
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "samples"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "bpm"],
+            "additionalProperties": false,
+            "properties": {
+              "time": { "$ref": "#/$defs/utcTime" },
+              "bpm": { "type": "integer", "minimum": 1, "maximum": 300, "description": "Beats per minute." }
+            }
+          }
+        }
+      }
+    },
+    "sleepNight": {
+      "description": "Same fields as a night of a moq1.session.v1 sleep.synced payload, plus provenance. stages is the aggregate the webhook sends; segments is the optional ordered timeline.",
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "date", "start", "end", "totalMinutes", "stages"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "date": { "$ref": "#/$defs/localDate", "description": "The day the night ended." },
+        "start": { "$ref": "#/$defs/utcTime" },
+        "end": { "$ref": "#/$defs/utcTime" },
+        "totalMinutes": { "type": "integer", "minimum": 0, "description": "Sum of the stage minutes." },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stage", "minutes"],
+            "additionalProperties": false,
+            "properties": {
+              "stage": { "$ref": "#/$defs/sleepStage" },
+              "minutes": { "type": "integer", "minimum": 0 },
+              "rawStage": { "type": "integer", "description": "The device's own number when the spec has no name for the stage (then stage is unspecified)." }
+            }
+          }
+        },
+        "segments": {
+          "type": "array",
+          "description": "Optional ordered timeline. Only include it when the times are known; do not invent them from the aggregate.",
+          "items": {
+            "type": "object",
+            "required": ["stage", "start", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "stage": { "$ref": "#/$defs/sleepStage" },
+              "start": { "$ref": "#/$defs/utcTime" },
+              "end": { "$ref": "#/$defs/utcTime" }
+            }
+          }
+        }
+      }
+    },
+    "sleepStage": {
+      "enum": ["light", "deep", "rem", "awake", "unspecified"]
+    },
+    "stepsSeries": {
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "samples"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "samples": {
+          "type": "array",
+          "description": "Step counts per interval. The band reports 15-minute slots. Calories are left out on purpose: the band's calorie unit and scale are unsettled in the spec.",
+          "items": {
+            "type": "object",
+            "required": ["start", "end", "steps"],
+            "additionalProperties": false,
+            "properties": {
+              "start": { "$ref": "#/$defs/utcTime" },
+              "end": { "$ref": "#/$defs/utcTime" },
+              "steps": { "type": "integer", "minimum": 0 },
+              "distanceM": { "type": "integer", "minimum": 0, "description": "Metres." }
+            }
+          }
+        }
+      }
+    },
+    "spo2Series": {
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "samples"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "percent"],
+            "additionalProperties": false,
+            "properties": {
+              "time": { "$ref": "#/$defs/utcTime" },
+              "percent": { "type": "number", "minimum": 1, "maximum": 100, "description": "Oxygen saturation as a percentage (1 to 100), not a fraction (HealthKit wants a 0 to 1 fraction: divide by 100 there)." }
+            }
+          }
+        }
+      }
+    },
+    "hrvSeries": {
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "method", "unit", "samples"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "method": {
+          "enum": ["unknown", "sdnn", "rmssd"],
+          "description": "How the value was computed. unknown for band-qc-01: the spec does not say. Do not relabel."
+        },
+        "unit": {
+          "enum": ["unknown", "ms"],
+          "description": "Milliseconds when known, otherwise unknown."
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "time": { "$ref": "#/$defs/utcTime" },
+              "value": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "temperatureSeries": {
+      "allOf": [{ "$ref": "#/$defs/provenance" }],
+      "type": "object",
+      "required": ["deviceId", "source", "confidence", "site", "samples"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "site": {
+          "enum": ["unknown", "skin", "body"],
+          "description": "Where the temperature was taken. unknown unless the spec says."
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "celsius"],
+            "additionalProperties": false,
+            "properties": {
+              "time": { "$ref": "#/$defs/utcTime" },
+              "celsius": { "type": "number", "minimum": -20, "maximum": 60 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  // cloudflare workers static assets. only files not listed in .assetsignore ship.
+  // the custom domains moq1.dev and www.moq1.dev are attached to this worker in the
+  // cloudflare dashboard. they survive deploys because this config declares no routes:
+  // do not add a "routes" entry here (the CI token may lack zone permissions, and a
+  // failed deploy is worse than a missing route). workers_dev stays on so
+  // moq1-site.moq1.workers.dev keeps serving as the technical fallback.
+  "name": "moq1-site",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "." }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "wellness demo",
+  "tagline": "your band, your brand.",
+  "logo": "logo.svg",
+  "colors": {
+    "primary": "#0f766e",
+    "accent": "#f59e0b",
+    "background": "#f6f7f9",
+    "surface": "#ffffff",
+    "text": "#17202a",
+    "muted": "#5b6672",
+    "danger": "#b42318",
+    "warning": "#b54708"
+  },
+  "features": ["live", "workouts", "sleep", "history", "integrations"],
+  "workout": { "maxHr": 190 },
+  "live": { "keepaliveSec": 10 }
+}

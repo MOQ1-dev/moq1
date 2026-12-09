@@ -1,0 +1,20 @@
+{
+  "schema": "moq1.session.v1",
+  "event": "workout.finished",
+  "id": "workout.finished:1790000000000",
+  "sentAt": "2026-09-21T14:41:10.000Z",
+  "device": { "id": "band-qc-01", "platform": "qc-wireless" },
+  "workout": {
+    "startedAt": "2026-09-21T14:00:00.000Z",
+    "endedAt": "2026-09-21T14:41:10.000Z",
+    "durationSec": 2470,
+    "activeSec": 2440,
+    "avgHr": 128,
+    "maxHrSeen": 171,
+    "samples": 2380,
+    "steps": 3120,
+    "zoneSec": [120, 600, 900, 640, 180, 0],
+    "linkDrops": 1,
+    "maxHrSetting": 185
+  }
+}

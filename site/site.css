@@ -1,0 +1,69 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+body {
+  color: #aaa;
+  font: 18px/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  min-height: 100vh;
+}
+.term { max-width: 820px; margin: 0 auto; padding: 32px 20px 48px; }
+p { margin: 0 0 14px; overflow-wrap: anywhere; }
+h1, h2 { font: inherit; margin: 0 0 14px; }
+.crew { color: #fff; margin: 28px 0 8px; }  /* the hero line closes the page (owner, 2026-12-09) */
+/* the MOQ1 mark: small, calm, decorative; the hero line stays the accessible text */
+.mark { display: block; width: 32px; height: 32px; margin: 0 0 18px; }
+.path { color: #55ff55; }
+.hero { margin: 22px 0; }
+.answer { color: #55ff55; }
+/* terminal session: errors in a dim red, ok in green; both above 4.5:1 on black */
+.session { margin: 0 0 26px; }
+.session .t { margin: 0; }
+.session .err, .session .ok { margin-bottom: 14px; }
+.err { color: #d04848; }
+.ok { color: #55ff55; }
+.typing .t { clip-path: inset(0 100% 0 0); animation-name: type; animation-fill-mode: both; }
+@keyframes type { to { clip-path: inset(0 0 0 0); } }
+.ask-label { margin-bottom: 4px; }
+.menu + .ask-label { margin-top: 22px; }  /* the agent prompt sits below the menu (owner, 2026-12-10) */
+.ask { border-left: 2px solid #555; padding-left: 12px; }
+code { color: #fff; background: none; font: inherit; user-select: all; }
+.caret {
+  display: inline-block; width: 0.6em; height: 1.05em; margin-left: 4px;
+  background: #55ff55; vertical-align: text-bottom; animation: blink 1.06s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .caret { animation: none; }
+  .typing .t { animation: none; clip-path: none; }
+}
+.menu { display: flex; flex-direction: column; margin: 22px 0 14px; }
+.menu a, .menu button, #copy {
+  font: inherit; color: #aaa; background: none; border: 0; text-align: left;
+  text-decoration: none; cursor: pointer; padding: 4px 8px; margin: 0 -8px;
+}
+#copy { color: #55ffff; margin: 0 0 0 8px; padding: 2px 6px; }
+.menu .key { color: #ffff55; }
+@media (hover: hover) {
+  .menu a:hover, .menu button:hover, #copy:hover { background: #aaa; color: #000; }
+  .menu a:hover .key, .menu button:hover .key { color: #000; }
+}
+a:focus-visible, button:focus-visible {
+  outline: 2px solid #55ff55; outline-offset: 1px; background: #002200;
+}
+.out { color: #55ffff; min-height: 1.5em; }
+.legal { margin-top: 28px; font-size: 14px; color: #888; }
+.legal a, .doc a { color: #55ffff; }
+/* legal page: one article per language; with script on, only the page's language shows */
+.doc h2 { color: #fff; margin-top: 22px; }
+.doc .note { color: #888; font-size: 14px; }
+html.js .doc [data-lang] { display: none; }
+html.js[lang="en"] .doc [data-lang="en"], html.js[lang="pt"] .doc [data-lang="pt"],
+html.js[lang="es"] .doc [data-lang="es"], html.js[lang="fr"] .doc [data-lang="fr"] { display: block; }
+.js-only { display: none; }
+html.js .js-only { display: inline-block; }
+html.js .menu button.js-only { display: block; }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .term { padding: 20px 14px 40px; }
+  .menu a, .menu button { width: calc(100% + 16px); padding: 12px 8px; border: 1px solid #555; margin-bottom: 8px; }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@moq1/playground",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The Playground: device views (3D band, 3D ring, 2D fallback) that react to a twin snapshot.",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview --port 4176 --strictPort",
+    "clean": "node scripts/clean.mjs",
+    "build": "node scripts/clean.mjs && tsc --noEmit && vite build && node scripts/check-size.mjs",
+    "serve:site": "node scripts/serve-site.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

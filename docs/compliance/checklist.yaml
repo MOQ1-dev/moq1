@@ -1,0 +1,423 @@
+version: 1
+last_checked: "2026-12-09"
+disclaimer: "not legal advice; MOQ1 is not responsible for the builder's compliance."
+strictest_defaults:
+  summary: "when nobody can say where users are: treat all band data as sensitive health data everywhere"
+  must_do:
+    - "explicit opt-in consent, separate and specific, before any collection"
+    - "privacy notice in plain language shown before collection"
+    - "data stays on the user's device by default"
+    - "no third-party sharing, ads or analytics on band data"
+    - "collect only the minimum data the feature needs"
+    - "delete on request and on uninstall; offer in-app export"
+    - "breach notice to the authority within 72 hours and to affected users without delay"
+    - "no cross-border transfer without a lawful mechanism"
+    - "keep a record of consent and of any breach"
+  app_defaults:
+    sharing: "off"
+    consent: explicit-opt-in
+    rights_response_days: 30  # "within one month" (eu and uk lines)
+    min_age: 16               # "13 to 16; simplest is a minimum age": the top of the range
+    notice_languages: []
+regions:
+  - id: eu
+    name: "european union"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: 30  # "within one month"
+      min_age: 16               # "13 to 16; simplest is a minimum age": the top of the range
+      notice_languages: []
+    regimes:
+      - id: eu-gdpr
+        name: "EU GDPR"
+        page: eu-uk-gdpr.md
+        health_data: "heart rate, HRV, SpO2, temperature, sleep and steps that reveal health are data concerning health, a special category under art. 9; treat all band data as such"
+        applies_when:
+          - "you offer the app to people in the EU or monitor their behaviour, wherever your company is"
+          - "your app, backend or vendors receive band data"
+        does_not_apply_when:
+          - "the data never leaves the user's device and you never receive or process it"
+        must_do:
+          consent:
+            - "lawful basis (art. 6) plus an art. 9 condition; explicit consent (art. 9(2)(a)) is the practical one"
+            - "consent is opt-in, separate, not bundled, and as easy to withdraw as to give"
+            - "keep a record of each consent"
+            - "run a DPIA (art. 35) before launch"
+          notices:
+            - "arts. 13-14 notice before collection: controller, purposes, basis, recipients, retention, rights, complaint route, transfers"
+            - "name an EU representative (art. 27) if you are outside the EU and in scope"
+          data_location:
+            - "collect only what you need and secure it (arts. 5, 32)"
+            - "transfers outside the EU need adequacy, standard contractual clauses or another art. 46 safeguard"
+            - "data processing agreement with every processor (art. 28)"
+          deletion:
+            - "support access, correction, erasure (art. 17), restriction, portability and objection within one month"
+            - "in-app export and delete; remove from backups and processors"
+          breach:
+            - "notify the supervisory authority within 72 hours of becoming aware (art. 33)"
+            - "tell affected users without undue delay when risk is high (art. 34)"
+            - "keep an internal breach log"
+          other:
+            - "parental consent for children below the member state age (13 to 16); simplest is a minimum age"
+        sources:
+          - title: "regulation (EU) 2016/679 (GDPR), EUR-Lex"
+            url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+          - title: "EDPB guidelines 01/2021 on personal data breach notification examples"
+            url: "https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-012021-examples-regarding-personal-data-breach_en"
+        last_checked: "2026-12-09"
+  - id: uk
+    name: "united kingdom"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: 30  # "within one month"
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: uk-gdpr
+        name: "UK GDPR and DPA 2018"
+        page: eu-uk-gdpr.md
+        health_data: "band data that reveals health is special category data (UK GDPR art. 9, DPA 2018 s. 10); treat all band data as such"
+        applies_when:
+          - "you offer the app to people in the UK or monitor their behaviour, wherever your company is"
+          - "your app, backend or vendors receive band data"
+        does_not_apply_when:
+          - "the data never leaves the user's device and you never receive or process it"
+        must_do:
+          consent:
+            - "lawful basis plus an art. 9 condition; explicit consent is the practical one"
+            - "opt-in, separate, withdrawable at any time, with a record"
+            - "run a DPIA before launch"
+          notices:
+            - "privacy information before collection: who you are, purposes, basis, recipients, retention, rights, right to complain to the ICO"
+            - "name a UK representative (art. 27) if you are outside the UK and in scope"
+          data_location:
+            - "minimise data and secure it"
+            - "transfers outside the UK need adequacy regulations, the IDTA or the UK addendum, or another safeguard"
+            - "written contract with every processor"
+          deletion:
+            - "support access, correction, erasure, restriction, portability and objection within one month"
+            - "in-app export and delete"
+          breach:
+            - "report to the ICO within 72 hours of becoming aware, unless unlikely to risk people's rights"
+            - "tell affected users without undue delay when risk is high"
+            - "keep an internal breach log"
+        sources:
+          - title: "Data Protection Act 2018 section 10, legislation.gov.uk"
+            url: "https://www.legislation.gov.uk/ukpga/2018/12/section/10"
+          - title: "ICO guidance on special category data"
+            url: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/special-category-data/what-is-special-category-data/"
+        last_checked: "2026-12-09"
+  - id: br
+    name: "brazil"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: null
+      notice_languages: ["pt-BR"]  # "in portuguese" (art. 9 notice line)
+    regimes:
+      - id: br-lgpd
+        name: "LGPD"
+        page: brazil-lgpd.md
+        health_data: "data about health tied to a person is dado pessoal sensível (art. 5 II, art. 11); treat all band data as such"
+        applies_when:
+          - "you process data in brazil, offer the app to people in brazil, or collect data from people located there"
+        must_do:
+          consent:
+            - "specific and highlighted consent for specific purposes (art. 11 I), separate from other terms"
+            - "withdrawal at any time, free of charge"
+            - "keep proof of consent; the burden is on you"
+          notices:
+            - "tell users purpose, form, duration, controller, sharing and rights (art. 9), in portuguese"
+            - "name an encarregado (art. 41) unless the ANPD exempts you"
+          data_location:
+            - "international transfer only under art. 33: adequate country, safeguards or clauses, ANPD authorisation, or specific highlighted consent"
+            - "check current ANPD rules on international transfer and standard clauses"
+          deletion:
+            - "honour art. 18 rights: confirmation, access, correction, anonymisation or deletion, portability, revocation of consent"
+            - "in-app export and delete"
+          breach:
+            - "notify the ANPD and affected users of incidents with relevant risk or harm (art. 48); the ANPD sets three working days (resolução CD/ANPD 15/2024)"
+            - "a preliminary notice does not alone satisfy art. 48"
+        sources:
+          - title: "Lei 13.709/2018 (LGPD), planalto.gov.br"
+            url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+          - title: "ANPD, comunicação de incidente de segurança"
+            url: "https://www.gov.br/anpd/pt-br/assuntos/incidente-de-seguranca"
+        last_checked: "2026-12-09"
+  - id: cn
+    name: "china"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: 14               # "guardian consent for under 14"
+      notice_languages: ["zh-CN"]  # "in simplified chinese" (art. 30 notice line)
+    regimes:
+      - id: cn-pipl
+        name: "PIPL"
+        page: china-pipl.md
+        health_data: "medical and health information is sensitive personal information (art. 28); treat all band data as such"
+        applies_when:
+          - "you process personal information of people in china, including from abroad when offering them products or services"
+        must_do:
+          consent:
+            - "separate consent for sensitive personal information (art. 29); written where a law requires"
+            - "specific purpose, real necessity and strict protection (art. 28)"
+            - "guardian consent for under 14"
+            - "personal information protection impact assessment before sensitive processing or export (art. 55), kept three years"
+          notices:
+            - "art. 17 notice plus why sensitive data is needed and its effect on rights (art. 30), in simplified chinese"
+            - "overseas processor names a representative or office in china (art. 53)"
+          data_location:
+            - "export needs a CAC security assessment, certification or standard contract (art. 38) and separate consent (art. 39)"
+            - "critical infrastructure operators and processors over CAC thresholds must localise data (art. 40)"
+            - "2024 CAC thresholds per year: security assessment from 1 million individuals or 10,000 sensitive; standard contract or certification from 100,000 to 1 million; below 100,000 non-sensitive exempt; confirm current text"
+          deletion:
+            - "honour access, copy, correction, deletion and explanation rights (arts. 44-49)"
+            - "delete when purpose is met, consent withdrawn or service ends (art. 47)"
+          breach:
+            - "act at once and tell the authority and affected individuals (art. 57)"
+        sources:
+          - title: "personal information protection law, npc.gov.cn (chinese text)"
+            url: "https://www.npc.gov.cn/npc/c2/c30834/202108/t20210820_313088.html"
+          - title: "CAC provisions on promoting and regulating cross-border data flows (2024)"
+            url: "https://www.cac.gov.cn/2024-03/22/c_1712776611775634.htm"
+        last_checked: "2026-12-09"
+  - id: ca
+    name: "canada"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: ca-pipeda
+        name: "PIPEDA"
+        page: canada-pipeda.md
+        health_data: "health information is almost always sensitive; treat all band data as such"
+        applies_when:
+          - "you collect, use or disclose personal information in commercial activity with a real and substantial connection to canada"
+        does_not_apply_when:
+          - "a substantially similar provincial law governs the activity (quebec, british columbia, alberta, some health-sector laws); those can be stricter, confirm on official sites"
+        must_do:
+          consent:
+            - "meaningful, express (opt-in) consent for sensitive information"
+            - "collect only for purposes a reasonable person finds appropriate"
+          notices:
+            - "plain-language policy: what, why, who receives it, where it may be processed"
+            - "name an accountable person and a contact for complaints"
+          data_location:
+            - "no ban on foreign storage, but you stay accountable for processors; use contracts and tell users"
+            - "safeguards matched to sensitivity"
+          deletion:
+            - "support access and correction; destroy data when no longer needed"
+            - "in-app export and delete"
+          breach:
+            - "report to the OPC and notify individuals as soon as feasible when a breach creates a real risk of significant harm (s. 10.1)"
+            - "keep records of all breaches of security safeguards for 24 months"
+        sources:
+          - title: "PIPEDA section 10.1, justice laws website"
+            url: "https://laws-lois.justice.gc.ca/eng/acts/P-8.6/section-10.1.html"
+          - title: "OPC, mandatory reporting of breaches of security safeguards"
+            url: "https://www.priv.gc.ca/en/privacy-topics/privacy-breaches/respond-to-a-privacy-breach-at-your-business/gd_pb_201810/"
+        last_checked: "2026-12-09"
+  - id: au
+    name: "australia"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: au-privacy-act
+        name: "Privacy Act 1988 and APPs"
+        page: australia-privacy-act.md
+        health_data: "health information is sensitive information; treat all band data as such"
+        applies_when:
+          - "organisations covered by the privacy act: annual turnover over A$3 million, or any organisation that provides a health service and holds health information; whether a wellness app counts as a health service is not settled, so treat it as covered (the OAIC counts gyms and weight-loss clinics)"
+          - "overseas organisations with an australian link (s 5B): you carry on business in australia and collect or hold the information there"
+        does_not_apply_when:
+          - "a small business at A$3 million turnover or less that is not a health service provider (do not assume a wellness app qualifies; take advice)"
+        must_do:
+          consent:
+            - "consent to collect sensitive information (APP 3.3): informed, voluntary, current, specific"
+            - "no secondary use or direct marketing from sensitive data without consent (APPs 6, 7)"
+          notices:
+            - "current privacy policy (APP 1) and collection notice at or before collection (APP 5), including overseas disclosure"
+          data_location:
+            - "before disclosing overseas take reasonable steps to keep the recipient within the APPs (APP 8)"
+            - "secure data (APP 11)"
+          deletion:
+            - "access (APP 12) and correction (APP 13)"
+            - "destroy or de-identify data no longer needed (APP 11.2)"
+            - "in-app export and delete"
+          breach:
+            - "notifiable data breaches scheme: notify the OAIC and affected people of eligible breaches likely to cause serious harm"
+            - "assess suspected breaches within 30 days"
+        sources:
+          - title: "OAIC, APP guidelines chapter B key concepts"
+            url: "https://www.oaic.gov.au/privacy/australian-privacy-principles/australian-privacy-principles-guidelines/chapter-b-key-concepts"
+          - title: "Privacy Act 1988, Federal Register of Legislation"
+            url: "https://www.legislation.gov.au/C2004A03712/latest/text"
+        last_checked: "2026-12-09"
+  - id: us
+    name: "united states (federal)"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: us-hipaa
+        name: "HIPAA"
+        page: us-hipaa.md
+        health_data: "protected health information held by a covered entity or its business associate"
+        applies_when:
+          - "you are a health plan, clearinghouse, or provider that bills electronically"
+          - "you build or run an app for or on behalf of a clinic or other covered entity and handle its patients' data (business associate)"
+        does_not_apply_when:
+          - "a gym or consumer wellness app that people use for themselves, with no covered entity involved"
+        must_do:
+          consent: ["written authorization for uses beyond treatment, payment and operations (covered entities)"]
+          notices: ["covered entities give a notice of privacy practices"]
+          data_location: ["security rule safeguards for electronic phi", "BAA with every host or vendor that stores phi"]
+          deletion: ["no general deletion right; patients can access and request amendment"]
+          breach: ["notify individuals without unreasonable delay and within 60 days, and hhs; business associates notify the covered entity", "notify hhs within 60 days for breaches affecting 500 or more people, and yearly for smaller breaches (45 CFR 164.408; confirm at hhs.gov)"]
+          other: ["sign a BAA with the clinic if you are a business associate"]
+        sources:
+          - title: "45 CFR 160.103 (ecfr.gov)"
+            url: "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-160/subpart-A/section-160.103"
+          - title: "hhs.gov, covered entities and business associates"
+            url: "https://www.hhs.gov/hipaa/for-professionals/covered-entities/index.html"
+        last_checked: "2026-12-09"
+      - id: us-ftc-hbnr
+        name: "FTC health breach notification rule"
+        page: us-ftc-hbnr.md
+        health_data: "identifiable health information held in a personal health record (hr, hrv, spo2, sleep, steps, temperature tied to an account)"
+        applies_when:
+          - "your app is a personal health record vendor outside hipaa, for example it draws data from more than one source such as user input plus a wearable"
+          - "you are a phr related entity or a third-party service provider to one"
+        does_not_apply_when:
+          - "you are a hipaa covered entity, or a business associate acting only as such"
+        must_do:
+          consent: ["get authorization before sharing health data with advertisers or analytics; unauthorized disclosure counts as a breach"]
+          notices: ["what you say about data use must match what the app does (ftc act section 5)"]
+          data_location: ["no specific rule; see page", "encrypt data: encrypted data does not trigger notice"]
+          deletion: ["no specific rule; see page"]
+          breach: ["notify individuals within 60 calendar days of discovery", "notify the ftc: with individuals for 500 or more, otherwise within 60 days after year end", "notify media if 500 or more residents of a state"]
+        sources:
+          - title: "FTC, complying with the health breach notification rule"
+            url: "https://www.ftc.gov/business-guidance/resources/complying-ftcs-health-breach-notification-rule-0"
+        last_checked: "2026-12-09"
+  - id: us-wa
+    name: "washington state"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: 45  # "within 45 days" (deletion line)
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: us-wa-mhmda
+        name: "my health my data act (MHMDA)"
+        page: us-washington-mhmda.md
+        health_data: "consumer health data: information identifying physical or mental health status, including biometric data, bodily functions and vital signs"
+        applies_when:
+          - "you do business in washington or target washington consumers and decide how consumer health data is collected or shared, whatever your size"
+        does_not_apply_when:
+          - "the data is covered by hipaa or another listed exemption (RCW 19.373.100)"
+        must_do:
+          consent: ["consent to collect (unless necessary for the requested service)", "separate consent to share", "separate signed authorization to sell"]
+          notices: ["separate consumer health data privacy policy linked on your homepage"]
+          data_location: ["restrict access to necessary people, reasonable security, processors under contract"]
+          deletion: ["access, withdraw consent and delete, including at processors and backups, within 45 days"]
+          breach: ["not confirmed here; check the state's breach-notification law and the official page linked"]
+          other: ["no geofence of 2,000 feet or less around in-person health care providers to track people or send health messages", "private right of action via the consumer protection act"]
+        sources:
+          - title: "washington attorney general, my health my data"
+            url: "https://www.atg.wa.gov/protecting-washingtonians-personal-health-data-and-privacy"
+          - title: "chapter 19.373 RCW"
+            url: "https://app.leg.wa.gov/RCW/default.aspx?cite=19.373&full=true"
+        last_checked: "2026-12-09"
+  - id: us-ca
+    name: "california"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: 45  # "delete on request within 45 days"
+      min_age: 16               # "opt-in for consumers under 16"
+      notice_languages: []
+    regimes:
+      - id: us-ca-ccpa-cpra
+        name: "CCPA / CPRA"
+        page: us-california-ccpa-cpra.md
+        health_data: "sensitive personal information, which includes information about health"
+        applies_when:
+          - "for-profit business in california with over 25 million usd revenue (adjusted over time), or 100,000 or more california residents or households bought, sold or shared, or 50% or more of revenue from selling personal information"
+        does_not_apply_when:
+          - "below all three thresholds, or nonprofit or government"
+        must_do:
+          consent: ["opt-out of sale and sharing; opt-in for consumers under 16"]
+          notices: ["notice at collection", "do not sell or share link and honour global privacy control if you sell or share", "limit the use of my sensitive personal information link if you use it beyond allowed purposes"]
+          data_location: ["no specific rule; see page"]
+          deletion: ["delete on request within 45 days, limit use of sensitive data, opt out, know and correct"]
+          breach: ["not confirmed here; california has its own breach-notification law and the CCPA gives a private right of action for breaches of unencrypted personal information; check the california attorney general and CPPA pages"]
+        sources:
+          - title: "california attorney general, CCPA"
+            url: "https://oag.ca.gov/privacy/ccpa"
+          - title: "cppa frequently asked questions"
+            url: "https://cppa.ca.gov/faq.html"
+        last_checked: "2026-12-09"
+  - id: us-other
+    name: "other us states"
+    app_defaults:
+      sharing: "off"
+      consent: explicit-opt-in
+      rights_response_days: null
+      min_age: null
+      notice_languages: []
+    regimes:
+      - id: us-nv-sb370
+        name: "nevada consumer health data (SB 370, NRS 603A.400 to 603A.550)"
+        page: us-other-states.md
+        health_data: "consumer health data a regulated entity uses to identify a person's health status"
+        applies_when:
+          - "you are a regulated entity handling nevada consumers' health data"
+        must_do:
+          consent: ["consent to collect or share (unless needed for the requested service)", "written authorization to sell"]
+          notices: ["not confirmed here; check the official page linked"]
+          data_location: ["not confirmed here; check the official page linked"]
+          deletion: ["not confirmed here; check the official page linked"]
+          breach: ["not confirmed here; check the state's breach-notification law and the official page linked"]
+          other: ["whether there is a private right of action is not confirmed (the bill text could not be opened); check leg.state.nv.us"]
+        sources:
+          - title: "nevada revised statutes chapter 603A"
+            url: "https://www.leg.state.nv.us/nrs/nrs-603a.html"
+          - title: "nevada SB 370 enrolled"
+            url: "https://www.leg.state.nv.us/Session/82nd2023/Bills/SB/SB370_EN.pdf"
+        last_checked: "2026-12-09"
+      - id: us-ct-pa23-56
+        name: "connecticut consumer health data (public act 23-56)"
+        page: us-other-states.md
+        health_data: "consumer health data a controller uses to identify a person's physical or mental health condition"
+        applies_when:
+          - "you do business in connecticut or target connecticut residents"
+          - "the act may apply beyond the usual controller thresholds: not confirmed from the enacted text; check cga.ct.gov"
+        must_do:
+          consent: ["consumer consent before selling consumer health data", "consent to collect or share consumer health data: not confirmed from the enacted text; check cga.ct.gov"]
+          notices: ["not confirmed here; check the official page linked"]
+          data_location: ["processors only under a binding contract", "staff with access under a confidentiality duty"]
+          deletion: ["not confirmed here; check the official page linked"]
+          breach: ["not confirmed here; check the state's breach-notification law and the official page linked"]
+        sources:
+          - title: "connecticut public act 23-56"
+            url: "https://www.cga.ct.gov/2023/ACT/PA/PDF/2023PA-00056-R00SB-00003-PA.PDF"
+          - title: "connecticut official summary of public act 23-56"
+            url: "https://www.cga.ct.gov/2023/SUM/PDF/2023SUM00056-R02SB-00003-SUM.PDF"
+        last_checked: "2026-12-09"

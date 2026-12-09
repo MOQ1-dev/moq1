@@ -1,0 +1,57 @@
+# --- Local-only brief file: never committed ----------------------------------
+KICKOFF.md
+
+# --- Vendor material: never committed (see tools/vendor_guard.py) ----------
+# First line of defence. The vendor guard (pre-commit hook + CI) is the second,
+# because `git add -f` bypasses .gitignore.
+*.pdf
+*.framework/
+*.aar
+*.bin
+*.zip
+*.xcuserstate
+
+# --- Raw packet logs from the real band (§4: captures/ is gitignored) ------
+captures/*
+!captures/README.md
+
+# --- Local review notes -----------------------------------------------------
+.review/
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# --- Node -------------------------------------------------------------------
+node_modules/
+test-results/
+playwright-report/
+playwright-report-site/
+test-results-site/
+*.tsbuildinfo
+
+# Playground build output (apps/playground builds into site/playground; the models are source)
+site/playground/*
+!site/playground/models/
+# Hosted app build output (a later part builds the app here)
+site/app/
+
+# Public Manual checkout used by CI for the front-door link test
+_manual/
+
+# --- OS / editors ----------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+xcuserdata/
+
+# --- Claude Code local settings ---------------------------------------------
+.claude/settings.local.json
+# Agent worktrees: other branches' work in progress, never committed.
+.claude/worktrees/

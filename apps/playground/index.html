@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOQ1 playground</title>
+  <meta name="description" content="try the device twin and an app on it, in your browser. nothing to install, nothing measured.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+</head>
+<body>
+  <header class="pg-bar">
+    <p class="prompt"><img class="mark" src="/mark-white.svg" alt="" aria-hidden="true" width="28" height="28"><span class="path">C:\MOQ1\PLAYGROUND&gt;</span> <span data-i18n="promptText">twin in your browser, app next to it</span><span class="caret" aria-hidden="true"></span></p>
+    <nav class="menu" aria-label="playground">
+      <a id="back" href="https://github.com/MOQ1-dev" data-testid="back-link"><span class="key">[B]</span> <span data-i18n="back">back to MOQ1.dev</span></a>
+      <label class="pick"><span class="key">[D]</span> <span data-i18n="deviceLabel">device:</span>
+        <select id="device" data-testid="device-select"></select>
+      </label>
+      <span class="pick"><span data-i18n="viewLabel">view:</span>
+        <button type="button" id="mode-3d" data-testid="mode-3d" data-i18n-aria="view3dAria" aria-pressed="false">[3D]</button>
+        <button type="button" id="mode-2d" data-testid="mode-2d" data-i18n-aria="view2dAria" aria-pressed="false">[2D]</button>
+      </span>
+      <button type="button" id="lang" data-testid="lang-switch" data-i18n-aria="langAria"><span class="key">[L]</span> <span data-i18n="langLabel">language:</span> <span id="lang-now">EN</span></button>
+    </nav>
+    <p class="banner" role="note" data-testid="sim-banner" data-i18n="simBanner">simulated: every value here comes from the twin running in your browser. nothing is measured. wellness readings only.</p>
+    <p class="note" id="translation-note" data-testid="translation-note" hidden></p>
+    <p class="status" id="status" role="status" aria-live="polite" data-testid="status"></p>
+    <noscript><p class="banner" data-i18n="noscript">javascript is off: the playground runs the twin in your browser and needs it. the front door still works.</p></noscript>
+  </header>
+
+  <div class="tabs" role="tablist" data-i18n-aria="tabsAria" aria-label="playground halves">
+    <button type="button" role="tab" id="tab-device" data-testid="tab-device" aria-controls="pane-device" aria-selected="true" data-i18n="tabDevice">device</button>
+    <button type="button" role="tab" id="tab-app" data-testid="tab-app" aria-controls="pane-app" aria-selected="false" tabindex="-1" data-i18n="tabApp">app</button>
+  </div>
+
+  <main class="split" id="split" data-tab="device">
+    <section class="pane pane-device" id="pane-device" role="tabpanel" aria-labelledby="tab-device" data-testid="pane-device"></section>
+    <section class="pane pane-app" id="pane-app" role="tabpanel" aria-labelledby="tab-app" data-testid="pane-app">
+      <h2 class="app-heading" id="app-heading" data-i18n="appHeading">app</h2>
+      <div class="phone">
+        <iframe id="app-frame" data-testid="app-frame" data-i18n-title="frameTitle" title="the app, talking to the simulated device"></iframe>
+      </div>
+    </section>
+  </main>
+  <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">disclaimer and privacy</a></p></footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

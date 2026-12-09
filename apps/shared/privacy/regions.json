@@ -1,0 +1,267 @@
+{
+  "schema": "moq1.privacy-regions.v1",
+  "source": "docs/compliance/checklist.yaml",
+  "checklist_version": 1,
+  "last_checked": "2026-12-09",
+  "disclaimer": "not legal advice; MOQ1 is not responsible for the builder's compliance.",
+  "strictest": {
+    "id": "unknown",
+    "name": "unknown (strictest defaults)",
+    "regimes": [],
+    "defaults": {
+      "sharing": "off",
+      "consent": "explicit-opt-in",
+      "export": true,
+      "delete": true,
+      "rights_response_days": 30,
+      "min_age": 16,
+      "notice_languages": []
+    }
+  },
+  "regions": [
+    {
+      "id": "eu",
+      "name": "european union",
+      "regimes": [
+        {
+          "id": "eu-gdpr",
+          "name": "EU GDPR",
+          "page": "eu-uk-gdpr.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": 30,
+        "min_age": 16,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "uk",
+      "name": "united kingdom",
+      "regimes": [
+        {
+          "id": "uk-gdpr",
+          "name": "UK GDPR and DPA 2018",
+          "page": "eu-uk-gdpr.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": 30,
+        "min_age": null,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "br",
+      "name": "brazil",
+      "regimes": [
+        {
+          "id": "br-lgpd",
+          "name": "LGPD",
+          "page": "brazil-lgpd.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": null,
+        "notice_languages": [
+          "pt-BR"
+        ]
+      }
+    },
+    {
+      "id": "cn",
+      "name": "china",
+      "regimes": [
+        {
+          "id": "cn-pipl",
+          "name": "PIPL",
+          "page": "china-pipl.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": 14,
+        "notice_languages": [
+          "zh-CN"
+        ]
+      }
+    },
+    {
+      "id": "ca",
+      "name": "canada",
+      "regimes": [
+        {
+          "id": "ca-pipeda",
+          "name": "PIPEDA",
+          "page": "canada-pipeda.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": null,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "au",
+      "name": "australia",
+      "regimes": [
+        {
+          "id": "au-privacy-act",
+          "name": "Privacy Act 1988 and APPs",
+          "page": "australia-privacy-act.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": null,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "us",
+      "name": "united states (federal)",
+      "regimes": [
+        {
+          "id": "us-hipaa",
+          "name": "HIPAA",
+          "page": "us-hipaa.md"
+        },
+        {
+          "id": "us-ftc-hbnr",
+          "name": "FTC health breach notification rule",
+          "page": "us-ftc-hbnr.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": null,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "us-wa",
+      "name": "washington state",
+      "regimes": [
+        {
+          "id": "us-hipaa",
+          "name": "HIPAA",
+          "page": "us-hipaa.md"
+        },
+        {
+          "id": "us-ftc-hbnr",
+          "name": "FTC health breach notification rule",
+          "page": "us-ftc-hbnr.md"
+        },
+        {
+          "id": "us-wa-mhmda",
+          "name": "my health my data act (MHMDA)",
+          "page": "us-washington-mhmda.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": 45,
+        "min_age": null,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "us-ca",
+      "name": "california",
+      "regimes": [
+        {
+          "id": "us-hipaa",
+          "name": "HIPAA",
+          "page": "us-hipaa.md"
+        },
+        {
+          "id": "us-ftc-hbnr",
+          "name": "FTC health breach notification rule",
+          "page": "us-ftc-hbnr.md"
+        },
+        {
+          "id": "us-ca-ccpa-cpra",
+          "name": "CCPA / CPRA",
+          "page": "us-california-ccpa-cpra.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": 45,
+        "min_age": 16,
+        "notice_languages": []
+      }
+    },
+    {
+      "id": "us-other",
+      "name": "other us states",
+      "regimes": [
+        {
+          "id": "us-hipaa",
+          "name": "HIPAA",
+          "page": "us-hipaa.md"
+        },
+        {
+          "id": "us-ftc-hbnr",
+          "name": "FTC health breach notification rule",
+          "page": "us-ftc-hbnr.md"
+        },
+        {
+          "id": "us-nv-sb370",
+          "name": "nevada consumer health data (SB 370, NRS 603A.400 to 603A.550)",
+          "page": "us-other-states.md"
+        },
+        {
+          "id": "us-ct-pa23-56",
+          "name": "connecticut consumer health data (public act 23-56)",
+          "page": "us-other-states.md"
+        }
+      ],
+      "defaults": {
+        "sharing": "off",
+        "consent": "explicit-opt-in",
+        "export": true,
+        "delete": true,
+        "rights_response_days": null,
+        "min_age": null,
+        "notice_languages": []
+      }
+    }
+  ]
+}

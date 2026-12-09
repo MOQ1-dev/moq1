@@ -1,0 +1,401 @@
+# ring-qc-01: smart ring. Everything protocol-related is inherited from the qc-wireless platform;
+# this file adds the ring's metadata and sources, and ONLY what differs from the platform:
+#   - two new commands (touch_control, device_support);
+#   - one new big-data command (temperature_history);
+#   - realtime_start and realtime_stop, copied from the platform with one more data type (skin
+#     temperature). The merge replaces a command as a whole by name, so the rest of those two
+#     entries is a verbatim copy of the platform's.
+# Nothing here is `verified`; that needs the real-device bridge.
+
+schema_version: 1
+kind: device
+id: ring-qc-01
+name: Smart ring
+summary: >-
+  Wellness smart ring: heart rate, HRV, SpO2, skin temperature, steps, sleep, battery and time
+  sync over Bluetooth LE, plus touch and gesture control. Wellness only.
+extends: qc-wireless
+category: ring
+maker: maker-a
+status: twin-only
+
+sources:
+  vendor-ring-guide:
+    kind: vendor-doc
+    title: SDK platform vendor ring guide, touch control, device support and temperature sections (private copy, not redistributed)
+    private: true
+
+# No part names: no source in hand names the ring's chips (see hardware.md).
+sensors:
+  - name: bluetooth_soc
+    kind: radio-soc
+    description: Part unknown.
+    confidence: unknown
+    source: [vendor-ring-guide]
+  - name: ppg
+    kind: optical-heart-rate-spo2
+    description: Part unknown.
+    confidence: unknown
+    source: [vendor-ring-guide]
+  - name: imu
+    kind: accelerometer
+    description: Part unknown. Touch and gesture control imply a motion or touch sensor.
+    confidence: unknown
+    source: [vendor-ring-guide]
+  - name: skin_temperature
+    kind: temperature
+    description: Part unknown. The vendor guide describes a manual skin-temperature measurement.
+    confidence: unknown
+    source: [vendor-ring-guide]
+
+features:
+  - time-sync
+  - battery
+  - firmware-version
+  - find-device
+  - heart-rate
+  - hrv
+  - spo2
+  - steps
+  - sleep
+  - temperature
+  - touch-control
+
+commands:
+  - name: touch_control
+    id: 0x3B
+    summary: >-
+      Read or set what a touch or a gesture on the ring does (music, video, e-book, camera, phone
+      call, game or heart-rate app control) and how strong a gesture must be.
+    direction: app-to-device
+    request:
+      fields:
+        - {name: action, offset: 1, type: enum, values: {1: read, 2: write}, confidence: vendor-doc, source: [vendor-ring-guide, vendor-sdk-android-code], vendor_ref: "ring SDK guide touch control; Android SDK touch-control request (read and write instances)"}
+        - {name: mode, offset: 2, type: enum, values: {0: touch, 1: gesture}, confidence: vendor-doc, source: [vendor-ring-guide, vendor-sdk-android-code], vendor_ref: "ring SDK guide touch control; Android SDK touch-control request (byte 2)"}
+        - name: app_type
+          offset: 3
+          type: enum
+          values: {0: "off", 1: music, 2: video, 4: ebook, 5: camera, 6: phone_call, 7: game, 8: heart_rate}
+          description: >-
+            Which app the touch or gesture controls. Only used when writing; 0 in read requests.
+            Value 3 is unused.
+          confidence: vendor-doc
+          source: [vendor-ring-guide, vendor-sdk-android-code]
+          vendor_ref: "ring SDK guide touch control (app types); Android SDK touch-control request (byte 3)"
+        - name: strength
+          offset: 4
+          type: u8
+          range: [0, 10]
+          description: >-
+            Gesture strength, 1 to 10 (guide). Only used when writing in gesture mode; 0 otherwise.
+          confidence: vendor-doc
+          source: [vendor-ring-guide, vendor-sdk-android-code]
+          vendor_ref: "ring SDK guide touch control (gesture strength 1 to 10); Android SDK touch-control request (byte 4)"
+    response:
+      fields:
+        - {name: reserved_1, offset: 1, type: u8, description: Not read by the vendor code. The twin sends 0., confidence: unknown, source: [vendor-sdk-android-code], vendor_ref: "Android SDK touch-control answer parser (bytes 1 and 2 are not read)"}
+        - {name: reserved_2, offset: 2, type: u8, description: Not read by the vendor code. The twin sends 0., confidence: unknown, source: [vendor-sdk-android-code], vendor_ref: "Android SDK touch-control answer parser (bytes 1 and 2 are not read)"}
+        - name: app_type
+          offset: 3
+          type: enum
+          values: {0: "off", 1: music, 2: video, 4: ebook, 5: camera, 6: phone_call, 7: game, 8: heart_rate}
+          description: The app the touch or gesture controls now. Value 3 is unused.
+          confidence: vendor-doc
+          source: [vendor-ring-guide, vendor-sdk-android-code]
+          vendor_ref: "ring SDK guide touch control (app types); Android SDK touch-control answer parser (byte 3)"
+        - {name: strength, offset: 4, type: u8, description: Gesture strength. No range is given for answers; the twin sends 0 for touch mode., confidence: vendor-doc, source: [vendor-sdk-android-code], vendor_ref: "Android SDK touch-control answer parser (byte 4)"}
+    examples:
+      - name: read gesture
+        request: "3B 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3D"
+        response: ["3B 00 00 01 05 00 00 00 00 00 00 00 00 00 00 41"]
+        note: The answer (music, strength 5) is illustrative.
+        derived: true
+        source: [vendor-ring-guide, vendor-sdk-android-code]
+      - name: write touch, music
+        request: "3B 02 00 01 00 00 00 00 00 00 00 00 00 00 00 3E"
+        derived: true
+        source: [vendor-ring-guide, vendor-sdk-android-code]
+    edge_cases:
+      - when: answer to a write
+        behaviour: >-
+          Not documented. The vendor code has one answer layout (the read answer). The twin
+          answers a write with that layout, carrying the setting it just stored.
+        confidence: unknown
+        source: [vendor-sdk-android-code]
+        vendor_ref: "Android SDK touch-control answer parser (one parser for both actions)"
+      - when: device-initiated touch events
+        behaviour: The ring may report touches on its own; no source gives those bytes. Not modelled.
+        confidence: unknown
+        source: [vendor-ring-guide]
+    confidence: vendor-doc
+    source: [vendor-ring-guide, vendor-sdk-android-code]
+    vendor_ref: "ring SDK guide touch control; Android SDK touch-control request, touch-control answer parser"
+
+  - name: device_support
+    id: 0x3C
+    summary: Ask the ring which touch, gesture, app and interval-measurement features it supports.
+    direction: app-to-device
+    request:
+      fields: []
+    response:
+      fields:
+        - name: control_flags
+          offset: 2
+          type: flags
+          bits: {0: touch, 2: app_revision, 3: ble_pair, 7: gesture}
+          description: Other bits and bytes are not read by the vendor code and are left at zero by the twin.
+          confidence: vendor-doc
+          source: [vendor-sdk-android-code]
+          vendor_ref: "Android SDK device support answer parser (byte 2 bits 0, 2, 3, 7)"
+        - name: app_flags
+          offset: 3
+          type: flags
+          bits: {0: music, 1: video, 2: ebook, 3: camera, 4: phone_call, 5: game}
+          description: Which app types touch and gesture control can drive.
+          confidence: vendor-doc
+          source: [vendor-sdk-android-code]
+          vendor_ref: "Android SDK device support answer parser (byte 3 bits 0 to 5)"
+        - name: interval_flags
+          offset: 8
+          type: flags
+          bits: {2: interval_spo2, 7: interval_temperature}
+          description: Which interval measurements the ring supports.
+          confidence: vendor-doc
+          source: [vendor-sdk-android-code]
+          vendor_ref: "Android SDK device support answer parser (byte 8 bits 2 and 7)"
+    examples:
+      - name: ask
+        request: "3C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3C"
+        response: ["3C 00 81 3F 00 00 00 00 84 00 00 00 00 00 00 80"]
+        note: The answer (touch and gesture, six app types, interval SpO2 and temperature) is illustrative.
+        derived: true
+        source: [vendor-sdk-android-code]
+    confidence: vendor-doc
+    source: [vendor-sdk-android-code]
+    vendor_ref: "Android SDK device support request and answer parser"
+
+  - name: realtime_start
+    id: 0x69
+    summary: >-
+      Start, pause, continue or stop a live measurement (heart rate, SpO2, HRV or skin
+      temperature). While running, the device keeps sending answers with the latest value.
+    direction: app-to-device
+    request:
+      fields:
+        - name: data_type
+          offset: 1
+          type: enum
+          values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}
+          description: Other values exist for features outside this spec.
+          confidence: vendor-doc
+          source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-sdk-android, vendor-ring-guide]
+          vendor_ref: "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10, skin temperature 11); Android guide p.22; ring SDK guide temperature"
+        - name: action
+          offset: 2
+          type: enum
+          values: {1: start, 2: pause, 3: continue, 4: stop}
+          description: >-
+            The vendor code names the same four actions with the same values, but its own start
+            call sends 0 for heart rate and 0x25 for SpO2, HRV and other types (see the edge
+            cases); the twin accepts all three as start. The vendor app never sends 1; whether the
+            real device accepts it is open (conflict C02 in the platform spec).
+          confidence: vendor-doc
+          source: [community-client, community-api-notes, vendor-sdk-android-code]
+          vendor_ref: "Android SDK measurement request action constants (start 1, pause 2, continue 3, stop 4) and its request builder"
+    response:
+      stream: true
+      fields:
+        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-gadgetbridge, vendor-sdk-android-code], vendor_ref: "Android SDK answer parser for 0x69 (byte 1)"}
+        - name: error_code
+          offset: 2
+          type: enum
+          values: {0: ok, 1: not_worn, 2: temporary_error}
+          description: >-
+            1 means the device is not worn correctly. Any other non-zero value is an error. The
+            vendor guide treats 1 and 2 alike as "measurement failed" (conflict C03 in the
+            platform spec); only one community source names 1 = not worn.
+          confidence: unknown
+          source: [community-client, community-gadgetbridge, vendor-sdk-android-code, vendor-sdk-android]
+          vendor_ref: "Android SDK measurement answer parser (byte 2, 0 = ok, any other value is an error); Android guide p.22 (1 and 2 = measurement failed)"
+        - name: value
+          offset: 3
+          type: u8
+          description: >-
+            bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading
+            yet. For skin temperature this is the raw unsigned byte and its scale is NOT settled
+            (confidence unknown for the whole field on this device): the ring guide says divide by
+            10, but one byte divided by 10 tops out at 25.5 and cannot hold a body temperature; the
+            vendor history parser reads raw / 10 + 32 degrees C; a variant for another data type
+            (15, not in this spec) carries three 16-bit values in hundredths of a degree. No scale
+            is asserted here. The twin uses raw / 10 + 32 and flags it as unknown.
+          confidence: unknown
+          source: [community-client, community-gadgetbridge, vendor-sdk-android-code, vendor-ring-guide]
+          vendor_ref: "Android SDK measurement answer parser (byte 3, unsigned); ring SDK guide temperature (divide by 10); Android SDK temperature history parser (raw / 10 + 32)"
+    examples:
+      - name: start heart rate
+        request: "69 01 01 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+        response: ["69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2"]
+        note: The answer value (72 bpm) is illustrative.
+        derived: true
+        source: [community-client, community-gadgetbridge]
+      - name: start SpO2
+        request: "69 03 01 00 00 00 00 00 00 00 00 00 00 00 00 6D"
+        derived: true
+        source: [community-client]
+      - name: start HRV
+        request: "69 0A 01 00 00 00 00 00 00 00 00 00 00 00 00 74"
+        derived: true
+        source: [community-client]
+      - name: start skin temperature
+        request: "69 0B 01 00 00 00 00 00 00 00 00 00 00 00 00 75"
+        response: ["69 0B 00 10 00 00 00 00 00 00 00 00 00 00 00 84"]
+        note: >-
+          The vendor app starts types from 3 up with action 0x25 instead of 1 (request
+          69 0B 25 00 ... 99, checksum 0x99); the twin accepts both, and the example uses the
+          documented action value. The answer value (raw 16) is illustrative and its scale is
+          unknown.
+        derived: true
+        source: [vendor-ring-guide, vendor-sdk-android-code]
+    edge_cases:
+      - when: action byte is 0
+        behaviour: >-
+          The vendor app and one community client send action 0 to start heart rate (data types
+          below 3). The twin treats 0 as start.
+        value: 0
+        confidence: vendor-doc
+        source: [community-gadgetbridge, vendor-sdk-android-code]
+        vendor_ref: "Android SDK measurement request builder (types below 3: action 0)"
+      - when: action byte is 0x25
+        behaviour: >-
+          The vendor app and an older community client release send action 0x25 to start SpO2,
+          HRV, skin temperature and the other data types from 3 up. The twin treats 0x25 as start.
+        value: 0x25
+        confidence: vendor-doc
+        source: [community-client, vendor-sdk-android-code]
+        vendor_ref: "Android SDK measurement request builder (types 3 and up: action BCD 25)"
+      - when: unknown action byte
+        behaviour: Action values not in the table and not 0 or 0x25 are ignored and logged.
+        confidence: unknown
+        source: [community-client]
+      - when: not worn
+        behaviour: Answers carry error_code 1 and value 0.
+        confidence: community
+        source: [community-gadgetbridge]
+      - when: skin temperature scale
+        behaviour: >-
+          The raw value of a skin-temperature answer has no settled scale (see the value field).
+          The twin sends round((temperature - 32) * 10), the vendor history parser's reading.
+        confidence: unknown
+        source: [vendor-ring-guide, vendor-sdk-android-code]
+        vendor_ref: "ring SDK guide temperature; Android SDK temperature history parser"
+    confidence: vendor-doc
+    source: [community-client, community-api-notes, community-gadgetbridge, vendor-sdk-ios, vendor-sdk-android, vendor-sdk-android-code, vendor-ring-guide]
+    vendor_ref: "Android SDK constants (start id 0x69), measurement request, measurement answer parser; Android guide p.22-24; ring SDK guide temperature"
+
+  - name: realtime_stop
+    id: 0x6A
+    summary: Stop a live measurement. No answer.
+    direction: app-to-device
+    request:
+      fields:
+        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-ring-guide], vendor_ref: "Android SDK measurement stop request (type at byte 1); ring SDK guide temperature"}
+    response:
+      none: true
+      confidence: community
+      source: [community-client]
+    examples:
+      - name: stop heart rate
+        request: "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+        derived: true
+        source: [community-client]
+      - name: stop skin temperature
+        request: "6A 0B 00 00 00 00 00 00 00 00 00 00 00 00 00 75"
+        derived: true
+        source: [vendor-ring-guide, vendor-sdk-android-code]
+    confidence: vendor-doc
+    source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-ring-guide]
+    vendor_ref: "Android SDK constants (stop id 0x6A), measurement stop request (sends type, then two zero bytes for heart rate); ring SDK guide temperature"
+
+  - name: temperature_history
+    id: 0xBC
+    subcommand: {offset: 1, value: 0x25}
+    framing: big_data
+    summary: >-
+      Read the skin-temperature log for one day (0 = today): the sampling interval and a
+      run-length coded list of raw samples.
+    direction: app-to-device
+    request:
+      fields:
+        - {name: day_offset, offset: 0, type: u8, unit: days ago, description: 0 is today., confidence: vendor-doc, source: [vendor-sdk-android-code], vendor_ref: "Android SDK big-data handler (temperature history request, one payload byte = day offset)"}
+    response:
+      fields:
+        - {name: day_index, offset: 0, type: u8, description: Which day the samples belong to., confidence: vendor-doc, source: [vendor-sdk-android-code], vendor_ref: "Android SDK big-data handler temperature history parser (payload byte 0)"}
+        - {name: interval, offset: 1, type: u8, unit: min, description: Minutes between samples., confidence: vendor-doc, source: [vendor-sdk-android-code], vendor_ref: "Android SDK big-data handler temperature history parser (payload byte 1)"}
+        - name: samples
+          offset: 2
+          type: bytes
+          description: >-
+            Raw samples to the end of the payload, one byte each, one per interval from midnight.
+            Raw 0 to 128 means raw / 10 + 32 degrees C (so 32.0 to 44.8). Raw 129 to 255 is not a
+            reading: it means (raw - 128) empty slots in a row (run-length). The scale and the
+            decoding rule are the vendor history parser's reading and no other source confirms
+            them; see the skin-temperature scale conflict on realtime_start.
+          confidence: unknown
+          source: [vendor-sdk-android-code]
+          vendor_ref: "Android SDK big-data handler temperature history parser (samples from payload byte 2; raw 0 to 128 as raw / 10 + 32, above 128 as empty slots)"
+    examples:
+      - name: two days ago
+        request: "BC 25 01 00 3E 81 02"
+        response: ["BC 25 05 00 BF A4 02 1E 82 0E 0F"]
+        note: >-
+          Illustrative: day 2, every 30 minutes; two empty slots, then raw 14 and 15 (33.4 and
+          33.5 degrees C by the vendor parser's rule). The check field is the CRC-16/MODBUS of the
+          payload.
+        derived: true
+        source: [vendor-sdk-android-code]
+    edge_cases:
+      - when: day without data
+        behaviour: Not documented. The twin answers with the day index and interval and no samples.
+        confidence: unknown
+        source: [vendor-sdk-android-code]
+    confidence: vendor-doc
+    source: [vendor-sdk-android-code]
+    vendor_ref: "Android SDK big-data handler (skin temperature history, big-data id 0x25)"
+
+gaps:
+  - topic: ring size
+    missing: Which ring sizes exist and how a size is chosen. Not stated in any source in hand.
+    source: [vendor-ring-guide]
+  - topic: wear calibration
+    missing: >-
+      The vendor code has a wear-calibration command (id 0xA1) whose id is reused for other
+      purposes in the same code; the mapping of its bytes was not read. Not in this spec.
+    source: [vendor-sdk-android-code]
+    vendor_ref: "Android SDK wear calibration request and answer classes"
+  - topic: temperature settings
+    missing: >-
+      The vendor code has two ways to read and change automatic temperature measurement: command
+      0x3A with type 3, and command 0x74. Which one the ring answers is unknown. Neither is in
+      this spec.
+    source: [vendor-sdk-android-code]
+    vendor_ref: "Android SDK temperature setting classes (two variants)"
+  - topic: per-minute temperature list
+    missing: >-
+      A per-minute temperature list exists on the big-data channel (id 0x74). Not in this spec.
+      The interval list is the temperature_history command above (id 0x25).
+    source: [vendor-sdk-android-code]
+    vendor_ref: "Android SDK big-data handler (per-minute temperature sync)"
+  - topic: device-initiated touch events
+    missing: >-
+      Whether the ring reports touches or gestures on its own, and in which bytes. The vendor
+      sample app also names id 0x3B as a measured-temperature report (see the band's temperature
+      gap); which meaning the ring uses for 0x3B in a notification is unknown.
+    source: [vendor-ring-guide, vendor-sdk-android-code]
+  - topic: skin temperature scale
+    missing: >-
+      The scale of the raw temperature byte (live answer and history). Three readings side by
+      side: the ring guide divides by 10 (cannot hold a body temperature in one byte); the vendor
+      history parser uses raw / 10 + 32; a variant for another data type carries three 16-bit
+      values in hundredths of a degree. Needs a real-ring capture.
+    source: [vendor-ring-guide, vendor-sdk-android-code]
+    vendor_ref: "ring SDK guide temperature; Android SDK temperature history parser; Android SDK type-15 answer parser"

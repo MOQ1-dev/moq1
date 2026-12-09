@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MOQ1-dev/moq1/apps/whitelabel-web/brand.schema.json",
+  "title": "MOQ1 white-label brand file",
+  "description": "One file that rebrands the white-label web app. It is public (the browser downloads it), so it must never hold secrets or tokens.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Optional pointer to this schema, for editors." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Product name shown in the top bar and the page title." },
+    "tagline": { "type": "string", "maxLength": 120, "description": "Short line next to the name. May be empty." },
+    "logo": {
+      "type": "string",
+      "pattern": "^$|^(?!(.*/)?\\.\\.(/|$))[A-Za-z0-9._][A-Za-z0-9._/-]*$",
+      "description": "A relative path (next to the brand file, no leading slash, no .. segments) of an image. A remote URL is refused: loading it would be a third-party request. Empty for no logo."
+    },
+    "region": {
+      "enum": ["eu", "uk", "br", "cn", "ca", "au", "us", "us-wa", "us-ca", "us-other", "unknown"],
+      "description": "Where the app's users are. It picks the privacy notice and defaults the app shows; the user can change it. Missing or unknown means the strictest defaults."
+    },
+    "privacyPolicy": {
+      "type": "string",
+      "pattern": "^https://[^\\s/?#@]+(/\\S*)?$|^(?!(.*/)?\\.\\.(/|$))[A-Za-z0-9._][A-Za-z0-9._/-]*$",
+      "description": "Link to the brand's privacy policy: a relative path or an https URL. The user opens it; the app never fetches it. Default: privacy-policy.html."
+    },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "CSS colours by role. Each becomes a CSS variable, for example --color-primary.",
+      "properties": {
+        "primary": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" },
+        "background": { "$ref": "#/$defs/color" },
+        "surface": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" },
+        "muted": { "$ref": "#/$defs/color" },
+        "danger": { "$ref": "#/$defs/color" },
+        "warning": { "$ref": "#/$defs/color" }
+      }
+    },
+    "features": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "Module ids the brand offers: live, workouts, sleep, history, integrations, or a module you added. A module also needs the connected device to support what it uses."
+    },
+    "workout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxHr": { "type": "number", "minimum": 100, "maximum": 250, "description": "Maximum heart rate (bpm) the five zones are percentages of. An assumption, not medical advice." }
+      }
+    },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keepaliveSec": { "type": "number", "minimum": 1, "maximum": 60, "description": "Seconds between keep-alive commands while a live measurement runs." }
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "webhook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "events"],
+          "description": "POST a JSON payload (schema moq1.session.v1) to this URL when one of the events happens.",
+          "properties": {
+            "url": { "type": "string", "pattern": "^(https://[^\\s/?#@]+|http://(127\\.0\\.0\\.1|localhost)(:[0-9]{1,5})?)(/\\S*)?$", "description": "https URL without credentials; plain http only for 127.0.0.1 or localhost (the local receiver). Public: never put a token in it." },
+            "events": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["workout.finished", "sleep.synced"] }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "color": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,30}|(rgb|hsl)a?\\([0-9 ,.%/]+\\))$",
+      "description": "A hex colour, a colour name, or rgb()/hsl()."
+    }
+  }
+}

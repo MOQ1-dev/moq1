@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOQ1 device twin</title>
+<style>
+  :root {
+    --bg: #101418; --panel: #1a2027; --line: #2a333d; --text: #e6ebf0; --muted: #8b98a5;
+    --accent: #4fb3a2; --warn: #e0a43a; --bad: #e0675a; --good: #5fbf7a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .banner { background: #3a2f12; color: #ffd98a; padding: 8px 16px; border-bottom: 1px solid #5c4a1a;
+            font-weight: 600; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; }
+  .pill { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .up { background: #1d3a29; color: var(--good); }
+  .down { background: #40201c; color: var(--bad); }
+  .idle { background: #26303a; color: var(--muted); }
+  main { padding: 0 16px 24px; display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: .04em; color: var(--muted); }
+  .values { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .card { background: #141a20; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .card .k { color: var(--muted); font-size: 12px; }
+  .card .v { font-size: 22px; font-weight: 600; }
+  .card .u { font-size: 12px; color: var(--muted); margin-left: 3px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .slider { display: grid; grid-template-columns: 90px 1fr 48px; align-items: center; gap: 8px; margin: 6px 0; }
+  .slider input { width: 100%; }
+  button { background: #222c36; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+           padding: 6px 12px; cursor: pointer; font: inherit; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: #3a2a14; border-color: var(--warn); color: #ffd98a; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  #err { color: var(--bad); min-height: 18px; font-size: 13px; }
+  .logwrap { max-height: 380px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #202830; vertical-align: top; }
+  th { position: sticky; top: 0; background: #141a20; color: var(--muted); font-weight: 600; }
+  td.hex { color: #9fb7c9; word-break: break-all; }
+  tr.in td.dir { color: #7cc0ff; }
+  tr.out td.dir { color: var(--good); }
+  tr.read td.dir { color: #c9a0ff; }
+  tr.fault { background: #3a1d1a; }
+  tr.fault td.dir { color: var(--bad); }
+  tr.ignored { color: var(--muted); }
+  .unk { background: #4a3a10; color: #ffd98a; border-radius: 3px; padding: 0 4px; margin-right: 4px;
+         display: inline-block; font-size: 11px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+  #find { display: none; color: var(--warn); font-weight: 700; }
+  #find.show { display: inline; }
+</style>
+</head>
+<body>
+<div class="banner">simulated data. this is a device twin, not a real band. nothing in the protocol spec is verified on real hardware yet.</div>
+<header>
+  <h1>MOQ1 device twin <span id="device" class="note"></span></h1>
+  <span id="conn" class="pill idle">panel: connecting</span>
+  <span id="link" class="pill idle">device link: unknown</span>
+  <span id="find">find device: the app asked the band to signal</span>
+</header>
+<main>
+  <section>
+    <h2>live values</h2>
+    <div class="values" id="values"></div>
+  </section>
+
+  <div class="controls">
+    <section>
+      <h2>set values</h2>
+      <div class="slider"><label for="s_heart_rate">heart rate</label><input id="s_heart_rate" type="range" min="30" max="200" value="72"><output id="o_heart_rate">72</output></div>
+      <div class="slider"><label for="s_battery">battery</label><input id="s_battery" type="range" min="0" max="100" value="85"><output id="o_battery">85</output></div>
+      <div class="slider"><label for="s_steps">steps today</label><input id="s_steps" type="range" min="0" max="30000" step="50" value="0"><output id="o_steps">0</output></div>
+      <div class="note">battery is held while the low battery or charging fault is on.</div>
+    </section>
+    <section>
+      <h2>faults</h2>
+      <div class="btns" id="faults">
+        <button data-fault="disconnect" data-momentary="1">disconnect now</button>
+        <button data-fault="low_battery">low battery</button>
+        <button data-fault="not_worn">not worn</button>
+        <button data-fault="charging">charging</button>
+        <button data-fault="packet_loss">packet loss 30%</button>
+        <button data-fault="latency">latency 300 ms</button>
+      </div>
+      <div class="note">highlighted buttons are active. disconnect closes the app's connection; the twin comes back after a moment.</div>
+    </section>
+    <section>
+      <h2>recording</h2>
+      <div class="btns">
+        <button id="r_workout">start workout</button>
+        <button id="r_resting">resting</button>
+        <button id="r_sleep">sleep night</button>
+        <button id="r_stop">stop recording</button>
+      </div>
+      <div class="note" id="rec">no recording playing. recordings are synthetic.</div>
+    </section>
+  </div>
+  <div id="err"></div>
+
+  <section>
+    <h2>packet log</h2>
+    <div class="toolbar">
+      <button id="pause">pause</button>
+      <button id="clear">clear</button>
+      <span class="note">newest at the bottom. <span class="unk">unknown</span> marks spec fields whose confidence is unknown.</span>
+    </div>
+    <div class="logwrap" id="logwrap">
+      <table>
+        <thead><tr><th>time</th><th>dir</th><th>characteristic</th><th>hex</th><th>decoded</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var FIELDS = [
+    ["heart_rate", "heart rate", "bpm"], ["hrv", "HRV", ""], ["spo2", "SpO2", "%"],
+    ["steps", "steps", ""], ["calories", "calories", "kcal"], ["distance", "distance", "m"],
+    ["battery", "battery", "%"], ["charging", "charging", ""], ["worn", "worn", ""],
+    ["live", "live measurements", ""], ["sleep_stage", "sleep stage", ""]
+  ];
+  var valuesEl = $("values"), logEl = $("log"), paused = false, ws = null, state = {};
+  var MAX_ROWS = 400;
+
+  FIELDS.forEach(function (f) {
+    var d = document.createElement("div");
+    d.className = "card";
+    d.innerHTML = '<div class="k"></div><div><span class="v" id="v_' + f[0] + '">-</span><span class="u"></span></div>';
+    d.querySelector(".k").textContent = f[1];
+    d.querySelector(".u").textContent = f[2];
+    valuesEl.appendChild(d);
+  });
+
+  function show(id, text) { $("v_" + id).textContent = text; }
+  function setPill(el, cls, text) { el.className = "pill " + cls; el.textContent = text; }
+
+  function applyState(s) {
+    state = s;
+    $("device").textContent = s.device || "";
+    setPill($("link"), s.link_up ? "up" : "down", "device link: " + (s.link_up ? "up" : "down"));
+    show("heart_rate", s.heart_rate); show("hrv", s.hrv); show("spo2", s.spo2);
+    show("steps", s.steps); show("calories", s.calories); show("distance", s.distance);
+    show("battery", s.battery); show("charging", s.charging ? "yes" : "no");
+    show("worn", s.worn ? "yes" : "no");
+    show("live", s.live && s.live.length ? s.live.join(", ") : "none");
+    show("sleep_stage", s.sleep_stage || "-");
+    [["heart_rate", s.heart_rate], ["battery", s.battery], ["steps", s.steps]].forEach(function (p) {
+      var slider = $("s_" + p[0]);
+      if (document.activeElement !== slider) { slider.value = p[1]; $("o_" + p[0]).textContent = p[1]; }
+    });
+    document.querySelectorAll("#faults button").forEach(function (b) {
+      var on = (s.faults || []).indexOf(b.dataset.fault) >= 0;
+      b.classList.toggle("on", on);
+    });
+    var r = s.recording;
+    $("rec").textContent = r
+      ? (r.finished ? "finished: " : "playing: ") + r.name + " (" + r.position_s + " s of " + r.duration_s + " s). synthetic data."
+      : "no recording playing. recordings are synthetic.";
+  }
+
+  function addLog(rec) {
+    var tr = document.createElement("tr");
+    var ignored = rec.note && rec.note.indexOf("ignored") === 0;
+    tr.className = rec.direction + (ignored ? " ignored" : "");
+    var t = (rec.ts || "").split("T")[1] || rec.ts || "";
+    function td(cls, text) { var c = document.createElement("td"); if (cls) c.className = cls; c.textContent = text; tr.appendChild(c); return c; }
+    td("", t); td("dir", rec.direction);
+    td("", (rec.char_uuid || "").slice(0, 8)); td("hex", rec.hex || "");
+    var dec = td("", "");
+    (rec.unknown_fields || []).forEach(function (u) {
+      var s = document.createElement("span"); s.className = "unk"; s.textContent = u; s.title = "confidence: unknown";
+      dec.appendChild(s);
+    });
+    var text = rec.summary || "";
+    if (rec.note) text += (text ? "  " : "") + "[" + rec.note + "]";
+    dec.appendChild(document.createTextNode(text));
+    logEl.appendChild(tr);
+    while (logEl.children.length > MAX_ROWS) logEl.removeChild(logEl.firstChild);
+    if (!paused) { var w = $("logwrap"); w.scrollTop = w.scrollHeight; }
+  }
+
+  var pending = [];
+  function onMessage(ev) {
+    var m = JSON.parse(ev.data);
+    if (m.type === "state") applyState(m);
+    else if (m.type === "log") { if (paused) { pending.push(m.record); if (pending.length > MAX_ROWS) pending.shift(); } else addLog(m.record); }
+    else if (m.type === "event" && m.kind === "find_device") {
+      $("find").classList.add("show"); setTimeout(function () { $("find").classList.remove("show"); }, 5000);
+    } else if (m.type === "error") $("err").textContent = m.message;
+  }
+
+  function send(obj) { $("err").textContent = ""; if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+  function connect() {
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    ws = new WebSocket(proto + location.host + "/control");
+    ws.onopen = function () { setPill($("conn"), "up", "panel: connected"); };
+    ws.onclose = function () {
+      setPill($("conn"), "down", "panel: disconnected, retrying");
+      setTimeout(connect, 1500);
+    };
+    ws.onmessage = onMessage;
+  }
+
+  ["heart_rate", "battery", "steps"].forEach(function (name) {
+    var el = $("s_" + name);
+    el.addEventListener("input", function () {
+      $("o_" + name).textContent = el.value;
+      send({ type: "set", field: name, value: Number(el.value) });
+    });
+  });
+
+  document.querySelectorAll("#faults button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var name = b.dataset.fault;
+      if (b.dataset.momentary) { send({ type: "fault", name: name, on: true }); return; }
+      var on = (state.faults || []).indexOf(name) < 0;
+      send({ type: "fault", name: name, on: on });
+    });
+  });
+
+  $("r_workout").onclick = function () { send({ type: "recording", name: "workout" }); };
+  $("r_resting").onclick = function () { send({ type: "recording", name: "resting" }); };
+  $("r_sleep").onclick = function () { send({ type: "recording", name: "sleep-night", speed: 60 }); };
+  $("r_stop").onclick = function () { send({ type: "recording", name: null }); };
+  $("clear").onclick = function () { logEl.innerHTML = ""; };
+  $("pause").onclick = function () {
+    paused = !paused;
+    $("pause").textContent = paused ? "resume" : "pause";
+    if (!paused) { pending.forEach(addLog); pending = []; }
+  };
+
+  connect();
+})();
+</script>
+</body>
+</html>

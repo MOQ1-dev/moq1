@@ -1,0 +1,56 @@
+// The shared twin of one device: one TwinHost that both halves of the page use. This file is loaded
+// on demand (it pulls in the twin, the SDK and the recordings), so the page shell shows first.
+
+import { deviceSpec, type Confidence, type DeviceId } from "@moq1/sdk";
+import { createTwinHost, type TwinHost } from "@moq1/twin";
+import { confidenceLookup } from "./confidence.ts";
+
+/** What the app finds at `window.moq1Playground` (set before the app frame loads). */
+export interface PlaygroundHandle {
+  host: TwinHost;
+  deviceId: string;
+}
+
+export interface Session extends PlaygroundHandle {
+  /** The lowest spec confidence of a command's fields (null when the packet matched no command). */
+  confidenceOf: (command: string | null) => Confidence | null;
+  /** Stop the tick loop. The host is not used after this. */
+  dispose(): void;
+}
+
+/** Recording texts of every device, loaded one file at a time on demand. */
+const RECORDING_LOADERS = import.meta.glob("../../../devices/*/*/recordings/*.jsonl", {
+  query: "?raw",
+  import: "default",
+});
+
+export async function loadRecordings(deviceId: string): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const marker = `/${deviceId}/recordings/`;
+  await Promise.all(
+    Object.entries(RECORDING_LOADERS).map(async ([path, load]) => {
+      const at = path.indexOf(marker);
+      if (at < 0) return;
+      const name = path.slice(at + marker.length).replace(/\.jsonl$/, "");
+      out[name] = (await load()) as string;
+    }),
+  );
+  return out;
+}
+
+/**
+ * Create and start the twin of `deviceId`: seed 1, the device's recordings, and the "resting"
+ * recording looped when the device has one (what `moq1 demo` does).
+ */
+export async function createSession(deviceId: string): Promise<Session> {
+  const recordings = await loadRecordings(deviceId);
+  const host = createTwinHost(deviceId, { seed: 1, recordings });
+  host.start();
+  if ("resting" in recordings) host.play("resting", 1, true);
+  return {
+    host,
+    deviceId,
+    confidenceOf: confidenceLookup(deviceSpec(deviceId as DeviceId)),
+    dispose: () => host.stop(),
+  };
+}

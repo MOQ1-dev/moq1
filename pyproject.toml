@@ -1,0 +1,79 @@
+[project]
+name = "moq1"
+dynamic = ["version"]
+description = "Device twin, protocol docs and real-device bridge for MOQ1 hardware."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = [
+    "bleak>=0.22.2",
+    "jsonschema>=4.26.0",
+    "pyyaml>=6.0.4",
+    "websockets>=17.4",
+]
+
+[project.scripts]
+moq1 = "moq1.cli:main"
+
+[dependency-groups]
+dev = [
+    "colmi-r02-client>=0.1.0",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# The source lives in twin/ but the import name is `moq1`.
+# setuptools supports this remap for both wheels and editable installs
+# (hatchling does not support it for editable installs). The project records this choice.
+[tool.setuptools]
+package-dir = { "moq1" = "twin" }
+# Add each new subpackage here (e.g. "moq1.core"); tests/test_packaging.py fails if one is missing.
+packages = [
+    "moq1",
+    "moq1.spec",
+    "moq1.core",
+    "moq1.docs",
+    "moq1.transports",
+    "moq1.panel",
+    "moq1.device",
+    "moq1.mcp",
+    "moq1.sdkgen",
+    "moq1.sdkgen.targets",
+]
+
+[tool.setuptools.package-data]
+"moq1.spec" = ["device.schema.json"]
+"moq1.sdkgen" = ["capabilities.yaml"]
+"moq1.panel" = ["index.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "moq1.__version__" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Agent worktrees live under .claude/worktrees/ and are other branches' work in progress.
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Template text of the generated TypeScript: its line length is the output's, not ours.
+"twin/sdkgen/targets/ts.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["moq1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not slow'"
+markers = ["slow: long-running soak tests (run with -m slow)"]
+
+[tool.uv.sources]
+colmi-r02-client = { git = "https://github.com/tahnok/colmi_r02_client", rev = "19e70aa502749b87d57e3dba0156dfd67ddc0d4a" }

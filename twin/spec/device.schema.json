@@ -1,0 +1,542 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MOQ1 platform and device spec",
+  "description": "Schema for platforms/<id>/platform.yaml (kind: platform) and devices/<category>/<id>/device.yaml (kind: device). Format contract: platforms/README.md. Mapping keys that are numbers in YAML (enum values, flag bits) are read as strings.",
+  "type": "object",
+  "allOf": [
+    {"$ref": "#/$defs/common"},
+    {
+      "if": {"properties": {"kind": {"const": "platform"}}, "required": ["kind"]},
+      "then": {"$ref": "#/$defs/platform_rules"},
+      "else": {
+        "if": {"properties": {"kind": {"const": "device"}}, "required": ["kind"]},
+        "then": {"$ref": "#/$defs/device_rules"}
+      }
+    }
+  ],
+  "$defs": {
+    "confidence": {"enum": ["verified", "community", "vendor-doc", "unknown"]},
+    "source": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "text": {"type": "string", "minLength": 1},
+    "vendor_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "where in the private vendor material this fact is stated: file + section or symbol, vendor-identifying package names and prefixes left out; never quoted text"
+    },
+    "conflict": {
+      "type": "object",
+      "required": ["id", "vendor"],
+      "additionalProperties": false,
+      "description": "the vendor material says something else; the spec keeps its value until the real band settles it",
+      "properties": {
+        "id": {"type": "string", "pattern": "^C[0-9]{2}$"},
+        "vendor": {"$ref": "#/$defs/text"},
+        "description": {"type": "string"}
+      }
+    },
+    "slug": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
+    "snake": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "charref": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+    "byte": {"type": "integer", "minimum": 0, "maximum": 255},
+    "uint": {"type": "integer", "minimum": 0},
+    "hex": {"type": "string", "pattern": "^\\s*[0-9A-Fa-f]{2}(\\s*[0-9A-Fa-f]{2})*\\s*$"},
+
+    "common": {
+      "type": "object",
+      "required": ["schema_version", "kind", "id", "name", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"enum": ["platform", "device"]},
+        "id": {"$ref": "#/$defs/slug"},
+        "name": {"$ref": "#/$defs/text"},
+        "summary": {"$ref": "#/$defs/text"},
+        "extends": {"$ref": "#/$defs/slug"},
+        "platform": {"$ref": "#/$defs/slug"},
+        "category": {"$ref": "#/$defs/slug"},
+        "maker": {"$ref": "#/$defs/slug"},
+        "status": {"enum": ["twin-only", "verified", "orderable"]},
+        "sensors": {"type": "array", "items": {"$ref": "#/$defs/sensor"}},
+        "features": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/slug"}},
+        "identify": {"$ref": "#/$defs/identify"},
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {"^[a-z][a-z0-9_-]*$": {"$ref": "#/$defs/source_entry"}}
+        },
+        "gatt": {
+          "type": "object",
+          "required": ["services"],
+          "additionalProperties": false,
+          "properties": {"services": {"type": "array", "items": {"$ref": "#/$defs/service"}}}
+        },
+        "default_framing": {"$ref": "#/$defs/snake"},
+        "framings": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {"^[a-z][a-z0-9_]*$": {"$ref": "#/$defs/framing"}}
+        },
+        "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}},
+        "notifications": {"type": "array", "items": {"$ref": "#/$defs/command"}},
+        "edge_cases": {"type": "array", "items": {"$ref": "#/$defs/edge_case"}},
+        "gaps": {"type": "array", "items": {"$ref": "#/$defs/gap"}},
+        "remove": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "commands": {"type": "array", "items": {"$ref": "#/$defs/snake"}},
+            "notifications": {"type": "array", "items": {"$ref": "#/$defs/snake"}}
+          }
+        },
+        "verified": {"type": "array", "items": {"$ref": "#/$defs/verified_entry"}}
+      }
+    },
+
+    "verified_entry": {
+      "type": "object",
+      "required": ["target", "date", "report"],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^(command|field|service|char|framing|checksum):[a-z][a-z0-9_.]*$"
+        },
+        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "report": {"$ref": "#/$defs/text"}
+      }
+    },
+
+    "platform_rules": {
+      "required": ["sources", "gatt", "default_framing", "framings", "commands", "notifications"],
+      "properties": {
+        "extends": {"not": {}},
+        "platform": {"not": {}},
+        "category": {"not": {}},
+        "maker": {"not": {}},
+        "status": {"not": {}},
+        "identify": {"not": {}},
+        "remove": {"not": {}},
+        "verified": {"not": {}}
+      }
+    },
+    "device_rules": {
+      "required": ["extends", "category", "maker", "status"],
+      "properties": {"platform": {"not": {}}}
+    },
+    "merged_rules": {
+      "required": [
+        "sources", "gatt", "default_framing", "framings", "commands", "notifications",
+        "extends", "category", "maker", "status"
+      ]
+    },
+
+    "source_entry": {
+      "type": "object",
+      "required": ["kind", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["community", "vendor-doc", "verification"]},
+        "title": {"$ref": "#/$defs/text"},
+        "url": {"type": "string"},
+        "license": {"type": "string"},
+        "private": {"type": "boolean"},
+        "description": {"type": "string"}
+      }
+    },
+
+    "identify": {
+      "type": "object",
+      "required": ["confidence", "source"],
+      "additionalProperties": false,
+      "description": "how an app tells this device apart from others of the same platform; needs a source, never guessed",
+      "properties": {
+        "name_prefixes": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+        "hardware_revision_prefixes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/text"}
+        },
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "anyOf": [{"required": ["name_prefixes"]}, {"required": ["hardware_revision_prefixes"]}]
+    },
+
+    "sensor": {
+      "type": "object",
+      "required": ["name", "kind", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/snake"},
+        "kind": {"$ref": "#/$defs/text"},
+        "part": {"type": "string"},
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+
+    "service": {
+      "type": "object",
+      "required": ["name", "uuid", "characteristics", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/snake"},
+        "uuid": {"$ref": "#/$defs/uuid"},
+        "description": {"type": "string"},
+        "characteristics": {"type": "array", "items": {"$ref": "#/$defs/characteristic"}},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+    "characteristic": {
+      "type": "object",
+      "required": ["name", "uuid", "role", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/snake"},
+        "uuid": {"$ref": "#/$defs/uuid"},
+        "role": {"enum": ["write", "notify", "read"]},
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+
+    "checksum": {
+      "type": "object",
+      "required": ["algorithm", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {"enum": ["sum8", "crc16-modbus", "unknown"]},
+        "offset": {"$ref": "#/$defs/uint"},
+        "field": {"$ref": "#/$defs/snake"},
+        "covers": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {"$ref": "#/$defs/uint"}
+            },
+            {"const": "payload"}
+          ]
+        },
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"algorithm": {"const": "sum8"}}, "required": ["algorithm"]},
+          "then": {
+            "required": ["offset", "covers"],
+            "properties": {"covers": {"type": "array"}}
+          }
+        },
+        {
+          "if": {"properties": {"algorithm": {"const": "crc16-modbus"}}, "required": ["algorithm"]},
+          "then": {
+            "required": ["field", "covers"],
+            "properties": {"covers": {"const": "payload"}}
+          }
+        }
+      ]
+    },
+    "error_flag": {
+      "type": "object",
+      "required": ["mask", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "mask": {"$ref": "#/$defs/byte"},
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+    "framing": {
+      "type": "object",
+      "required": ["kind", "write", "notify", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["fixed", "length-prefixed"]},
+        "description": {"type": "string"},
+        "packet_length": {"type": "integer", "minimum": 2},
+        "command_offset": {"$ref": "#/$defs/uint"},
+        "payload": {
+          "type": "object",
+          "required": ["offset", "length"],
+          "additionalProperties": false,
+          "properties": {
+            "offset": {"$ref": "#/$defs/uint"},
+            "length": {"type": "integer", "minimum": 1}
+          }
+        },
+        "padding": {"$ref": "#/$defs/byte"},
+        "byte_order": {"enum": ["little", "big"]},
+        "magic": {"$ref": "#/$defs/byte"},
+        "header": {"type": "array", "items": {"$ref": "#/$defs/field"}},
+        "length_field": {"$ref": "#/$defs/snake"},
+        "header_length": {"type": "integer", "minimum": 1},
+        "write": {"$ref": "#/$defs/charref"},
+        "notify": {"$ref": "#/$defs/charref"},
+        "checksum": {"$ref": "#/$defs/checksum"},
+        "error_flag": {"$ref": "#/$defs/error_flag"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "fixed"}}, "required": ["kind"]},
+          "then": {"required": ["packet_length", "command_offset", "payload", "byte_order"]}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "length-prefixed"}}, "required": ["kind"]},
+          "then": {"required": ["magic", "header", "length_field", "header_length"]}
+        }
+      ]
+    },
+
+    "fields": {"type": "array", "items": {"$ref": "#/$defs/field"}},
+    "field": {
+      "type": "object",
+      "required": ["name", "offset", "type", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/snake"},
+        "offset": {"$ref": "#/$defs/uint"},
+        "type": {
+          "enum": [
+            "u8", "u16", "u24", "u32", "i8", "i16", "i32", "bcd", "bool", "enum", "flags",
+            "bytes", "utf8", "array", "records"
+          ]
+        },
+        "unit": {"type": "string"},
+        "range": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+        "scale": {"type": "number"},
+        "const": {"type": "integer"},
+        "values": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "patternProperties": {"^[0-9]+$": {"$ref": "#/$defs/text"}}
+        },
+        "bits": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "patternProperties": {"^[0-7]$": {"$ref": "#/$defs/snake"}}
+        },
+        "endian": {"enum": ["little", "big"]},
+        "description": {"type": "string"},
+        "length": {"type": "integer", "minimum": 1},
+        "item": {"enum": ["u8", "u16", "u24", "u32", "i8", "i16", "i32", "bcd", "bool"]},
+        "count": {"type": "integer", "minimum": 1},
+        "count_from": {"$ref": "#/$defs/snake"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "record_size": {"type": "integer", "minimum": 1},
+        "record_size_from": {"$ref": "#/$defs/snake"},
+        "record_size_adjust": {"type": "integer"},
+        "length_from": {"$ref": "#/$defs/snake"},
+        "length_adjust": {"type": "integer"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "enum"}}, "required": ["type"]},
+          "then": {"required": ["values"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "flags"}}, "required": ["type"]},
+          "then": {"required": ["bits"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "array"}}, "required": ["type"]},
+          "then": {
+            "required": ["item"],
+            "anyOf": [{"required": ["count"]}, {"required": ["count_from"]}],
+            "description": "an array field needs 'count' or 'count_from'"
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "records"}}, "required": ["type"]},
+          "then": {
+            "required": ["fields"],
+            "anyOf": [{"required": ["record_size"]}, {"required": ["record_size_from"]}],
+            "description": "a records field needs 'record_size' or 'record_size_from'"
+          }
+        }
+      ]
+    },
+
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offset": {"$ref": "#/$defs/uint"},
+        "equals": {"$ref": "#/$defs/byte"},
+        "default": {"const": true}
+      },
+      "anyOf": [{"required": ["offset", "equals"]}, {"required": ["default"]}],
+      "description": "match must be {offset, equals} or {default: true}"
+    },
+    "packet_kind": {
+      "type": "object",
+      "required": ["kind", "match", "fields", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"$ref": "#/$defs/snake"},
+        "match": {"$ref": "#/$defs/match"},
+        "description": {"type": "string"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+    "multi_packet": {
+      "type": "object",
+      "required": ["mode", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["sequence"]},
+        "description": {"type": "string"},
+        "index_field": {"$ref": "#/$defs/text"},
+        "count_field": {"$ref": "#/$defs/text"},
+        "end_condition": {"$ref": "#/$defs/text"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "none": {"const": true},
+        "stream": {"const": true},
+        "fields": {"$ref": "#/$defs/fields"},
+        "packets": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/packet_kind"}},
+        "multi_packet": {"$ref": "#/$defs/multi_packet"},
+        "description": {"type": "string"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "dependentRequired": {"multi_packet": ["packets"]},
+      "anyOf": [
+        {"required": ["none"]},
+        {"required": ["stream"]},
+        {"required": ["fields"]},
+        {"required": ["packets"]}
+      ],
+      "description": "a response must say one of: none, stream, fields, packets"
+    },
+    "example": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "request": {"$ref": "#/$defs/hex"},
+        "response": {"type": "array", "items": {"$ref": "#/$defs/hex"}},
+        "note": {"type": "string"},
+        "derived": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/source"}
+      }
+    },
+    "edge_case": {
+      "type": "object",
+      "required": ["when", "behaviour", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "when": {"$ref": "#/$defs/text"},
+        "behaviour": {"$ref": "#/$defs/text"},
+        "value": {"type": "integer"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": ["topic", "missing", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {"$ref": "#/$defs/text"},
+        "missing": {"$ref": "#/$defs/text"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"}
+      }
+    },
+
+    "command": {
+      "type": "object",
+      "required": ["name", "summary", "direction", "confidence", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/snake"},
+        "id": {"$ref": "#/$defs/byte"},
+        "subcommand": {
+          "type": "object",
+          "required": ["offset", "value"],
+          "additionalProperties": false,
+          "properties": {"offset": {"$ref": "#/$defs/uint"}, "value": {"$ref": "#/$defs/byte"}}
+        },
+        "framing": {"$ref": "#/$defs/snake"},
+        "transport": {"enum": ["packet", "gatt-read"]},
+        "characteristic": {"$ref": "#/$defs/charref"},
+        "summary": {"$ref": "#/$defs/text"},
+        "description": {"type": "string"},
+        "direction": {"enum": ["app-to-device", "device-to-app"]},
+        "request": {
+          "type": "object",
+          "required": ["fields"],
+          "additionalProperties": false,
+          "properties": {"fields": {"$ref": "#/$defs/fields"}, "description": {"type": "string"}}
+        },
+        "response": {"$ref": "#/$defs/response"},
+        "examples": {"type": "array", "items": {"$ref": "#/$defs/example"}},
+        "edge_cases": {"type": "array", "items": {"$ref": "#/$defs/edge_case"}},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"},
+        "vendor_ref": {"$ref": "#/$defs/vendor_ref"},
+        "conflict": {"$ref": "#/$defs/conflict"}
+      },
+      "if": {"properties": {"transport": {"const": "gatt-read"}}, "required": ["transport"]},
+      "then": {"required": ["characteristic"]},
+      "else": {"required": ["id"]}
+    }
+  }
+}

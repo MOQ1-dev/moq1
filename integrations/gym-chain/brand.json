@@ -1,0 +1,26 @@
+{
+  "$schema": "../../apps/whitelabel-web/brand.schema.json",
+  "name": "peak pulse gyms",
+  "tagline": "fictional gym chain, example brand",
+  "logo": "logo.svg",
+  "region": "br",
+  "colors": {
+    "primary": "#c2410c",
+    "accent": "#facc15",
+    "background": "#fff7ed",
+    "surface": "#ffffff",
+    "text": "#1c1917",
+    "muted": "#78716c",
+    "danger": "#b91c1c",
+    "warning": "#a16207"
+  },
+  "features": ["live", "workouts", "history", "integrations"],
+  "workout": { "maxHr": 185 },
+  "live": { "keepaliveSec": 10 },
+  "integrations": {
+    "webhook": {
+      "url": "http://127.0.0.1:8787/gym",
+      "events": ["workout.finished"]
+    }
+  }
+}

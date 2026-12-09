@@ -1,0 +1,18 @@
+{
+  "$schema": "../../apps/whitelabel-web/brand.schema.json",
+  "name": "brightwork wellness",
+  "tagline": "fictional employer programme, example brand",
+  "logo": "logo.svg",
+  "region": "us-ca",
+  "colors": {
+    "primary": "#0369a1",
+    "accent": "#22c55e",
+    "background": "#f0f9ff",
+    "surface": "#ffffff",
+    "text": "#0c4a6e",
+    "muted": "#52707f",
+    "danger": "#b42318",
+    "warning": "#b54708"
+  },
+  "features": ["live", "workouts", "history", "integrations"]
+}

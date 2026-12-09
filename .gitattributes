@@ -1,0 +1,7 @@
+# Generated files are compared byte for byte by `moq1 sdk --check` and `moq1 docs --check`:
+# always LF, whatever the checkout settings (a Windows checkout must not turn them stale).
+sdk/ts/src/generated/** text eol=lf
+devices/*/*/protocol.md text eol=lf
+devices/*/*/protocol.txt text eol=lf
+devices/*/*/commands/*.md text eol=lf
+CATALOG.md text eol=lf

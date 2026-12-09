@@ -1,0 +1,29 @@
+# The clean-Mac quickstart check. It is deliberately NOT a pull_request check: GitHub's free
+# Mac runners are often unavailable, and a job waiting for one blocks merges until it times out.
+# PRs prove the quickstart on Ubuntu (job `quickstart-ubuntu` in ci.yml); this workflow proves
+# it on a Mac after merge (push to main), nightly, and on demand.
+name: quickstart-macos
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quickstart-macos:
+    # A clean Mac: the README quickstart commands must run as written (uvx builds from the checkout).
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: python3 tools/quickstart_check.py

@@ -1,0 +1,84 @@
+{
+  "schema": "moq1.wellness.v1",
+  "generatedAt": "2026-09-22T06:45:00.000Z",
+  "workouts": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "community",
+      "startedAt": "2026-09-21T14:00:00.000Z",
+      "endedAt": "2026-09-21T14:41:10.000Z",
+      "durationSec": 2470,
+      "activeSec": 2440,
+      "avgHr": 128,
+      "maxHrSeen": 171,
+      "samples": 2380,
+      "steps": 3120,
+      "zoneSec": [120, 600, 900, 640, 180, 0],
+      "linkDrops": 1,
+      "maxHrSetting": 185,
+      "activityType": "running"
+    }
+  ],
+  "heartRate": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "vendor-doc",
+      "samples": [
+        { "time": "2026-09-21T14:00:05.000Z", "bpm": 96 },
+        { "time": "2026-09-21T14:00:10.000Z", "bpm": 101 },
+        { "time": "2026-09-21T14:00:15.000Z", "bpm": 104 }
+      ]
+    }
+  ],
+  "sleep": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "vendor-doc",
+      "date": "2026-09-22",
+      "start": "2026-09-21T21:10:00.000Z",
+      "end": "2026-09-22T05:00:00.000Z",
+      "totalMinutes": 470,
+      "stages": [
+        { "stage": "light", "minutes": 240 },
+        { "stage": "deep", "minutes": 100 },
+        { "stage": "rem", "minutes": 110 },
+        { "stage": "awake", "minutes": 20 }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "vendor-doc",
+      "samples": [
+        { "start": "2026-09-21T14:00:00.000Z", "end": "2026-09-21T14:15:00.000Z", "steps": 1210, "distanceM": 980 },
+        { "start": "2026-09-21T14:15:00.000Z", "end": "2026-09-21T14:30:00.000Z", "steps": 1180, "distanceM": 960 }
+      ]
+    }
+  ],
+  "spo2": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "vendor-doc",
+      "samples": [
+        { "time": "2026-09-22T02:00:00.000Z", "percent": 97 },
+        { "time": "2026-09-22T03:00:00.000Z", "percent": 96 }
+      ]
+    }
+  ],
+  "hrv": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "unknown",
+      "method": "unknown",
+      "unit": "unknown",
+      "samples": [{ "time": "2026-09-22T02:00:00.000Z", "value": 45 }]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+# What an app can offer, and what the spec must contain for it. Hand-written data for `moq1 sdk`.
+#
+# A capability is available for a device only when BOTH hold:
+#   1. the device's `features` list names `feature`, and
+#   2. everything listed here exists in the device's merged spec, found by NAME:
+#        commands:           command names (the `commands` section)
+#        notification_kinds: `{notification, kind}` packet kinds of a notification
+#        enum_values:        `{command, section, field, value}`: an enum value NAME of a
+#                            request or response field
+# No bytes, ids or offsets appear here: those come from the spec at run time.
+#
+# `confidence` of an available capability is the lowest confidence among the spec entries it
+# relies on: the commands listed (with their multi-packet block and every response packet
+# kind), the notification and packet kind of each notification kind, and the enum fields.
+# Strict order: verified > vendor-doc > community > unknown. `unknownFields` lists, as dotted
+# paths, the request or response fields among them whose own confidence is unknown.
+#
+# `temperature` asks for a `temperature_history` command. The band has none (its device report
+# names a temperature kind but documents no payload); the ring adds one. A device spec that adds
+# a command with that name (and the `temperature` feature) turns the capability on.
+#
+# `hardware_version` follows the `firmware-version` feature: both are Device Information
+# reads and there is no separate feature name for the hardware text.
+
+version: 1
+capabilities:
+  time_sync:
+    summary: Set the device clock.
+    feature: time-sync
+    commands: [set_time]
+
+  battery:
+    summary: Read battery level and charging state.
+    feature: battery
+    commands: [battery]
+
+  battery_report:
+    summary: Battery changes the device reports on its own.
+    feature: battery
+    notification_kinds:
+      - {notification: device_report, kind: battery}
+
+  firmware_version:
+    summary: Read the firmware version text.
+    feature: firmware-version
+    commands: [firmware_version]
+
+  hardware_version:
+    summary: Read the hardware version text.
+    feature: firmware-version
+    commands: [hardware_version]
+
+  find_device:
+    summary: Make the device signal so the wearer can find it.
+    feature: find-device
+    commands: [find_device]
+
+  live_heart_rate:
+    summary: Live heart-rate measurement.
+    feature: heart-rate
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: heart_rate}
+      - {command: realtime_stop, section: request, field: data_type, value: heart_rate}
+
+  live_spo2:
+    summary: Live SpO2 measurement.
+    feature: spo2
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: spo2}
+      - {command: realtime_stop, section: request, field: data_type, value: spo2}
+
+  live_hrv:
+    summary: Live heart-rate-variability measurement.
+    feature: hrv
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: hrv}
+      - {command: realtime_stop, section: request, field: data_type, value: hrv}
+
+  live_activity:
+    summary: Live step, calorie and distance totals reported by the device.
+    feature: steps
+    notification_kinds:
+      - {notification: device_report, kind: live_activity}
+
+  steps_history:
+    summary: Step, calorie and distance history.
+    feature: steps
+    commands: [steps_history]
+
+  heart_rate_history:
+    summary: Automatic heart-rate log.
+    feature: heart-rate
+    commands: [heart_rate_history]
+
+  hrv_history:
+    summary: Heart-rate-variability log.
+    feature: hrv
+    commands: [hrv_history]
+
+  sleep_history:
+    summary: Sleep log with stages.
+    feature: sleep
+    commands: [sleep_history]
+
+  spo2_history:
+    summary: SpO2 log.
+    feature: spo2
+    commands: [spo2_history]
+
+  temperature:
+    summary: Temperature readings.
+    feature: temperature
+    commands: [temperature_history]
+
+  live_temperature:
+    summary: Live skin-temperature measurement.
+    feature: temperature
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: skin_temperature}
+      - {command: realtime_stop, section: request, field: data_type, value: skin_temperature}
+
+  touch_control:
+    summary: Read and set what a touch or gesture on the device does.
+    feature: touch-control
+    commands: [touch_control]

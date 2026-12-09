@@ -1,0 +1,39 @@
+# words and phrases the lowercase-prose check (tools/style_check.py) lets through.
+#
+# add an entry only for things that must keep their capitals: the official title of a
+# law or statute, a part number, a standard symbol. never add ordinary words, names of
+# places, companies or products: lowercase those in the text instead.
+#
+# a line with a space is a PHRASE: removed from the text (exact, case-sensitive) before
+# checking, for example an official statute title.
+# a line without a space is an allowed WORD (exact case).
+SpO2
+# regulatory mark (as printed on products)
+RoHS
+# units
+kB
+KiB
+MiB
+GiB
+kHz
+MHz
+GHz
+mAh
+mA
+mV
+kWh
+nRF54L15
+Ctrl
+Cmd
+# standard technical abbreviations with a lowercase letter
+SoC
+IPv6
+IPv4
+# references inside official texts (chapter letters, roman-numeral items)
+chapter B
+art. 11, I
+# official titles of laws, as written in the compliance pages
+Privacy Act 1988
+Australian Privacy Principles
+Lei 13.709/2018
+Data Protection Act 2018

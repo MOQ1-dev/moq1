@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>embed test page</title>
+  </head>
+  <body>
+    <!-- Test page, served only by the e2e server (never part of site/). It plays the Playground:
+         one shared twin host on window.moq1Playground, then the app in a same-origin iframe. -->
+    <iframe id="app" title="app" width="420" height="900"></iframe>
+    <script type="module" src="/embed.js"></script>
+  </body>
+</html>

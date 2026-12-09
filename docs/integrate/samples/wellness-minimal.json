@@ -1,0 +1,11 @@
+{
+  "schema": "moq1.wellness.v1",
+  "heartRate": [
+    {
+      "deviceId": "band-qc-01",
+      "source": "twin",
+      "confidence": "vendor-doc",
+      "samples": [{ "time": "2026-09-21T14:00:05.000Z", "bpm": 72 }]
+    }
+  ]
+}

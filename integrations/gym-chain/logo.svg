@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Peak Pulse Gyms">
+  <rect width="64" height="64" rx="14" fill="#c2410c"/>
+  <path d="M8 44 L24 20 L34 34 L42 26 L56 44 Z" fill="#fff7ed"/>
+  <path d="M8 50 H22 L27 42 L33 56 L38 48 H56" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

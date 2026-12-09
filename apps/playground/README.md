@@ -1,0 +1,99 @@
+# playground
+
+the page at `/playground/` of the site: zero install. one screen split in two. on the left the
+device twin (a 3D or 2D view, live values, sliders, faults, recordings and a decoded packet log).
+on the right the hosted app inside a phone frame. both halves use the same twin, which runs in
+the browser (`twin/ts`, package `@moq1/twin`), so a slider or a fault on the left shows in the app
+at once. below 900 px wide there are two tabs, device and app; the hidden half stays loaded.
+
+everything on it is simulated. wellness values only. both views are drawn in code: the band
+follows the maker's photos (the heart-rate LEDs in a round window on the pod's back, a status
+LED and a button on its side edge, nothing on the strap); the ring is an original stylised shape
+with its sensor on the inner surface. sources and rights: [docs/assets.md](../../docs/assets.md).
+
+the views move: [front]/[back] in the corner of the drawing; in 3D drag to rotate (arrow keys
+when the drawing has focus), in 2D drag sideways or tap to flip. a hint says so on load and hides
+after the first drag or touch (remembered for the tab in `sessionStorage`).
+
+## build and run it locally
+
+```sh
+npm --prefix apps/whitelabel-web ci
+npm --prefix apps/whitelabel-web run build:site   # the app, into site/app/ (base /app/)
+npm --prefix apps/playground ci
+npm --prefix apps/playground run build            # the page, into site/playground/, then the size check
+npm --prefix apps/playground run serve:site       # http://127.0.0.1:4180/playground/
+```
+
+`serve:site` serves the repo's `site/` with the rules of `site/_headers` applied, so you test under
+the real content-security-policy (scripts and styles from the site only, no inline code). for
+quick work on the page alone, `npm --prefix apps/playground run dev` (http://localhost:5174/playground/);
+the app frame then shows nothing unless `site/app/` is served on the same origin.
+
+`build` removes only the old `index.html` and `assets/` of `site/playground/`.
+CI builds it in the `playground` job of `ci.yml`.
+
+## what the page does
+
+- `?device=` picks the device; the picker lists every device spec of the SDK registry (today band
+  and ring). `?view=3d|2d` forces a view, otherwise it is chosen from webgl, memory and screen.
+- `?lang=` picks EN, PT, ES or FR (then the browser's languages, else english). the [L] key or
+  button cycles it and keeps `?lang=` in the address; nothing is stored. non-english pages say
+  they are translated from english and that english wins. packet text from the twin (summaries,
+  notes), hex, command and field names and confidence tags stay as they are.
+- moving a slider or a toggle while a recording plays stops the recording first, because the
+  recording would overwrite the value. a control held by an active fault (`snapshot.locked`) is
+  disabled and marked.
+- the packet log shows the newest 300 packets first. tags: `unknown:<name>` for every name in the
+  record's `unknown_fields`, and the command's confidence, the lowest among its fields in the
+  spec (order: unknown, community, vendor-doc, verified). rendering is limited to one draw per
+  animation frame.
+- the footer is one short legal line linking `/legal/?lang=<lang>`, the site's disclaimer and
+  privacy page. that page exists only on the built site (`site/legal/`, served by
+  `scripts/serve-site.mjs`), not under `npm run dev`.
+
+## contract with the app
+
+1. the page creates one `TwinHost` with `createTwinHost(deviceId, { seed: 1, recordings })`,
+   starts it and plays the device's `resting` recording in a loop (what `moq1 demo` does).
+2. it sets `window.moq1Playground = { host, deviceId }` before the frame loads.
+3. the frame address is `/app/?twin=parent&device=<id>&lang=<code>&embed=1`.
+4. a language change is posted: `frame.contentWindow.postMessage({ type: "moq1:lang", lang }, location.origin)`.
+5. a device switch stops the old host, creates the new one, updates `window.moq1Playground` and
+   loads the frame again.
+
+`site/_headers` lets only the same origin frame `/app/*` (`frame-ancestors 'self'`); the
+playground itself can never be framed.
+
+## layout
+
+| path | what |
+|---|---|
+| `src/main.ts` | the page: header, language, picker, tabs, the frame, session lifecycle. |
+| `src/panel.ts` | the left half: view, values, controls, faults, recordings, packet log. |
+| `src/session.ts` | the shared twin (loaded on demand: twin, SDK data and recordings). |
+| `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
+| `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
+| `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
+| `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
+| `e2e/` | playwright smoke tests. |
+
+size budget (gzip, checked by `build`): page shell 30 KB, twin chunk 120 KB, recordings 60 KB,
+three.js chunk 250 KB (loaded only in 3D), any model file 1 MB (there is none today). no CDN:
+everything is bundled.
+
+## tests
+
+```sh
+npm --prefix apps/playground test        # unit: languages, strings, confidence, log rows, views
+npm --prefix apps/playground run e2e     # playwright against site/ (needs both builds above)
+npx --prefix apps/playground playwright install chromium   # once
+```
+
+the e2e tests start `serve-site.mjs` themselves, launch chromium with software webgl
+(`--use-angle=swiftshader`), and cover: the split view, the pulsing LED against the twin's heart
+rate, locked controls, recordings, the packet log, band and ring, 3D and 2D, the language switch,
+the narrow tabs, and no CSP violation or request to another origin. the tests marked `[app]` also
+need the hosted app in `site/app/`: the app connecting to the shared twin, a slider changing the
+heart rate in the app, a fault (not worn, disconnect) showing in it, the language reaching the
+frame, the ring, tabs keeping the app connected, and `/app/` loading on its own.

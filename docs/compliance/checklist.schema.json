@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moq1.dev/docs/compliance/checklist.schema.json",
+  "title": "MOQ1 compliance checklist",
+  "description": "Machine-readable privacy and health-data checklist per region. Not legal advice.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "last_checked", "disclaimer", "strictest_defaults", "regions"],
+  "properties": {
+    "version": {"const": 1},
+    "last_checked": {"$ref": "#/$defs/date"},
+    "disclaimer": {"const": "not legal advice; MOQ1 is not responsible for the builder's compliance."},
+    "strictest_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "must_do", "app_defaults"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "must_do": {"$ref": "#/$defs/strings"},
+        "app_defaults": {"$ref": "#/$defs/app_defaults"}
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/region"}
+    }
+  },
+  "$defs": {
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "strings": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "app_defaults": {
+      "description": "Defaults the white-label apps start from; sharing is never on by itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sharing", "consent", "rights_response_days", "min_age", "notice_languages"],
+      "properties": {
+        "sharing": {"enum": ["off"]},
+        "consent": {"enum": ["explicit-opt-in"]},
+        "rights_response_days": {"type": ["integer", "null"], "minimum": 0},
+        "min_age": {"type": ["integer", "null"], "minimum": 0},
+        "notice_languages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"}
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "app_defaults", "regimes"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z]{2}(-[a-z]+)?$"},
+        "name": {"type": "string", "minLength": 1},
+        "app_defaults": {"$ref": "#/$defs/app_defaults"},
+        "regimes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/regime"}}
+      }
+    },
+    "regime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "page", "health_data", "applies_when", "must_do", "sources", "last_checked"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "name": {"type": "string", "minLength": 1},
+        "page": {"type": "string", "pattern": "^[a-z0-9-]+\\.md$"},
+        "health_data": {"type": "string", "minLength": 1},
+        "applies_when": {"$ref": "#/$defs/strings"},
+        "does_not_apply_when": {"$ref": "#/$defs/strings"},
+        "must_do": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["consent", "notices", "data_location", "deletion", "breach"],
+          "properties": {
+            "consent": {"$ref": "#/$defs/strings"},
+            "notices": {"$ref": "#/$defs/strings"},
+            "data_location": {"$ref": "#/$defs/strings"},
+            "deletion": {"$ref": "#/$defs/strings"},
+            "breach": {"$ref": "#/$defs/strings"},
+            "other": {"$ref": "#/$defs/strings"}
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "url"],
+            "properties": {
+              "title": {"type": "string", "minLength": 1},
+              "url": {"type": "string", "pattern": "^https://"}
+            }
+          }
+        },
+        "last_checked": {"$ref": "#/$defs/date"}
+      }
+    }
+  }
+}

@@ -1,0 +1,144 @@
+# demo script: 10 minutes
+
+a live demo of MOQ1: from the front door to a working white-label app on a simulated band, then a
+second device, then ordering. everything runs on your machine against the **twin**, with no
+bluetooth and no internet, except the front door in segment 1 (and it has a local copy).
+
+run the [checklist](checklist.md) the night before and 30 minutes before. the 60 to 90 second
+backup video is planned in [backup-video.md](backup-video.md).
+
+start the demo twins in one terminal and leave it open (the command prints the steps below with
+your real urls):
+
+```sh
+uv run moq1 demo
+```
+
+| segment | time | length |
+|---|---|---|
+| 1. front door | 0:00 | 1:00 |
+| 2. the twin and its panel | 1:00 | 1:30 |
+| 3. ask your agent for the app | 2:30 | 2:30 |
+| 4. slider, then faults | 5:00 | 2:00 |
+| 5. a second device: the ring | 7:00 | 1:30 |
+| 6. ordering | 8:30 | 1:30 |
+
+if a segment runs long, cut from segment 5, not from 3 or 4.
+
+## 1. front door (0:00 to 1:00)
+
+**do.** open moq1.dev (tab 1). let the one-screen terminal page type out its three commands (two
+errors, then `ok`), point at the agent prompt below the menu with its **[COPY]** button, then
+press **[ENTER] build yourself**: the manual opens at "start here". the playground's [B] and the
+other pages' back links go to github.com/MOQ1-dev, our home page.
+
+**say.** "MOQ: 1. you want to build your own smart band. the factory wants a thousand units and
+a pdf in another language. here you get the protocol, a twin your agent can build against tonight,
+and one real unit when it works."
+
+if the manual does not open, open the README from the checkout instead (tab 2). the page is the
+same text.
+
+the front door has no menu beyond [ENTER] and [L]; the playground stays at `/playground/` and the
+manual's "start here" links it. it is the twin running in the browser with its own panel and the
+app next to it, with nothing to install, and the fallback for segments 2 to 5 if
+`uv run moq1 demo` will not start (see "the same path in the browser" below).
+
+## 2. the twin and its panel (1:00 to 2:30)
+
+**do.** switch to the terminal where `uv run moq1 demo` is running. open the band panel,
+http://localhost:4242 (tab 3). point at the heart rate, steps, battery and the packet log.
+
+**say.** "this is a device twin: a simulator that speaks the exact same bluetooth protocol as the
+band. the numbers are simulated and move on their own. nothing here needs hardware."
+
+## 3. ask your agent for the app (2:30 to 5:00)
+
+**do.** in your agent, say exactly:
+
+> build me a white-label workout app for a gym chain on this band.
+
+the agent reads `AGENTS.md`, the band's protocol docs, `apps/whitelabel-web/` and
+`integrations/gym-chain/`, and runs the app against the twin. time box: **90 seconds** for it to
+get the app on screen (see the fallback in the [checklist](checklist.md)).
+
+**say.** while it works: "any agent works. it follows the rules in AGENTS.md: it does not invent
+protocol bytes, it checks how sure the spec is about each field, and it tests against the twin."
+
+when the app is up, open `http://localhost:5173/?brand=gym-chain` (tab 4): the gym brand, live
+heart rate, workouts tab. start a workout.
+
+**say.** "same app for every device; the brand is one file."
+
+## 4. slider, then faults (5:00 to 7:00)
+
+**do.**
+
+1. in the band panel (tab 3), drag the **heart rate** slider up. the app's heart rate follows.
+2. in your agent, which has the MCP server attached to the running twin
+   (`uvx --from . moq1 mcp band-qc-01 --target twin`, set up in the checklist), ask it to inject
+   a **low battery** fault: it calls `inject_fault` with `low_battery`. the app shows the low
+   battery banner.
+3. ask it to **disconnect**: `inject_fault` with `disconnect`. the app shows the link dropping,
+   then reconnects by itself after about a second.
+4. ask it to read the packet log (`get_packet_log`) to show what was sent.
+
+**say.** "the agent and the panel see and change the same twin. low battery and a dropped link
+are exactly the problems your app has to survive on a real band, and you can test them tonight."
+
+## 5. a second device: the ring (7:00 to 8:30)
+
+skip this segment if `moq1 demo` printed only one device.
+
+**do.**
+
+1. open the ring's device page (`devices/ring/ring-qc-01/README.md`, tab 5) and show that its
+   spec extends the same platform as the band.
+2. open the ring's twin panel that `moq1 demo` started, http://localhost:4243 (tab 6).
+3. in the terminal, ask a question only the ring understands (it does not exist on the band):
+   `uv run moq1 device send device_support --sim --device ring-qc-01 --json`. the twin answers
+   with the ring's gesture and touch flags. `touch_control` is the other ring-only command.
+
+**say.** "a second device on the same platform, added in hours: the spec only says what differs
+from the platform. the same twin, the same SDK and the same white-label app work with it."
+
+numbers to quote:
+
+> of the ring's 19 commands, 16 came from the platform (14 unchanged, 2 copied with one addition)
+> and 3 are new. 79 percent of its fields are inherited as they are. the ring's spec is 401 lines
+> against the platform's 1175, and the twin needed 129 lines of code. about 20 minutes of agent
+> time, from reading the ring guide to a running ring twin. nothing is verified on a real ring.
+
+## 6. ordering (8:30 to 10:00)
+
+**do.** open `ORDERING.md` (tab 7).
+
+**say.** "one unit to prove it on real hardware, a pilot of 10 to 200, production from 500, from
+the same factory with the same code. reservations open soon: moq1.dev/reserve."
+
+only if a real unit has arrived: stop here for the real band. `uv run moq1 device scan`, then the
+real band switch in the app. no hardware has arrived yet, so by default the demo ends on the
+twin: it is the product.
+
+## the same path in the browser (fallback)
+
+if python, the demo command or a port fails, walk segments 2 to 5 on the playground: open
+`/playground/` on the site or on the local copy (see the [checklist](checklist.md)).
+nothing is installed and nothing leaves the page; the twin runs in the page.
+
+| script step | in the playground |
+|---|---|
+| 2. the panel | the left side: live heart rate, steps and battery; the recording line reads "playing: resting 0:53/30:00. synthetic data."; the packet log is below, newest first |
+| 3. the app | the phone frame on the right is the app on the same twin. for the gym brand open `/app/?brand=gym-chain` in its own tab (the hosted app has its own twin); tab workouts, **start** |
+| 4. slider and faults | drag the **heart rate** slider: the app follows. the fault buttons **low battery** and **disconnect** do what the agent's `inject_fault` does. the packet log shows what the app sent |
+| 5. the ring | the device list at the top: pick `ring-qc-01`; the page and the app switch to the ring |
+| language | one switch for both halves: press **[L]** on the page (the embedded app has no language button of its own) |
+
+the agent and MCP part of segment 4 has no browser twin: the MCP server attaches to the python
+twin. in the browser, say the faults are the same ones and press the buttons.
+
+## rules for the presenter
+
+- say "simulated" whenever a number is on screen. nothing in the spec is verified on a real band yet.
+- wellness data only: heart rate, HRV, SpO2, steps, sleep, temperature, battery.
+- keep to the script when the agent wanders: the time box is 90 seconds.

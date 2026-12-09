@@ -1,0 +1,40 @@
+MOQ1.dev
+Copyright 2026 MOQ1 contributors
+
+This product includes software developed by MOQ1 contributors, licensed under
+the Apache License, Version 2.0.
+
+Community protocol work we build on
+-----------------------------------
+
+We take protocol facts only (command ids, byte layouts, UUIDs) and write our own
+code and words. No code from these projects is copied into this repository.
+These licenses were checked on 2026-12-09.
+
+1. colmi_r02_client (https://github.com/tahnok/colmi_r02_client), by tahnok and
+   contributors. License: MIT (LICENSE file in that repository). Used for
+   protocol facts and, only in our test suite, as a development dependency
+   fetched from its own repository at test time (pyproject.toml dev group). It
+   is not redistributed with MOQ1.
+
+2. Gadgetbridge (canonical https://codeberg.org/Freeyourgadget/Gadgetbridge,
+   GitHub mirror https://github.com/Freeyourgadget/Gadgetbridge), its support
+   for this protocol family (devices/colmi). License: GNU Affero General Public
+   License v3 (AGPL-3.0). Facts only; no code copied, so its terms do not apply
+   to MOQ1's code.
+
+3. Community BLE API notes (https://colmi.puxtril.com, source
+   https://github.com/Puxtril/colmi-docs). No license stated (we checked the
+   site and the repository). We use protocol facts only and copy no code or
+   text.
+
+Vendor material is not part of MOQ1 and is not covered by this license.
+
+The MOQ1 name and mark
+----------------------
+
+The name MOQ1 and the MOQ1 mark (the files in brand/) are not licensed under
+Apache-2.0 or CC BY 4.0. Those licenses cover the code and the docs only; they
+grant no right to use the name or the mark. A fork may use the code and the
+docs under their licenses, but may not use the mark or present itself as MOQ1.
+Forks are not MOQ1. See brand/README.md.

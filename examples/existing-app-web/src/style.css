@@ -1,0 +1,8 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+main { max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+input, select, button { font: inherit; padding: 0.4rem 0.6rem; }
+ul { list-style: none; padding: 0; }
+li { background: #fff; padding: 0.6rem 0.8rem; margin-bottom: 0.4rem; border-radius: 6px; display: flex; justify-content: space-between; }
+.muted { color: #6b7280; }

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy (template)</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #1b1b1b; background: #fff; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  h3 { font-size: 1rem; margin-top: 1.4rem; }
+  mark { background: #fff2b3; padding: 0 .2em; border-radius: 3px; }
+  code { background: #f1f1f1; padding: 0 .25em; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid #ccc; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  .note { border-left: 4px solid #b38600; background: #fff8dc; padding: .2rem .6rem; font-size: .9rem; }
+  .box { border: 2px solid #b38600; background: #fff8dc; padding: .75rem 1rem; border-radius: 6px; margin: 1rem 0; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #eee; background: #161616; }
+    mark { background: #5c4a00; color: #fff; }
+    code { background: #2a2a2a; }
+    th, td { border-color: #444; }
+    .note { background: #2b2410; }
+    .note { background: #2b2410; }
+    .box { background: #2b2410; border-color: #b38600; }
+  }
+</style>
+</head>
+<body>
+<div class="box"><strong>This is a template:</strong> the company that ships this app replaces this page with its own policy. It is not legal advice; have your own counsel review it.</div>
+
+<h1>Privacy policy for <mark>{{APP_NAME}}</mark></h1>
+<p>Effective <mark>{{EFFECTIVE_DATE}}</mark>, version <mark>{{POLICY_VERSION}}</mark>.</p>
+<p>This template is for the company that ships a white-label app built on MOQ1. That company is the controller of its users' data and is responsible for it. MOQ1 receives nothing from the app and does not store its users' data. Replace every placeholder, delete the sections that do not apply, publish the result on your own page, then set <code>privacyPolicy</code> in the app's <code>brand.json</code> to that page.</p>
+
+<h2>Placeholders</h2>
+<table>
+<tr><th>Placeholder</th><th>What to fill in</th></tr>
+<tr><td><mark>{{COMPANY_NAME}}</mark></td><td>The legal name of the company that ships the app.</td></tr>
+<tr><td><mark>{{COMPANY_ADDRESS}}</mark></td><td>The postal address of that company.</td></tr>
+<tr><td><mark>{{CONTACT_EMAIL}}</mark></td><td>The address users write to about privacy and their rights.</td></tr>
+<tr><td><mark>{{APP_NAME}}</mark></td><td>The name of your app as users see it.</td></tr>
+<tr><td><mark>{{EFFECTIVE_DATE}}</mark></td><td>The date this version of the policy starts to apply.</td></tr>
+<tr><td><mark>{{POLICY_VERSION}}</mark></td><td>The version label of this policy; use the same one as the notice version the app records with each consent.</td></tr>
+<tr><td><mark>{{REGION}}</mark></td><td>The region id the app is built for (the <code>region</code> field in <code>brand.json</code>), for example <code>eu</code> or <code>us-wa</code>.</td></tr>
+<tr><td><mark>{{DPO_OR_REPRESENTATIVE}}</mark></td><td>Your data protection officer, EU or UK representative, encarregado, or accountable person, where the law asks for one. Remove the line if none applies.</td></tr>
+<tr><td><mark>{{WEBHOOK_RECIPIENT}}</mark></td><td>Who receives data when the user turns sharing on: your own server, a company dashboard, or another named recipient. Remove the sharing sections if your app has no sharing.</td></tr>
+<tr><td><mark>{{RETENTION_PERIOD}}</mark></td><td>How long shared data is kept on your side after it arrives, and what triggers deletion.</td></tr>
+<tr><td><mark>{{MIN_AGE}}</mark></td><td>The minimum age to use the app. The compliance defaults for your region are in <code>apps/shared/privacy/regions.json</code>.</td></tr>
+</table>
+
+<h2>1. Who is responsible</h2>
+<p><mark>{{COMPANY_NAME}}</mark>, <mark>{{COMPANY_ADDRESS}}</mark>, is responsible for the data handled by <mark>{{APP_NAME}}</mark>. You can reach us at <mark>{{CONTACT_EMAIL}}</mark>. <mark>{{DPO_OR_REPRESENTATIVE}}</mark></p>
+
+<h2>2. What the band and the app handle</h2>
+<p>The band measures heart rate, heart rate variability (HRV), blood oxygen (SpO2), steps, sleep, skin temperature and its own battery level. The app reads these values from the band over Bluetooth and shows them to you.</p>
+<p><mark>{{APP_NAME}}</mark> is a wellness product. It is not a medical device. It does not diagnose, treat or prevent any condition, and nothing it shows is medical advice.</p>
+
+<h2>3. Your data stays on your device by default</h2>
+<ul>
+<li>The measurements, your workouts and sleep history, and your settings are stored on your own device.</li>
+<li>The app has no analytics, no advertising and no third-party trackers. It does not send usage data to us or to anyone else.</li>
+<li>Nothing leaves your device unless you turn sharing on (section 4) or you export your data yourself (section 5).</li>
+</ul>
+
+<h2>4. Sharing, only if you turn it on</h2>
+<p><mark>{{APP_NAME}}</mark> can send your data to <mark>{{WEBHOOK_RECIPIENT}}</mark>, for example to a webhook on our server or to a dashboard we run for you. This is off until you turn it on in the app.</p>
+<ul>
+<li>The app asks for your explicit consent first, separately from anything else, and says what is sent and to whom.</li>
+<li>The app keeps a consent record on your device: the date and the version of the notice you agreed to.</li>
+<li>You can withdraw consent at any time in the app. Sharing stops straight away.</li>
+<li>We keep shared data for <mark>{{RETENTION_PERIOD}}</mark>.</li>
+</ul>
+
+<h2>5. Export and delete</h2>
+<p>In the app you can:</p>
+<ul>
+<li>export all your data as JSON, and your measurements as CSV;</li>
+<li>delete all your data on the device, after a confirmation. If you shared data with us, write to <mark>{{CONTACT_EMAIL}}</mark> and we will delete it on our side too, including copies held by our processors.</li>
+</ul>
+
+<h2>6. Your rights</h2>
+<p>Depending on where you live you may have the right to access, correct, delete, restrict, move or object to the use of your data, and to withdraw consent. Write to <mark>{{CONTACT_EMAIL}}</mark>. We answer within the period the law of your region sets (see below); where it sets none we answer without undue delay. Keep only the sections for the places your users are in.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> take the deadlines from <code>docs/compliance/checklist.yaml</code> (the <code>app_defaults</code> of each region) and check them against the official text. The "See" notes below point to repo paths that your users cannot follow; remove them too.</p>
+<p>This app is built for the region: <mark>{{REGION}}</mark>.</p>
+
+<h3>European Union and United Kingdom (GDPR, UK GDPR)</h3>
+<p>Rights of access, correction, erasure, restriction, portability and objection, answered within one month. You may complain to your data protection authority (in the UK, the ICO). Band data is treated as data concerning health, so we rely on your explicit consent.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/eu-uk-gdpr.md</code>.</p>
+
+<h3>Brazil (LGPD)</h3>
+<p>Rights under art. 18 of the LGPD, including confirmation, access, correction, anonymisation or deletion, portability and revocation of consent. Provide this notice in Portuguese.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/brazil-lgpd.md</code>.</p>
+
+<h3>China (PIPL)</h3>
+<p>Rights of access, copy, correction, deletion and explanation. Provide this notice in simplified Chinese. Guardian consent is needed for users under 14.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/china-pipl.md</code>.</p>
+
+<h3>Canada (PIPEDA)</h3>
+<p>Rights of access and correction, and to withdraw consent. You may complain to the Office of the Privacy Commissioner of Canada. Provincial laws may add to this.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/canada-pipeda.md</code>.</p>
+
+<h3>Australia (Privacy Act and APPs)</h3>
+<p>Rights of access and correction. You may complain to the OAIC.</p>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/australia-privacy-act.md</code>.</p>
+
+<h3>United States</h3>
+<ul>
+<li>Washington (My Health My Data Act): access, withdraw consent and delete, answered within 45 days; separate consent to share.</li>
+<li>California (CCPA / CPRA): know, correct, and limit the use of sensitive information; delete on request within 45 days; opt-in is needed for users under 16.</li>
+<li>Other states, including Nevada and Connecticut, have consumer health data laws.</li>
+<li>Federal rules (HIPAA, the FTC health breach notification rule) apply only in some cases.</li>
+</ul>
+<p class="note"><strong>Note for the company, remove before publishing:</strong> see <code>docs/compliance/us-washington-mhmda.md</code>, <code>us-california-ccpa-cpra.md</code>, <code>us-other-states.md</code>, <code>us-hipaa.md</code> and <code>us-ftc-hbnr.md</code>.</p>
+
+<h2>7. Children and minimum age</h2>
+<p><mark>{{APP_NAME}}</mark> is for people aged <mark>{{MIN_AGE}}</mark> or older. We do not knowingly collect data from younger users. If you think a child has shared data with us, write to <mark>{{CONTACT_EMAIL}}</mark> and we will delete it.</p>
+
+<h2>8. Security</h2>
+<p>Data on your device is protected by the device's own security. Where data is shared, it is sent over an encrypted connection and kept by <mark>{{COMPANY_NAME}}</mark> with access limited to the people who need it. No system is perfectly secure, so keep your device up to date and locked.</p>
+
+<h2>9. If something goes wrong</h2>
+<p>If a breach of data we hold puts your rights at risk, we tell you without undue delay and tell the authorities within the time the law requires (72 hours for the EU and UK), and we keep a record of it.</p>
+
+<h2>10. Changes to this policy</h2>
+<p>When we change this policy we update the version and the effective date. If a change affects what you agreed to, the app asks for your consent again before it applies.</p>
+
+<h2>11. Contact</h2>
+<p><mark>{{COMPANY_NAME}}</mark>, <mark>{{COMPANY_ADDRESS}}</mark>. Email: <mark>{{CONTACT_EMAIL}}</mark>.</p>
+</body>
+</html>

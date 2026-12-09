@@ -1,0 +1,4 @@
+#!/bin/sh
+# MOQ1 pre-commit hook: block vendor files and payment documents.
+# Enable once per clone:  git config core.hooksPath .githooks
+exec python3 "$(git rev-parse --show-toplevel)/tools/vendor_guard.py" --staged

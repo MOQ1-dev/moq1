@@ -1,0 +1,23 @@
+{
+  "schema": "moq1.session.v1",
+  "event": "sleep.synced",
+  "id": "sleep.synced:1790003600000",
+  "sentAt": "2026-09-22T06:40:00.000Z",
+  "device": { "id": "band-qc-01", "platform": "qc-wireless" },
+  "sleep": {
+    "nights": [
+      {
+        "date": "2026-09-22",
+        "start": "2026-09-21T21:10:00.000Z",
+        "end": "2026-09-22T05:00:00.000Z",
+        "totalMinutes": 470,
+        "stages": [
+          { "stage": "light", "minutes": 240 },
+          { "stage": "deep", "minutes": 100 },
+          { "stage": "rem", "minutes": 110 },
+          { "stage": "awake", "minutes": 20 }
+        ]
+      }
+    ]
+  }
+}

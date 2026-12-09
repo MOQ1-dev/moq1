@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel runs on main: the vendor guard checks before..after of each push,
+  # so a cancelled run would leave that push's commits unscanned.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: lowercase prose
+        run: uv run python tools/style_check.py
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: MOQ1-dev/manual
+          path: _manual
+          persist-credentials: false
+      - run: uv sync --locked
+      - run: uv run pytest
+        env:
+          MOQ1_MANUAL_DIR: ${{ github.workspace }}/_manual
+      - name: Validate platform and device specs
+        run: uv run moq1 validate
+      - name: Wheel builds and installs as `moq1`
+        run: |
+          uv build --wheel
+          uvx --from dist/*.whl moq1 --version
+
+  vendor-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # full history: --range inspects every commit, not just the tip
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Every tracked file
+        run: python tools/vendor_guard.py --all
+      - name: Every commit in this PR / push
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            range="$PUSH_BEFORE..$GITHUB_SHA"
+          else
+            range="$GITHUB_SHA" # new branch or force-push: check all history reachable from HEAD
+          fi
+          echo "checking range: $range"
+          python tools/vendor_guard.py --range "$range"
+
+  quickstart-ubuntu:
+    # The README quickstart commands must run as written (uvx builds from the checkout).
+    # The clean-Mac run lives in quickstart-macos.yml (not a PR check).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: python3 tools/quickstart_check.py
+
+  generated-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv sync --locked
+      - name: Generated docs are up to date
+        run: uv run moq1 docs --check
+
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv sync --locked
+      - name: Generated SDK is up to date
+        run: uv run moq1 sdk --check
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sdk/ts/package-lock.json
+      - run: npm --prefix sdk/ts ci
+      - name: Typecheck
+        run: npm --prefix sdk/ts run typecheck
+      - name: Tests (conformance with the Python codec, assembly, reassembly)
+        run: npm --prefix sdk/ts test
+
+  twin-ts:
+    # The TypeScript twin must give the same bytes, errors, events and packet log as the Python
+    # twin. The golden vectors are generated from the Python twin; the replay runs on the
+    # TypeScript one. It links the SDK sources from sdk/ts (no SDK install needed).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv sync --locked
+      - name: Vectors are what the Python twin produces
+        run: uv run python tools/twin_vectors.py --check
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: twin/ts/package-lock.json
+      - run: npm --prefix twin/ts ci
+      - name: Typecheck
+        run: npm --prefix twin/ts run typecheck
+      - name: Tests (replay of every vector, Python semantics, host)
+        run: npm --prefix twin/ts test
+
+  existing-app-web:
+    # The practice app with the band added. It links the SDK sources from sdk/ts. The twin tests
+    # skip themselves here because MOQ1_TWIN_URL is not set.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: examples/existing-app-web/package-lock.json
+      - run: npm --prefix examples/existing-app-web ci
+      - name: Typecheck
+        run: npm --prefix examples/existing-app-web run typecheck
+      - name: Unit tests (fake socket; the twin tests are skipped)
+        run: npm --prefix examples/existing-app-web test
+      - name: Build
+        run: npm --prefix examples/existing-app-web run build
+
+  whitelabel-web:
+    # The white-label app against the real twin. The app imports the SDK's TypeScript sources
+    # directly (sdk/ts has no runtime dependencies), so no SDK install is needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv sync --locked
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/whitelabel-web/package-lock.json
+      - run: npm --prefix apps/whitelabel-web ci
+      - name: Typecheck
+        run: npm --prefix apps/whitelabel-web run typecheck
+      - name: Unit tests
+        run: npm --prefix apps/whitelabel-web test
+      - name: Build
+        run: npm --prefix apps/whitelabel-web run build
+      - name: Install the browser
+        working-directory: apps/whitelabel-web
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end (starts the twin and the dev server)
+        run: npm --prefix apps/whitelabel-web run e2e
+      - name: Build the hosted app (site/app/, in-browser twin)
+        run: npm --prefix apps/whitelabel-web run build:site
+      - name: End-to-end of the hosted app (static server with site/_headers, no Python twin)
+        run: npm --prefix apps/whitelabel-web run e2e:site
+      - name: Keep the report when it fails
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            apps/whitelabel-web/playwright-report
+            apps/whitelabel-web/playwright-report-site
+          retention-days: 7
+
+  audit:
+    # Known-vulnerability scan of every locked dependency, Python and npm (dev dependencies
+    # included). It fails the build on a finding: fix it by updating inside the lockfile, or
+    # report it, never skip it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Python (pip-audit over uv.lock; the git-pinned colmi-r02-client has no index entry to audit)
+        run: |
+          uv export --locked --format requirements-txt --no-hashes --no-annotate \
+            --no-emit-project --no-emit-package colmi-r02-client --output-file audit-requirements.txt
+          uvx pip-audit==2.10.1 -r audit-requirements.txt --no-deps --disable-pip --strict
+      - name: npm (every directory with a lockfile; high and critical fail)
+        run: |
+          status=0
+          for dir in sdk/ts twin/ts apps/whitelabel-web apps/playground examples/existing-app-web; do
+            echo "::group::npm audit $dir"
+            npm --prefix "$dir" audit --audit-level=high || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  playground:
+    # The Playground page (device view, shared twin, app in a frame). Built into site/playground
+    # and site/app, then served by apps/playground/scripts/serve-site.mjs with the rules of
+    # site/_headers, and smoke-tested in Chromium. Everything runs in the browser: no twin server.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/playground/package-lock.json
+            apps/whitelabel-web/package-lock.json
+      - run: npm --prefix apps/playground ci
+      - name: Typecheck
+        run: npm --prefix apps/playground run typecheck
+      - name: Unit tests
+        run: npm --prefix apps/playground test
+      - name: Build the Playground (includes the size check)
+        run: npm --prefix apps/playground run build
+      - run: npm --prefix apps/whitelabel-web ci
+      - name: Build the hosted app into site/app
+        run: npm --prefix apps/whitelabel-web run build:site
+      - name: Install the browser
+        working-directory: apps/playground
+        run: npx playwright install --with-deps chromium
+      - name: Smoke tests (site/ served with its headers; software WebGL)
+        run: npm --prefix apps/playground run e2e
+      - name: Keep the report when it fails
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playground-report
+          path: apps/playground/playwright-report
+          retention-days: 7

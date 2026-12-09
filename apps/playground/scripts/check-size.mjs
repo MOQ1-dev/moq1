@@ -1,0 +1,67 @@
+// Size guard, run after `vite build`. Fails (exit 1) if, in site/playground/assets/:
+//   - the page shell (the entry JS + CSS, loaded first) is over 30 KB gzip,
+//   - the twin chunk (twin + SDK data, loaded right after) is over 120 KB gzip,
+//   - the recordings (one small chunk each, loaded per device) are over 60 KB gzip together,
+//   - the lazy three-view chunk (3D only) is over 250 KB gzip,
+// or if any file in site/playground/models/ is over 1 MB.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const out = path.resolve(here, "../../../site/playground");
+const KB = 1024;
+const LIMITS = {
+  entryGzip: 30 * KB,
+  twinGzip: 120 * KB,
+  recordingsGzip: 60 * KB,
+  threeGzip: 250 * KB,
+  modelRaw: 1024 * KB,
+};
+
+const gz = (file) => zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length;
+const fmt = (n) => (n / KB).toFixed(1) + " KB";
+const problems = [];
+
+const assets = path.join(out, "assets");
+if (!fs.existsSync(assets)) {
+  console.error("check-size: no build output in " + assets + " (run vite build first)");
+  process.exit(1);
+}
+
+const sums = { entry: 0, twin: 0, recordings: 0, three: 0 };
+for (const name of fs.readdirSync(assets)) {
+  const file = path.join(assets, name);
+  if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
+  else if (/^session-.*\.js$/.test(name)) sums.twin += gz(file);
+  else if (/^index-.*\.(js|css)$/.test(name)) sums.entry += gz(file);
+  else if (/\.js$/.test(name)) sums.recordings += gz(file); // the per-recording chunks
+  else if (/\.css$/.test(name)) sums.entry += gz(file);
+}
+const report = (label, n, limit) => console.log("check-size: " + label + " " + fmt(n) + " gzip (limit " + fmt(limit) + ")");
+report("page shell (entry js+css)", sums.entry, LIMITS.entryGzip);
+report("twin chunk", sums.twin, LIMITS.twinGzip);
+report("recordings", sums.recordings, LIMITS.recordingsGzip);
+report("three-view chunk", sums.three, LIMITS.threeGzip);
+if (sums.entry > LIMITS.entryGzip) problems.push("the page shell is over " + fmt(LIMITS.entryGzip));
+if (sums.twin === 0) problems.push("no session chunk found (is the twin still loaded on demand?)");
+if (sums.twin > LIMITS.twinGzip) problems.push("the twin chunk is over " + fmt(LIMITS.twinGzip));
+if (sums.recordings > LIMITS.recordingsGzip) problems.push("the recordings are over " + fmt(LIMITS.recordingsGzip));
+if (sums.three === 0) problems.push("no three-view chunk found (is three.js still lazy-loaded?)");
+if (sums.three > LIMITS.threeGzip) problems.push("three-view chunk is over " + fmt(LIMITS.threeGzip));
+
+const models = path.join(out, "models");
+if (fs.existsSync(models)) {
+  for (const name of fs.readdirSync(models)) {
+    const size = fs.statSync(path.join(models, name)).size;
+    console.log("check-size: models/" + name + " " + fmt(size) + " (limit " + fmt(LIMITS.modelRaw) + ")");
+    if (size > LIMITS.modelRaw) problems.push("models/" + name + " is over " + fmt(LIMITS.modelRaw));
+  }
+}
+
+if (problems.length) {
+  for (const p of problems) console.error("check-size: FAIL " + p);
+  process.exit(1);
+}
+console.log("check-size: OK");

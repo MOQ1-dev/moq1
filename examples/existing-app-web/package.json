@@ -1,0 +1,25 @@
+{
+  "name": "existing-app-web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "A tiny throwaway app with its own login and data model, used to practise adding a device to an existing app.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:twin": "MOQ1_TWIN_URL=ws://127.0.0.1:4242 vitest run test/twin.integration.test.ts",
+    "test:twin-via-vite": "MOQ1_TWIN_URL=ws://localhost:5180/twin vitest run test/twin.integration.test.ts"
+  },
+  "dependencies": {
+    "@moq1/sdk": "file:../../sdk/ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
