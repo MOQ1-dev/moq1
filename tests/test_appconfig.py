@@ -794,6 +794,16 @@ def test_app_new_default_out_is_apps_slug_under_the_app_root(tmp_path, monkeypat
     assert (root / "apps" / "peak-club" / "public" / "brand.json").is_file()
 
 
+def test_app_new_points_to_connect_real_device_and_the_phone_route(tmp_path, monkeypatch, capsys):
+    root = make_root(tmp_path)
+    monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
+    code, out, _ = run_cli(capsys, "app", "new", "--from", str(GYM), "--no-run")
+    assert code == 0 and "connect real device" in out and "docs/agents/studio.md" in out
+    readme = (root / "apps" / "peak-club" / "README.md").read_text(encoding="utf-8")
+    assert "## connect a real device" in readme and "chrome://inspect/#devices" in readme
+    assert "http://localhost:5173" in readme and "verified on hardware yet" in readme
+
+
 def test_app_new_outside_apps_and_invalid_files_exit_2(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(make_root(tmp_path)))
     code, out, _ = run_cli(

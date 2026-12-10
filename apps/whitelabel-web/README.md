@@ -23,15 +23,41 @@ the twin only accepts connections from its own page, so the browser talks to the
 `/twin/*` and the vite dev or preview server forwards to the twin with the right `Origin` header
 (`vite.config.ts`). nothing about the twin's security changes.
 
-## switch to a real band
+## connect a real device
 
-press **real band** in the top bar. chrome on desktop or android opens its device chooser (web
-bluetooth needs a click, a secure origin such as `https://` or `http://localhost`, and bluetooth
-turned on). the app asks for devices of every platform in the SDK registry, reads the device name and
-hardware revision, and picks the device spec with the registry's identify rules. if no rule matches
-and the platform has one device, it uses that one; if several, it asks you to pick; if none, it works
-with platform-level commands only ("unknown device on platform `<id>`"). other browsers show: "real band
-needs chrome on desktop or android; the simulated band works everywhere."
+the app always starts on the twin. press **connect real device** in the top bar to try a real band or
+ring over web bluetooth.
+
+- **where it shows.** only where the browser has web bluetooth and the page is a secure context: chrome
+  or edge on a desktop, chrome on android, on `https://` or `http://localhost`. anywhere else the
+  button is not shown and one muted line says why (no web bluetooth in this browser, or the page is not
+  https or localhost). inside the playground (`?embed=1`) the control stays hidden: the embedding page
+  owns the source.
+- **the notice first.** the button opens a notice, not the browser chooser. it names what the app reads
+  (battery, firmware and hardware version, and what the enabled modules need: live heart rate and
+  steps, workouts, sleep, history), says the app sets the device's clock, says nothing leaves the
+  browser tab, says how to stop (back to the twin; forget the device in chrome's site settings), that
+  this is wellness only, and that nothing in the spec is verified on hardware yet. "continue to the
+  chooser" is the click that opens the browser's own device list (web bluetooth needs that click);
+  "cancel" or the esc key stays on the twin.
+- **the device.** the app asks for devices of every platform in the SDK registry, reads the device name
+  and hardware revision, and picks the device spec with the registry's identify rules. if no rule
+  matches and the platform has one device, it uses that one; if several, it asks you to pick; if none,
+  it works with platform-level commands only ("unknown device on platform `<id>`").
+- **while on a real device** the bar shows "real device" with the name the browser reports (match it to
+  the sticker), a note says the values are to be checked on the real device, and **back to the twin**
+  is one tap.
+- **fallback.** if the chooser is closed (a quiet note), the link fails, or a dropped link does not come
+  back after about five tries, the app returns to the twin by itself and a banner says so, with a
+  button to try the real device again.
+- **nothing leaves the browser.** the readings stay in the page unless the app's own privacy settings
+  (sharing, webhook) already allow otherwise. there is no telemetry.
+- **not verified on hardware yet.** nothing in the specs has been checked on a real device: a value may
+  be read wrong, and the twin stays the reference.
+
+to try it on an android phone with your own build, forward the port over usb (steps in
+[docs/agents/studio.md](../../docs/agents/studio.md)); the tests use a mocked `navigator.bluetooth`
+with the twin behind it (`e2e/real-device.spec.ts`), so no radio is touched in CI.
 
 states the top bar and banners show: connecting, connected, reconnecting (with the attempt count),
 disconnected, permission denied, no band chosen, band not worn, low battery (15 percent or less).

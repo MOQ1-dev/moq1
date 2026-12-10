@@ -134,6 +134,33 @@ same design tokens) and exit 0 without writing anything. tell the builder that,
 and build the web app in the meantime if they want one. the full options and JSON shapes are in
 [docs/cli.md](../cli.md).
 
+## the generated app can connect a real device
+
+the generated web app starts on the twin. in chrome or edge (desktop, or chrome on android) its top
+bar has a **connect real device** button. it opens a notice that says what the app reads (battery,
+firmware and hardware version, and what the enabled modules need: heart rate, steps, sleep, history),
+that it sets the device's clock, that nothing leaves the browser tab, and that nothing in the spec is
+verified on hardware yet. only after "continue to the chooser" does the browser show its own device
+list. if the chooser is closed, the link fails, or a dropped link does not come back, the app goes back
+to the twin by itself and says so, with a button to try again. while on a real device the bar shows
+"real device" and the name the browser reports, and **back to the twin** is one tap. where the browser
+has no web bluetooth (or the page is not https or localhost) the button is not shown and one line says
+why. tell the builder, in their language, that values from a real device are still to be checked.
+
+web bluetooth only works on a secure page. to try the generated app on an android phone, use chrome's
+usb port forwarding (one way, no extra tools):
+
+1. on the phone, turn on developer mode and usb debugging, and connect it to the laptop with a usb cable.
+2. on the laptop, in chrome, open `chrome://inspect/#devices`, press "port forwarding...", add the rule
+   port `5173` to `localhost:5173`, and turn port forwarding on.
+3. on the phone, open `http://localhost:5173` in chrome. `localhost` counts as a secure page, so web
+   bluetooth works, and the twin keeps working because the dev server forwards `/twin` to the twin on
+   the laptop (port 4242).
+
+the laptop's own chrome uses `http://localhost:5173` directly. the stock app hosted at
+`https://moq1.dev/app/` also works on a phone with no cable, but it is the stock app, not the builder's
+build.
+
 ## from code to the studio (MCP)
 
 the MCP server (`uvx --from . moq1 mcp <device> --target twin`, see [mcp.md](mcp.md)) has a tool

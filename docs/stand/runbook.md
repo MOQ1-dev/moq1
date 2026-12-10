@@ -1,0 +1,138 @@
+# stand runbook
+
+for the crew at the "send in your agent" stand. plain and short. the printables are described in
+[README.md](README.md).
+
+the idea: a visitor brings a coding agent (or uses the stand laptop). the agent reads our public
+docs and builds the visitor's own app from a `moq1.app.json` designed in the playground. the app
+talks live to a real band or ring at the stand. when no device is free, or bluetooth fails, the app
+runs on the twin instead. there are four devices, named by stickers: band 1, band 2, ring 1,
+ring 2. one app per device at a time.
+
+## what to bring
+
+- a laptop with chrome, and uv, node 22 and git installed. the repo cloned, the twin tested.
+- an android phone with chrome.
+- a USB cable that fits the phone (the usual type c, or whatever it takes), plus a spare.
+- the four devices, charged, with their chargers.
+- the stickers, already stuck on them (see setup).
+- the printed kit: roll-up, poster, table cards, spare stickers.
+- a power strip.
+
+## setup, in order (friday night or saturday morning)
+
+0. before printing and before the stand: check that https://moq1.dev/stand and the app's
+   "connect real device" control are live (they ship in the same update as this kit).
+1. charge all four devices.
+2. print the kit. scanning every small sticker (25 x 15 mm) with a phone before sticking it is
+   mandatory: do not stick one that does not scan. scan the other printed QRs too, then stick the
+   stickers on the devices.
+3. on the laptop, in chrome, open the hosted app https://moq1.dev/app/ and the playground's real
+   band mode. check each device once, following `docs/real-band-browser.md`.
+4. write down which name chrome's chooser shows for each sticker. fill in the table:
+
+   | sticker | name shown in chrome's chooser | checked |
+   |---|---|---|
+   | band 1 | | |
+   | band 2 | | |
+   | ring 1 | | |
+   | ring 2 | | |
+
+   the visitor matches the chooser name to the sticker, so this table is what makes the stand
+   work. if two devices show the same name, tell the visitor to connect and look at the battery
+   or the live data, and change the sticker note here.
+5. start the twin: `uvx --from . moq1 twin band-qc-01` (panel at http://localhost:4242).
+6. run the demo check: `uvx --from . moq1 demo --check`.
+7. open https://moq1.dev/stand on the laptop, ready for visitors.
+
+## the flow per visitor (web track, about 5 minutes)
+
+1. the visitor scans the QR or opens moq1.dev/stand.
+2. optional: they design their app in the playground's app config and save `moq1.app.json`.
+3. they copy the prompt from the page into their agent.
+4. the agent clones the repo and runs
+   `moq1 app new --from moq1.app.json --platform web`.
+5. the app opens on the twin at http://localhost:5173. it works already, with simulated data.
+6. when a device is free, the visitor taps "connect real device", reads the notice, and picks the
+   device in chrome's chooser whose name matches the sticker you give them.
+7. done: live heart rate on their own app.
+
+tell the visitor which device is theirs, and write it on a whiteboard so nobody takes it.
+
+## serving the app to an android phone
+
+chrome's USB port forwarding: no certificates, no accounts.
+
+1. on the phone: developer mode on, USB debugging on.
+2. cable from the phone to the laptop. allow the debugging prompt on the phone.
+3. on the laptop, in chrome, open chrome://inspect/#devices.
+4. click "port forwarding...", add a rule: port 5173 to localhost:5173, tick "enable port
+   forwarding", done.
+5. on the phone, in chrome, open http://localhost:5173.
+
+localhost counts as a secure page, so web bluetooth works. the twin keeps working too, because the
+app's dev server proxies /twin to the twin on the laptop (port 4242).
+
+without a cable: the stock hosted app at https://moq1.dev/app/ works on the phone, but it is the
+stock app, not the visitor's build.
+
+## one device per visitor, and how to free it
+
+when a visitor is done:
+
+1. in the app, tap "back to the twin".
+2. in chrome, forget the device: chrome://settings/content/bluetoothDevices, or the lock icon,
+   site settings, reset permissions.
+3. power-cycle the device. how, for the band and for the ring: per the maker's instructions;
+   check on friday and write it here: band: ______ ring: ______
+4. wait 10 seconds before the next visitor takes it.
+
+## when bluetooth fails
+
+go down the list:
+
+- bluetooth is on (laptop or phone).
+- the browser is chrome, not firefox or safari.
+- the page is https or localhost.
+- the device is charged and not connected elsewhere. the phone's own vendor app must not be paired
+  with it: forget the device in the OS bluetooth settings too.
+- move closer.
+- power-cycle the device (see above).
+- reload the page.
+- in the chooser, if the list is empty: tick "list every nearby device" (see
+  `docs/real-band-browser.md`).
+
+still nothing: use the twin. the app keeps running on the twin. say so plainly: "your app works,
+it is just on the simulator for now". nothing is lost, and they can try a real device again later.
+
+## the android track
+
+for a visitor with a laptop, android studio installed, an android phone in developer mode with USB
+debugging on, and the cable. the agent builds a native kotlin app that talks to the device over
+BLE.
+
+today's route for a native android app is [docs/integrate/android.md](../integrate/android.md).
+a `moq1 app new --platform android` guide (docs/agents/android.md) is coming in the next update.
+until it lands, do not improvise commands: follow docs/integrate/android.md, and if the visitor's
+setup takes more than 15 minutes, switch them to the web track.
+
+## the 30-second pitch
+
+"this is MOQ1. the idea: you bring your coding agent. it reads our open docs, builds your app, and
+your app talks to a real band or ring, here on the table. design it in the playground, give the
+prompt to your agent, and in about five minutes you have live heart rate in your own app. if all
+the devices are busy, it runs on our simulator, the same protocol, so nothing changes later. and
+when it works, you can order one real unit from the same factory. MOQ: 1."
+
+## wellness only
+
+if someone asks about medical use: these are wellness devices. heart rate, sleep, steps and
+similar are for general wellbeing. they do not diagnose, treat or prevent anything, and we make no
+medical claims. if they build something for health care, they should talk to a specialist about
+the rules where their users are. `moq1 compliance <region>` has a checklist.
+
+## privacy
+
+no accounts and no server of ours. everything runs on the visitor's machine and in their own
+browser. nothing is recorded at the stand: no sessions, no heart rate, no photos of screens.
+if a visitor wants to keep their data, it stays on their laptop.

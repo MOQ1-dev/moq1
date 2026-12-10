@@ -17,6 +17,9 @@ EN, PT, ES, FR (auto-detected, `?lang=pt` overrides).
   pages 7 and 8). every site page, the playground and the hosted app end with one short line that
   links it (or the manual's pages).
 - `/reserve/` the reservations note. all three are hand-written, in this folder.
+- `/stand/` the page behind the QR code at a stand: the "send in your agent" challenge, two tracks
+  (web, android), a copyable agent prompt, the device names and the twin fallback. same shell as
+  `/reserve/`; its text is in the `stand*` keys of `site.js`, in four languages.
 - `/playground/` the playground ([apps/playground](../apps/playground/README.md)) and `/app/` the
   hosted white-label app ([apps/whitelabel-web](../apps/whitelabel-web/README.md)). both are build
   output (gitignored): build them before serving the folder. `.assetsignore` does not skip them.

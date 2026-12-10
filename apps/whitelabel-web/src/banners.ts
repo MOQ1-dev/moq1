@@ -3,6 +3,7 @@
 // language that is current when this runs.
 
 import { DICTIONARIES, t, tm, type Key, type Message } from "./i18n";
+import type { Fallback } from "./realdevice";
 import type { Conditions } from "./session";
 import type { TransportState } from "./transport/types";
 
@@ -17,6 +18,8 @@ export interface Banner {
   text: string;
   /** Offer a retry button. */
   retry?: boolean;
+  /** Offer a button that starts the real-device flow again (it opens the permission notice). */
+  tryReal?: boolean;
 }
 
 export interface BannerInput {
@@ -28,6 +31,10 @@ export interface BannerInput {
   simulatedInBrowser?: boolean;
   /** Extra notes (for example, why a device could not be identified). */
   notes?: readonly (Message | string)[];
+  /** The app is on a real device: remind that its values are still to be checked there. */
+  realDevice?: { unverified: boolean };
+  /** The app went back to the twin because the real device did not work out. */
+  fallback?: Fallback;
 }
 
 const FAILURE_KEY: Record<string, Key> = {
@@ -44,6 +51,18 @@ export function computeBanners(input: BannerInput): Banner[] {
   const out: Banner[] = [];
   if (input.simulatedInBrowser) out.push({ id: "simulated", level: "info", text: t("banner.simulatedInBrowser") });
   if (input.unsupported) out.push({ id: "unsupported", level: "error", text: t("banner.unsupported") });
+  if (input.realDevice?.unverified) out.push({ id: "real-check", level: "info", text: t("real.check") });
+  const fb = input.fallback;
+  if (fb?.reason === "cancelled") {
+    out.push({ id: "real-cancelled", level: "info", text: t("real.fallback.cancelled"), tryReal: true });
+  } else if (fb) {
+    out.push({
+      id: `real-${fb.reason}`,
+      level: "warning",
+      text: t(fb.reason === "lost" ? "real.fallback.lost" : "real.fallback.failed"),
+      tryReal: true,
+    });
+  }
 
   const tr = input.transport;
   if (tr?.status === "failed") {

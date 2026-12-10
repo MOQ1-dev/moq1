@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { failureOf, WebBluetoothTransport, type BluetoothLike } from "../src/transport/webbluetooth";
+import { failureOf, isWebBluetoothSupported, WebBluetoothTransport, type BluetoothLike } from "../src/transport/webbluetooth";
 import type { TransportState } from "../src/transport/types";
 import { flush } from "./helpers";
 
@@ -221,6 +221,46 @@ describe("WebBluetoothTransport", () => {
     await t.subscribe("char-n");
     server.chars.get("char-n")?.push([7]);
     expect(got).toEqual([[7]]);
+  });
+
+  it("gives up after its reconnect attempts and reports a failed link, so the app can go back to the twin", async () => {
+    const server = new FakeServer();
+    const { bluetooth, drop } = fakeBluetooth(server);
+    const t = new WebBluetoothTransport({
+      requestOptions: { filters: [{ services: ["scan-1"] }], optionalServices: ["svc-1"] },
+      platforms: [{ id: "p-1", services: ["scan-1"] }],
+      serviceOf: () => "svc-1",
+      bluetooth,
+      maxReconnects: 2,
+    });
+    await t.connect();
+    const states: TransportState[] = [];
+    t.onState((s) => states.push(s));
+    server.connect = async () => {
+      throw Object.assign(new Error("out of range"), { name: "NetworkError" });
+    };
+    server.connected = false;
+    drop();
+    expect(states.at(-1)).toMatchObject({ status: "reconnecting", attempt: 1 });
+    await vi.advanceTimersByTimeAsync(601);
+    await flush();
+    expect(states.at(-1)).toMatchObject({ status: "reconnecting", attempt: 2 });
+    await vi.advanceTimersByTimeAsync(1201);
+    await flush();
+    expect(states.at(-1)).toMatchObject({ status: "failed", failure: "gatt", reason: "the band disconnected" });
+    // it stopped: no further attempt is scheduled
+    const count = states.length;
+    await vi.advanceTimersByTimeAsync(20_000);
+    await flush();
+    expect(states.length).toBe(count);
+  });
+
+  it("treats a navigator.bluetooth without requestDevice as unsupported", () => {
+    vi.stubGlobal("navigator", { bluetooth: {} });
+    expect(isWebBluetoothSupported()).toBe(false);
+    vi.stubGlobal("navigator", { bluetooth: { requestDevice: () => Promise.resolve() } });
+    expect(isWebBluetoothSupported()).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it("reconnects with backoff after the band disconnects and starts notifications again", async () => {

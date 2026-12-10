@@ -23,6 +23,10 @@ h1, h2 { font: inherit; margin: 0 0 14px; }
 .ok { color: #55ff55; }
 .typing .t { clip-path: inset(0 100% 0 0); animation-name: type; animation-fill-mode: both; }
 @keyframes type { to { clip-path: inset(0 0 0 0); } }
+/* the stand page: two tracks and the device names, each a short block under the hero line */
+.track { border-left: 2px solid #555; padding-left: 12px; }
+.trk { color: #ffff55; }
+.tracks a { color: #55ffff; }
 .ask-label { margin-bottom: 4px; }
 .menu + .ask-label { margin-top: 22px; }  /* the agent prompt sits below the menu: the keys first, then what to paste */
 .ask { border-left: 2px solid #555; padding-left: 12px; }

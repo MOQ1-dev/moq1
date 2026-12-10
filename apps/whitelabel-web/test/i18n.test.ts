@@ -139,7 +139,7 @@ describe("t()", () => {
     expect(t("bar.simulated")).toBe("simulada");
     setLang("pt", { persist: false });
     setLang("es", { persist: false });
-    expect(t("bar.real")).toBe("pulsera real");
+    expect(t("bar.connectReal")).toBe("conectar dispositivo real");
     off();
     setLang("fr", { persist: false });
     expect(seen).toEqual(["pt", "es"]);

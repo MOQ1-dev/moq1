@@ -6,8 +6,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fault, resetTwin, setField } from "./twin";
 
-test.beforeEach(async () => {
+test.beforeEach(async ({ page }) => {
   await resetTwin();
+  // the "connect real device" button shows only where web bluetooth exists; chromium on linux CI
+  // has none, so give every page a stub (never called here) to check the button's words too
+  await page.addInitScript(() => {
+    const bluetooth = { requestDevice: async () => Promise.reject(Object.assign(new Error("NotFoundError"), { name: "NotFoundError" })) };
+    Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => bluetooth });
+  });
 });
 
 test.afterEach(async () => {
@@ -18,7 +24,7 @@ test("?lang=fr shows the interface in French, with the English-wins line", async
   await page.goto("/?lang=fr");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByTestId("mode-sim")).toHaveText("simulé");
-  await expect(page.getByTestId("mode-ble")).toHaveText("bracelet réel");
+  await expect(page.getByTestId("mode-ble")).toHaveText("connecter un appareil réel");
   await expect(page.getByTestId("link-status")).toHaveText("connecté");
   await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
   await expect(page.getByTestId("tab-workouts")).toHaveText("séances");
@@ -73,16 +79,16 @@ test("the switcher cycles EN, PT-BR, ES, FR in place and keeps ?lang= in the add
 
   await page.getByTestId("lang-switch").click();
   await expect(page.getByTestId("lang-switch")).toHaveText("ES");
-  await expect(page.getByTestId("mode-ble")).toHaveText("pulsera real");
+  await expect(page.getByTestId("mode-ble")).toHaveText("conectar dispositivo real");
   expect(new URL(page.url()).searchParams.get("lang")).toBe("es");
 
   await page.getByTestId("lang-switch").click();
   await expect(page.getByTestId("lang-switch")).toHaveText("FR");
-  await expect(page.getByTestId("mode-ble")).toHaveText("bracelet réel");
+  await expect(page.getByTestId("mode-ble")).toHaveText("connecter un appareil réel");
 
   await page.getByTestId("lang-switch").click();
   await expect(page.getByTestId("lang-switch")).toHaveText("EN");
-  await expect(page.getByTestId("mode-ble")).toHaveText("real band");
+  await expect(page.getByTestId("mode-ble")).toHaveText("connect real device");
   await expect(page.getByTestId("translation-note")).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("lang")).toBe("en");
 

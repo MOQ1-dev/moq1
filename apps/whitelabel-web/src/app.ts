@@ -26,6 +26,8 @@ import { ALL_MODULES, gateModules, type FeatureModule, type Gated } from "./modu
 import { ConsentStore } from "./privacy/consent";
 import { dropLegacyOutbox, onStorageChange } from "./privacy/data";
 import { PrivacyView } from "./privacy/ui";
+import { fallbackOf, pageRealSupport, type Fallback } from "./realdevice";
+import { realNotice } from "./real-notice";
 import { createServices, type Services } from "./services";
 import { Session, type Conditions } from "./session";
 import { HistoryStore, defaultStorage } from "./store";
@@ -94,6 +96,14 @@ export class App {
   private transportState: TransportState | undefined;
   private conditions: Conditions | undefined;
   private unsupported = false;
+  /** The permission notice is open (the user asked for a real device and has not decided yet). */
+  private noticeOpen = false;
+  /** The app went back to the twin because the real device did not work out. */
+  private fallback: Fallback | null = null;
+  /** "continue to the chooser" was pressed and the connect has not settled yet (see settleFocus). */
+  private focusAfterConnect = false;
+  /** The real link was up at some point since the last connect (a later failure is a lost link). */
+  private realWasUp = false;
   private notes: Message[];
   private readonly linkLog: string[] = [];
   private offSession: (() => void)[] = [];
@@ -102,6 +112,7 @@ export class App {
 
   private readonly bar = h("header", { class: "bar" });
   private readonly banners = h("div", { class: "banners", "data-testid": "banners", role: "status" });
+  private readonly notice = h("div", { class: "notice-slot", "data-testid": "notice-slot" });
   private readonly nav = h("nav", { class: "tabs", "data-testid": "tabs" });
   private readonly host = h("main", { class: "module-host", "data-testid": "module-host" });
   private readonly about = h("details", { class: "about", "data-testid": "about" });
@@ -140,7 +151,7 @@ export class App {
   }
 
   start(): void {
-    fill(this.root, this.bar, this.privacy.slot, this.banners, this.nav, this.host, this.about, this.aboutApp, this.privacy.panel, this.footer);
+    fill(this.root, this.bar, this.privacy.slot, this.banners, this.notice, this.nav, this.host, this.about, this.aboutApp, this.privacy.panel, this.footer);
     this.renderAll();
     this.privacy.render(); // redrawn on its own when the consent, the saved data or the language changes
     onLangChange(() => this.onLanguage());
@@ -173,11 +184,17 @@ export class App {
 
   // --- connecting
 
-  private async connect(kind: TransportKind): Promise<void> {
+  /** Open the link to the twin (`sim`) or to a real device (`ble`). For `ble` this must run inside
+   *  the click that the user made, because the browser's chooser needs that gesture. `fallback` is
+   *  set only when the app comes back to the twin by itself, so the banner can say why. */
+  private async connect(kind: TransportKind, fallback: Fallback | null = null): Promise<void> {
     const generation = ++this.generation;
     this.teardown();
     this.mode = kind;
     this.unsupported = false;
+    this.noticeOpen = false;
+    this.fallback = fallback;
+    this.realWasUp = false;
     this.notes = this.notes.filter(isBrandNote);
     this.transportState = undefined;
     this.conditions = undefined;
@@ -208,6 +225,11 @@ export class App {
     this.resolution = resolution;
     const target = targetOf(resolution);
     if (!target) {
+      if (kind === "ble") {
+        // the link is up but the device is not one the app knows: back to the twin, and say so
+        await this.connect("sim", { reason: "failed" });
+        return;
+      }
       this.notes.push(resolution.kind === "none" ? resolution.note : msg("note.noDeviceChosen"));
       this.renderAll();
       return;
@@ -242,6 +264,21 @@ export class App {
     this.conditions = session.conditions();
     this.renderAll();
     this.select(this.activeId && this.gated.enabled.some((m) => m.id === this.activeId) ? this.activeId : this.gated.enabled[0]?.id);
+    this.settleFocus();
+  }
+
+  /** After "continue to the chooser" has settled, put focus where the user needs to look next:
+   *  the device name on a real device, or the banner that says why the app went back to the twin.
+   *  Never at app start (the flag is only set by the continue button). */
+  private settleFocus(): void {
+    if (!this.focusAfterConnect) return;
+    if (this.mode === "ble") {
+      this.focusAfterConnect = false;
+      this.bar.querySelector<HTMLElement>('[data-testid="real-name"]')?.focus();
+    } else if (this.fallback) {
+      this.focusAfterConnect = false;
+      this.banners.querySelector<HTMLElement>('[data-testid^="banner-real-"][tabindex]')?.focus();
+    }
   }
 
   private deviceInfo(target: Target): DeviceInfo {
@@ -330,6 +367,18 @@ export class App {
 
   private onTransportState(state: TransportState): void {
     this.transportState = state;
+    if (this.mode === "ble") {
+      if (state.status === "connected") this.realWasUp = true;
+      // the chooser was closed, the link failed, or the reconnect attempts gave up: back to the twin
+      const fb = fallbackOf(state, this.realWasUp);
+      if (fb) {
+        const generation = this.generation;
+        // after the transport has finished reporting (it is still inside its own failure path)
+        queueMicrotask(() => {
+          if (this.generation === generation) void this.connect("sim", fb);
+        });
+      }
+    }
     const stamp = fmtTime(Date.now());
     this.linkLog.push(`${stamp} ${state.status}${state.attempt ? ` #${state.attempt}` : ""}${state.reason ? ` (${state.reason})` : ""}`);
     if (this.linkLog.length > LINK_LOG_LENGTH) this.linkLog.shift();
@@ -381,6 +430,7 @@ export class App {
   private renderAll(): void {
     this.renderBar();
     this.renderBanners();
+    this.renderNotice();
     this.renderNav();
     this.renderAbout();
     this.renderAboutApp();
@@ -433,17 +483,40 @@ export class App {
     const battery = this.conditions?.battery;
     const env = pageEnv();
     const embedded = isEmbedded(env.search);
-    const modeButton = (kind: TransportKind, label: string) =>
-      h(
-        "button",
-        {
-          class: "toggle",
-          "data-testid": `mode-${kind}`,
-          "aria-pressed": String(this.mode === kind),
-          onclick: () => void this.connect(kind),
-        },
-        label,
-      );
+    const real = this.mode === "ble";
+    const support = pageRealSupport();
+    const realName = this.transport?.identity().name;
+    // the bar is drawn again as the link and the battery change: keep focus on the control that had
+    // it (the device name, the language switch, the source buttons), so a keyboard user is not lost
+    const active = document.activeElement;
+    const focusedId = active && this.bar.contains(active) ? active.getAttribute("data-testid") : null;
+    // The twin is the default. While on it, "connect real device" opens the notice (the chooser is
+    // opened from the notice's own button); while on a real device, "back to the twin" is one tap.
+    const sourceControl = real
+      ? h(
+          "div",
+          { class: "toggles", role: "group", "aria-label": t("bar.sourceGroup") },
+          h("button", { class: "toggle", "data-testid": "mode-sim", "aria-pressed": "false", onclick: () => void this.connect("sim") }, t("bar.backToTwin")),
+          h("span", { class: "toggle-label", "data-testid": "mode-ble", "aria-current": "true" }, t("bar.realActive")),
+        )
+      : support === "yes"
+        ? h(
+            "div",
+            { class: "toggles", role: "group", "aria-label": t("bar.sourceGroup") },
+            h("span", { class: "toggle-label", "data-testid": "mode-sim", "aria-current": "true" }, t("bar.simulated")),
+            h("button", { class: "toggle", "data-testid": "mode-ble", "aria-expanded": String(this.noticeOpen), onclick: () => this.openNotice() }, t("bar.connectReal")),
+          )
+        : // no web bluetooth here: still say the app is on the twin, and why there is no button
+          h(
+            "div",
+            { class: "toggles", role: "group", "aria-label": t("bar.sourceGroup") },
+            h("span", { class: "toggle-label", "data-testid": "mode-sim", "aria-current": "true" }, t("bar.simulated")),
+            h(
+              "span",
+              { class: "muted real-reason", "data-testid": "real-unsupported", "data-reason": support },
+              t(support === "insecure" ? "real.unsupported.insecure" : "real.unsupported.noBluetooth"),
+            ),
+          );
     fill(
       this.bar,
       h(
@@ -471,9 +544,11 @@ export class App {
           t(STATUS_KEY[status], { attempt: state?.attempt ?? 0 }),
         ),
         // embedded in another page (the Playground): that page owns the band source and the device
-        embedded
-          ? null
-          : h("div", { class: "toggles", role: "group", "aria-label": t("bar.sourceGroup") }, modeButton("sim", t("bar.simulated")), modeButton("ble", t("bar.real"))),
+        embedded ? null : sourceControl,
+        // the name the browser reports, so a visitor can match it to the sticker on the device
+        !embedded && real
+          ? h("span", { class: "real-name", "data-testid": "real-name", tabindex: "-1" }, realName && realName.length > 0 ? realName : t("real.noName"))
+          : null,
         // the default local setup keeps its bar as it was; hosted and embedded get the brand picker
         this.twinSource().kind !== "websocket" ? brandPicker() : null,
         // embedded: the page's own [L] switch drives the language (moq1:lang), so no second picker
@@ -492,6 +567,10 @@ export class App {
         ),
       ),
     );
+    if (focusedId) {
+      const again = [...this.bar.querySelectorAll<HTMLElement>("[data-testid]")].find((el) => el.getAttribute("data-testid") === focusedId);
+      again?.focus();
+    }
   }
 
   private renderBanners(): void {
@@ -501,18 +580,74 @@ export class App {
       conditions: this.conditions,
       notes: this.notes,
       simulatedInBrowser: this.mode === "sim" && this.twinSource().kind !== "websocket",
+      // on a real device, say that the values are to be checked there while any capability is unverified
+      realDevice: this.mode === "ble" && this.capabilities ? { unverified: this.hasUnverified() } : undefined,
+      fallback: this.fallback ?? undefined,
     });
+    const fallbackHadFocus = this.banners.contains(document.activeElement) && /^banner-real-(cancelled|failed|lost)$/.test(document.activeElement?.getAttribute("data-testid") ?? "");
     fill(
       this.banners,
       ...items.map((b) =>
         h(
           "div",
-          { class: `banner ${b.level}`, "data-testid": `banner-${b.id}` },
+          { class: `banner ${b.level}`, "data-testid": `banner-${b.id}`, ...(b.tryReal ? { tabindex: "-1" } : {}) },
           h("span", {}, b.text),
           b.retry ? h("button", { onclick: () => void this.connect(this.mode) }, t("banner.retry")) : null,
+          b.tryReal ? h("button", { "data-testid": "real-try-again", onclick: () => this.openNotice() }, t("real.tryAgain")) : null,
         ),
       ),
     );
+    if (fallbackHadFocus) this.banners.querySelector<HTMLElement>('[data-testid^="banner-real-"][tabindex]')?.focus();
+  }
+
+  /** Is any capability of the connected device below `verified`? (Today every one is.) */
+  private hasUnverified(): boolean {
+    return CAPABILITY_IDS.some((id) => {
+      const c = this.capabilities?.[id];
+      return !!c?.available && c.confidence !== "verified";
+    });
+  }
+
+  // --- the real-device notice
+
+  /** Show the permission notice. Nothing is asked of the browser yet, and the twin keeps running. */
+  private openNotice(): void {
+    if (this.mode === "ble" || pageRealSupport() !== "yes") return;
+    this.noticeOpen = true;
+    this.fallback = null;
+    this.renderBanners();
+    this.renderBar();
+    this.renderNotice();
+    this.notice.querySelector<HTMLElement>('[data-testid="real-notice"]')?.focus();
+  }
+
+  private closeNotice(): void {
+    this.noticeOpen = false;
+    this.renderNotice();
+    this.renderBar();
+    this.bar.querySelector<HTMLElement>('[data-testid="mode-ble"]')?.focus();
+  }
+
+  /** "continue to the chooser": the click handler that calls this is the user gesture the browser
+   *  wants, so connect() reaches `requestDevice` before its first await. */
+  private continueToChooser(): void {
+    this.focusAfterConnect = true;
+    void this.connect("ble");
+  }
+
+  private renderNotice(): void {
+    const hadFocus = this.notice.contains(document.activeElement);
+    fill(
+      this.notice,
+      this.noticeOpen
+        ? realNotice({
+            enabledModules: (this.gated?.enabled ?? []).map((m) => m.id),
+            onContinue: () => this.continueToChooser(),
+            onCancel: () => this.closeNotice(),
+          })
+        : null,
+    );
+    if (hadFocus && this.noticeOpen) this.notice.querySelector<HTMLElement>('[data-testid="real-notice"]')?.focus();
   }
 
   private renderNav(): void {

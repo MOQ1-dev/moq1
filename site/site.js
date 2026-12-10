@@ -24,7 +24,17 @@
     rsvAge: "buyers must be 18 or older, or buy through a parent or guardian. no payments are taken.",
     back: "back to MOQ1.dev",
     legal: "wellness, not medical · provided as-is ·",
-    legalLink: "disclaimer and privacy"
+    legalLink: "disclaimer and privacy",
+    standLine: "bring your agent. it reads our docs and builds your app. your app talks to a real band, here.",
+    standWebHead: "web · about 5 minutes",
+    standWeb: "chrome on a laptop or an android phone (web bluetooth). your agent builds a web app and runs it.",
+    standAndroidHead: "android · takes longer",
+    standAndroid: "if you brought a laptop with android studio, your agent builds a native kotlin app for an android phone over BLE. you need android studio, a USB cable and developer mode on the phone.",
+    standDevicesHead: "the devices",
+    standDevices: "ask the crew which one is free. one app per device at a time.",
+    standTwin: "no device free, or bluetooth fails? your app runs on the twin, the same protocol in software, on both tracks. switch to a real device when one is free.",
+    standDesign: "design your app first. open the app config in the playground, pick a template, save moq1.app.json.",
+    standAsk: "clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md, then read docs/agents/studio.md. talk to me in my language. if i have a moq1.app.json (designed in the playground's app config), build from it. if not, ask me what i want, write a moq1.app.json with the template starter and my choices, and check it with `moq1 app validate moq1.app.json`. build the web app with `moq1 app new --from moq1.app.json --platform web` and run it. if i brought a laptop with android studio and want a native android app, follow docs/integrate/android.md instead. then ask me which device i hold, band 1, band 2, ring 1 or ring 2 (the name on its sticker), and connect to it with the app's connect real device control. if that device is busy or bluetooth fails, keep the app on the twin and tell me. wellness only, no diagnosis, no medical claims."
   },
   pt: {
     crew: "MOQ1.dev, de uma pequena equipe de pessoas curiosas em shenzhen",
@@ -46,7 +56,17 @@
     rsvAge: "compradores precisam ter 18 anos ou mais, ou comprar por meio de um responsável. nenhum pagamento é feito.",
     back: "voltar para MOQ1.dev",
     legal: "bem-estar, não médico · fornecido no estado em que se encontra ·",
-    legalLink: "aviso legal e privacidade"
+    legalLink: "aviso legal e privacidade",
+    standLine: "traga o seu agente. ele lê os nossos docs e constrói o seu app. o seu app fala com uma pulseira de verdade, aqui.",
+    standWebHead: "web · cerca de 5 minutos",
+    standWeb: "chrome em um notebook ou em um celular android (web bluetooth). o seu agente constrói um app web e o executa.",
+    standAndroidHead: "android · leva mais tempo",
+    standAndroid: "se você trouxe um notebook com android studio, o seu agente constrói um app kotlin nativo para um celular android via BLE. você precisa do android studio, de um cabo USB e do modo desenvolvedor no celular.",
+    standDevicesHead: "os dispositivos",
+    standDevices: "pergunte à equipe qual está livre. um app por dispositivo de cada vez.",
+    standTwin: "nenhum dispositivo livre, ou o bluetooth falhou? o seu app roda no gêmeo digital, o mesmo protocolo em software, nas duas trilhas. troque para um dispositivo real quando um estiver livre.",
+    standDesign: "desenhe o seu app primeiro. abra a configuração de app no playground, escolha um modelo, salve o moq1.app.json.",
+    standAsk: "clone https://github.com/MOQ1-dev/moq1 e siga o AGENTS.md, depois leia docs/agents/studio.md. fale comigo no meu idioma. se eu tiver um moq1.app.json (desenhado na configuração de app do playground), construa a partir dele. se não, pergunte o que eu quero, escreva um moq1.app.json com o modelo starter e as minhas escolhas, e confira com `moq1 app validate moq1.app.json`. construa o app web com `moq1 app new --from moq1.app.json --platform web` e rode. se eu trouxe um notebook com android studio e quero um app android nativo, siga docs/integrate/android.md. depois pergunte qual dispositivo eu estou segurando, band 1, band 2, ring 1 ou ring 2 (o nome na etiqueta), e conecte a ele com o controle de conectar dispositivo real do app. se o dispositivo estiver ocupado ou o bluetooth falhar, mantenha o app no gêmeo digital e me avise. só bem-estar, sem diagnóstico e sem alegações médicas."
   },
   es: {
     crew: "MOQ1.dev, de un pequeño equipo de personas curiosas en shenzhen",
@@ -68,7 +88,17 @@
     rsvAge: "los compradores deben tener 18 años o más, o comprar a través de un padre, madre o tutor. no se cobra nada.",
     back: "volver a MOQ1.dev",
     legal: "bienestar, no médico · proporcionado tal cual ·",
-    legalLink: "aviso legal y privacidad"
+    legalLink: "aviso legal y privacidad",
+    standLine: "trae a tu agente. lee nuestros docs y construye tu app. tu app habla con una pulsera de verdad, aquí.",
+    standWebHead: "web · unos 5 minutos",
+    standWeb: "chrome en un portátil o en un teléfono android (web bluetooth). tu agente construye una app web y la ejecuta.",
+    standAndroidHead: "android · lleva más tiempo",
+    standAndroid: "si trajiste un portátil con android studio, tu agente construye una app nativa en kotlin para un teléfono android por BLE. necesitas android studio, un cable USB y el modo desarrollador en el teléfono.",
+    standDevicesHead: "los dispositivos",
+    standDevices: "pregunta al equipo cuál está libre. una app por dispositivo a la vez.",
+    standTwin: "¿ningún dispositivo libre, o falla el bluetooth? tu app corre en el gemelo digital, el mismo protocolo en software, en las dos rutas. pasa a un dispositivo real cuando haya uno libre.",
+    standDesign: "diseña tu app primero. abre la configuración de app en el playground, elige una plantilla, guarda el moq1.app.json.",
+    standAsk: "clona https://github.com/MOQ1-dev/moq1 y sigue su AGENTS.md, luego lee docs/agents/studio.md. háblame en mi idioma. si tengo un moq1.app.json (diseñado en la configuración de app del playground), construye a partir de él. si no, pregúntame qué quiero, escribe un moq1.app.json con la plantilla starter y mis elecciones, y compruébalo con `moq1 app validate moq1.app.json`. construye la app web con `moq1 app new --from moq1.app.json --platform web` y ejecútala. si traje un portátil con android studio y quiero una app android nativa, sigue docs/integrate/android.md. después pregúntame qué dispositivo tengo, band 1, band 2, ring 1 o ring 2 (el nombre de su etiqueta), y conéctate a él con el control de conectar dispositivo real de la app. si ese dispositivo está ocupado o el bluetooth falla, deja la app en el gemelo digital y avísame. solo bienestar, sin diagnóstico ni afirmaciones médicas."
   },
   fr: {
     crew: "MOQ1.dev, par une petite équipe de personnes curieuses à shenzhen",
@@ -90,7 +120,17 @@
     rsvAge: "les acheteurs doivent avoir 18 ans ou plus, ou acheter par l'intermédiaire d'un parent ou tuteur. aucun paiement n'est pris.",
     back: "retour à MOQ1.dev",
     legal: "bien-être, pas médical · fourni tel quel ·",
-    legalLink: "avertissement et confidentialité"
+    legalLink: "avertissement et confidentialité",
+    standLine: "amène ton agent. il lit nos docs et construit ton app. ton app parle à un bracelet réel, ici.",
+    standWebHead: "web · environ 5 minutes",
+    standWeb: "chrome sur un ordinateur portable ou un téléphone android (web bluetooth). ton agent construit une app web et la lance.",
+    standAndroidHead: "android · prend plus de temps",
+    standAndroid: "si tu as apporté un ordinateur portable avec android studio, ton agent construit une app kotlin native pour un téléphone android en BLE. il faut android studio, un câble USB et le mode développeur sur le téléphone.",
+    standDevicesHead: "les appareils",
+    standDevices: "demande à l'équipe lequel est libre. une app par appareil à la fois.",
+    standTwin: "aucun appareil libre, ou le bluetooth échoue ? ton app tourne sur le jumeau numérique, le même protocole en logiciel, dans les deux parcours. passe à un appareil réel dès qu'il y en a un de libre.",
+    standDesign: "conçois ton app d'abord. ouvre la configuration d'app dans le playground, choisis un modèle, enregistre le moq1.app.json.",
+    standAsk: "clone https://github.com/MOQ1-dev/moq1 et suis son AGENTS.md, puis lis docs/agents/studio.md. parle-moi dans ma langue. si j'ai un moq1.app.json (conçu dans la configuration d'app du playground), construis à partir de lui. sinon, demande-moi ce que je veux, écris un moq1.app.json avec le modèle starter et mes choix, et vérifie-le avec `moq1 app validate moq1.app.json`. construis l'app web avec `moq1 app new --from moq1.app.json --platform web` et lance-la. si j'ai apporté un ordinateur portable avec android studio et que je veux une app android native, suis docs/integrate/android.md. ensuite demande-moi quel appareil j'ai, band 1, band 2, ring 1 ou ring 2 (le nom sur son autocollant), et connecte-toi avec le contrôle de connexion à l'appareil réel de l'app. si cet appareil est occupé ou si le bluetooth échoue, laisse l'app sur le jumeau numérique et dis-le-moi. bien-être uniquement, sans diagnostic ni allégation médicale."
   }
   };
 
@@ -131,7 +171,9 @@
     if (enter && !isHome(enter)) enter.setAttribute("href", T[l].manual);
     var links = document.querySelectorAll("a[href^='/']");
     for (var j = 0; j < links.length; j++) {
-      links[j].setAttribute("href", links[j].getAttribute("href").split("?")[0] + "?lang=" + l);
+      var parts = links[j].getAttribute("href").split("#");
+      var hash = parts.length > 1 ? "#" + parts.slice(1).join("#") : "";
+      links[j].setAttribute("href", parts[0].split("?")[0] + "?lang=" + l + hash);
     }
     if (out) out.textContent = "";
     if (persist) {

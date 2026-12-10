@@ -503,8 +503,17 @@ then open `http://localhost:5173/?lang={lang}`.
 
 the twin is a simulator: every heart rate, step count and night of sleep you see is made up.
 nothing in the device specs is verified on a real band yet, so the fields this app uses have a
-confidence below `verified` (the app shows it for the ones that matter). press "real band" in the
-top bar to try web bluetooth in chrome.
+confidence below `verified` (the app shows it for the ones that matter).
+
+## connect a real device
+
+in chrome or edge, press "connect real device" in the top bar: the app shows what it reads, then
+the browser's own chooser opens. if the device does not connect, the app goes back to the twin by
+itself. web bluetooth needs a secure page: `http://localhost:5173` is one, a plain `http://`
+address on your network is not. on an android phone, forward the port over usb: open
+`chrome://inspect/#devices` on the laptop, add the rule 5173 to localhost:5173, then open
+`http://localhost:5173` in chrome on the phone (steps in `docs/agents/studio.md`). nothing in the
+specs is verified on hardware yet.
 
 {preview}
 

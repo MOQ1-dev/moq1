@@ -99,9 +99,47 @@ test("a brand that is not shipped is ignored with a note", async ({ page }) => {
 });
 
 test("Real band stays available for a desktop Chrome with a band; the source toggle is there", async ({ page }) => {
+  // chromium on linux CI has no web bluetooth: a stub stands in for desktop chrome's (never called)
+  await page.addInitScript(() => {
+    const bluetooth = { requestDevice: async () => Promise.reject(Object.assign(new Error("NotFoundError"), { name: "NotFoundError" })) };
+    Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => bluetooth });
+  });
   await page.goto("/app/");
-  await expect(page.getByTestId("mode-sim")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("mode-sim")).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("mode-ble")).toBeVisible();
+  await expect(page.getByTestId("mode-ble")).toHaveText("connect real device");
+});
+
+test("the hosted app shows the notice before the chooser, and a closed chooser stays on the twin, with no CSP violation", async ({ page, baseURL }) => {
+  const seen = watch(page);
+  await page.addInitScript(() => {
+    const bluetooth = {
+      calls: 0,
+      requestDevice: async () => {
+        bluetooth.calls += 1;
+        throw Object.assign(new Error("NotFoundError"), { name: "NotFoundError" });
+      },
+    };
+    Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => bluetooth });
+  });
+  await page.goto("/app/");
+  await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
+  await page.getByTestId("mode-ble").click();
+  await expect(page.getByTestId("real-notice")).toBeFocused();
+  expect(await page.evaluate(() => (navigator as unknown as { bluetooth: { calls: number } }).bluetooth.calls)).toBe(0);
+  await page.getByTestId("real-continue").click();
+  await expect(page.getByTestId("banner-real-cancelled")).toBeVisible();
+  await expect(page.getByTestId("banner-simulated")).toBeVisible();
+  await expect(page.getByTestId("live-hr")).toHaveText(/^\d{2,3}$/);
+  expect(seen.origins()).toEqual([new URL(baseURL as string).origin]);
+  expect(seen.violations()).toEqual([]);
+});
+
+test("the hosted app hides the control where the browser has no web bluetooth, and says why", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => undefined }));
+  await page.goto("/app/");
+  await expect(page.getByTestId("real-unsupported")).toContainText("no web bluetooth");
+  await expect(page.getByTestId("mode-ble")).toHaveCount(0);
 });
 
 test("fits a 360 px phone", async ({ page }) => {

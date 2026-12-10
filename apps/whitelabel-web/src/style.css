@@ -154,9 +154,70 @@ button.toggle[aria-pressed="true"] {
   color: var(--moq-color-on-brand);
 }
 
+/* the current source, shown next to the button that switches to the other one */
+.toggle-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.9rem;
+  background: var(--moq-color-brand);
+  color: var(--moq-color-on-brand);
+}
+
+button.toggle,
+.toggle-label {
+  min-height: 44px;
+}
+
+.real-name {
+  font-size: 0.85rem;
+  font-weight: var(--moq-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.real-reason {
+  font-size: 0.85rem;
+  max-width: 100%;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--moq-space-3);
+}
+
+.notice-actions button,
+.banner button {
+  min-height: 44px;
+}
+
+.real-notice:focus-visible {
+  outline: 2px solid var(--moq-color-focus);
+  outline-offset: 2px;
+}
+
 button.primary {
   background: var(--moq-color-brand);
   color: var(--moq-color-on-brand);
+}
+
+/* a phone: every control on the bar is a comfortable touch target and nothing pushes the page wide */
+@media (max-width: 600px) {
+  .bar {
+    gap: var(--moq-space-2) var(--moq-space-3);
+  }
+  button.lang-switch,
+  .brand-picker select {
+    min-height: 44px;
+  }
+  button.lang-switch {
+    min-width: 44px;
+  }
+  .controls {
+    max-width: 100%;
+  }
+  .banner {
+    flex-wrap: wrap;
+  }
 }
 
 /* the brand's accent: the workout start button */

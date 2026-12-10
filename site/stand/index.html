@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stand · MOQ1.dev</title>
+<meta name="description" content="bring your agent. it reads our docs and builds your app. your app talks to a real band, here.">
+<meta property="og:title" content="stand · MOQ1.dev">
+<meta property="og:description" content="bring your agent. it reads our docs and builds your app. your app talks to a real band, here.">
+<meta property="og:url" content="https://moq1.dev/stand/">
+<link rel="canonical" href="https://moq1.dev/stand/">
+<meta property="og:image" content="https://moq1.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-manual-url="https://github.com/MOQ1-dev/manual">
+<main class="term">
+  <img class="mark" src="/mark-white.svg" alt="" aria-hidden="true" width="32" height="32">
+  <p class="prompt"><span class="path">C:\MOQ1&gt;</span> stand<span class="caret" aria-hidden="true"></span></p>
+
+  <section class="hero">
+    <p class="answer" data-i18n="standLine">bring your agent. it reads our docs and builds your app. your app talks to a real band, here.</p>
+  </section>
+
+  <section class="tracks">
+    <p class="track"><span class="trk" data-i18n="standWebHead">web · about 5 minutes</span><br><span data-i18n="standWeb">chrome on a laptop or an android phone (web bluetooth). your agent builds a web app and runs it.</span></p>
+    <p class="track"><span class="trk" data-i18n="standAndroidHead">android · takes longer</span><br><span data-i18n="standAndroid">if you brought a laptop with android studio, your agent builds a native kotlin app for an android phone over BLE. you need android studio, a USB cable and developer mode on the phone.</span></p>
+    <p class="track"><span class="trk" data-i18n="standDevicesHead">the devices</span><br><code>band 1 · band 2 · ring 1 · ring 2</code><br><span data-i18n="standDevices">ask the crew which one is free. one app per device at a time.</span></p>
+    <p data-i18n="standTwin">no device free, or bluetooth fails? your app runs on the twin, the same protocol in software, on both tracks. switch to a real device when one is free.</p>
+    <p><a href="/playground/#studio" data-i18n="standDesign">design your app first. open the app config in the playground, pick a template, save moq1.app.json.</a></p>
+  </section>
+
+  <p class="ask-label" data-i18n="askLabel">give this to your agent:</p>
+  <p class="ask"><code id="ask" data-i18n="standAsk">clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md, then read docs/agents/studio.md. talk to me in my language. if i have a moq1.app.json (designed in the playground's app config), build from it. if not, ask me what i want, write a moq1.app.json with the template starter and my choices, and check it with `moq1 app validate moq1.app.json`. build the web app with `moq1 app new --from moq1.app.json --platform web` and run it. if i brought a laptop with android studio and want a native android app, follow docs/integrate/android.md instead. then ask me which device i hold, band 1, band 2, ring 1 or ring 2 (the name on its sticker), and connect to it with the app's connect real device control. if that device is busy or bluetooth fails, keep the app on the twin and tell me. wellness only, no diagnosis, no medical claims.</code>
+    <button type="button" id="copy" class="js-only" aria-label="copy the prompt">[COPY]</button></p>
+
+  <nav class="menu" aria-label="menu">
+    <a id="m-enter" href="https://github.com/MOQ1-dev" data-home><span class="key">[ENTER]</span> <span data-i18n="back">back to MOQ1.dev</span></a>
+    <button type="button" id="m-lang" class="js-only"><span class="key">[L]</span> <span data-i18n="language">language:</span> <span id="lang-now">EN</span></button>
+  </nav>
+
+  <p id="out" class="out" role="status" aria-live="polite"></p>
+  <p class="out">MOQ1.dev</p>
+  <footer class="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a id="legal-link" href="/legal/" data-i18n="legalLink">disclaimer and privacy</a></footer>
+</main>
+<script src="/site.js"></script>
+</body>
+</html>

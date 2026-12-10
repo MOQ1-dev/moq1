@@ -47,7 +47,13 @@ export interface WebBluetoothOptions {
   serviceOf: (charUuid: string) => string | undefined;
   bluetooth?: BluetoothLike;
   backoff?: BackoffOptions;
+  /** Reconnect attempts after a lost link before the transport gives up (state `failed`). */
+  maxReconnects?: number;
 }
+
+/** About 17 s of trying with the default backoff: long enough for a band that stepped out of range
+ *  for a moment, short enough that a visitor is not left looking at a spinner. */
+export const DEFAULT_MAX_RECONNECTS = 5;
 
 export function webBluetooth(): BluetoothLike | undefined {
   const nav = globalThis.navigator as { bluetooth?: BluetoothLike } | undefined;
@@ -55,7 +61,7 @@ export function webBluetooth(): BluetoothLike | undefined {
 }
 
 export function isWebBluetoothSupported(): boolean {
-  return webBluetooth() !== undefined;
+  return typeof webBluetooth()?.requestDevice === "function";
 }
 
 /** Where an error came from: the device chooser (`request`) or the GATT work after it (`gatt`). */
@@ -268,8 +274,27 @@ export class WebBluetoothTransport extends BaseTransport {
     else this.setState({ status: "disconnected", reason });
   }
 
+  /** Out of attempts: close for good and say it failed, so the app can fall back to the twin. */
+  private giveUp(reason: string): void {
+    const server = this.server;
+    this.wantOpen = false;
+    this.epoch += 1;
+    this.detach();
+    try {
+      server?.disconnect();
+    } catch {
+      // already disconnected
+    }
+    this.attempt = 0;
+    this.setState({ status: "failed", failure: "gatt", reason });
+  }
+
   private scheduleReconnect(reason: string): void {
     if (!this.wantOpen || this.timer) return;
+    if (this.attempt >= (this.options.maxReconnects ?? DEFAULT_MAX_RECONNECTS)) {
+      this.giveUp(reason);
+      return;
+    }
     this.attempt += 1;
     this.setState({ status: "reconnecting", attempt: this.attempt, reason });
     const epoch = this.epoch;

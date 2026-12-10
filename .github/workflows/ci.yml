@@ -251,8 +251,9 @@ jobs:
     # The Playground page (device view, shared twin, app in a frame). Built into site/playground
     # and site/app, then served by apps/playground/scripts/serve-site.mjs with the rules of
     # site/_headers, and smoke-tested in Chromium. Everything runs in the browser: no twin server.
+    # 208 e2e tests on 2 workers take 12 to 21 min on a hosted runner; 35 leaves room for a slow one.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

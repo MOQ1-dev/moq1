@@ -50,9 +50,9 @@ def lang_blocks() -> dict[str, str]:
 
 def test_size_budget():
     # the legal page carries the full disclaimer, privacy text and the app privacy rules (with the
-    # country list) in four languages
+    # country list) in four languages; the stand page adds its text in four languages too
     total = sum(len(p.read_bytes()) for p in SOURCES)
-    assert total < 56 * 1024, f"html+css+js is {total} bytes"
+    assert total < 72 * 1024, f"html+css+js is {total} bytes"
 
 
 def test_legal_footer_matches_playground():

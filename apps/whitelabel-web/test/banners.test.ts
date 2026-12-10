@@ -9,7 +9,7 @@ describe("banners", () => {
     const [b] = computeBanners({ unsupported: true });
     expect(b?.text).toBe(UNSUPPORTED_MESSAGE);
     expect(b?.text).toContain("chrome");
-    expect(b?.text).toContain("simulated band works everywhere");
+    expect(b?.text).toContain("the twin works everywhere");
   });
 
   it("explains permission denied and a closed chooser differently", () => {
@@ -17,7 +17,7 @@ describe("banners", () => {
     const cancelled = computeBanners({ transport: { status: "failed", attempt: 0, failure: "cancelled" } })[0];
     expect(denied?.text).toMatch(/permission/i);
     expect(denied?.retry).toBe(false);
-    expect(cancelled?.text).toMatch(/no band was chosen/);
+    expect(cancelled?.text).toMatch(/no device was chosen.*connect real device/);
     expect(cancelled?.retry).toBe(true);
   });
 

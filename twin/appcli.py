@@ -25,6 +25,10 @@ TWIN_HOST = "127.0.0.1"
 TWIN_PORT = 4242
 DEV_PORT = 5173
 EXIT_INTERRUPTED = 130
+REAL_DEVICE_HINT = (
+    "real device: press 'connect real device' in the top bar (chrome or edge). "
+    "on an android phone, see docs/agents/studio.md"
+)
 PLANNED = {
     "android": "the native android app is planned next",
     "ios": "the native ios app is planned after android",
@@ -255,6 +259,7 @@ def launch(out: Path, device: str, lang: str, major: Any = _ASK) -> int:
         print(
             f"\nyour app: http://localhost:{DEV_PORT}/?lang={lang}\n"
             "(vite prints the address it really uses; the data is simulated)\n"
+            f"{REAL_DEVICE_HINT}\n"
             "press Ctrl-C to stop",
             flush=True,
         )
@@ -320,6 +325,7 @@ def _new(args: argparse.Namespace) -> int:
             lines.append("preview only (not in the app): " + ", ".join(summary["preview_only"]))
         lines += ["to run it:", *(f"  {c}" for c in commands)]
         lines.append(f"open http://localhost:{DEV_PORT}/?lang={resolved['language']}")
+        lines.append(REAL_DEVICE_HINT)
         emit(args, payload, "\n".join(lines))
         return 0
     print(f"wrote {out} ({summary['package']})", flush=True)
