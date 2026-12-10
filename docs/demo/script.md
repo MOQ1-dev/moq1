@@ -17,13 +17,14 @@ uv run moq1 demo
 | segment | time | length |
 |---|---|---|
 | 1. front door | 0:00 | 1:00 |
-| 2. the twin and its panel | 1:00 | 1:30 |
-| 3. ask your agent for the app | 2:30 | 2:30 |
-| 4. slider, then faults | 5:00 | 2:00 |
-| 5. a second device: the ring | 7:00 | 1:30 |
-| 6. ordering | 8:30 | 1:30 |
+| 2. the twin and its panel | 1:00 | 1:00 |
+| 3. ask your agent for the app | 2:00 | 2:30 |
+| 4. slider, then faults | 4:30 | 2:00 |
+| 4b. the studio: build your app | 6:30 | 1:30 |
+| 5. a second device: the ring | 8:00 | 1:00 |
+| 6. ordering | 9:00 | 1:00 |
 
-if a segment runs long, cut from segment 5, not from 3 or 4.
+if a segment runs long, cut from segment 5, not from 3, 4 or 4b.
 
 ## 1. front door (0:00 to 1:00)
 
@@ -44,7 +45,7 @@ manual's "start here" links it. it is the twin running in the browser with its o
 app next to it, with nothing to install, and the fallback for segments 2 to 5 if
 `uv run moq1 demo` will not start (see "the same path in the browser" below).
 
-## 2. the twin and its panel (1:00 to 2:30)
+## 2. the twin and its panel (1:00 to 2:00)
 
 **do.** switch to the terminal where `uv run moq1 demo` is running. open the band panel,
 http://localhost:4242 (tab 3). point at the heart rate, steps, battery and the packet log.
@@ -52,7 +53,7 @@ http://localhost:4242 (tab 3). point at the heart rate, steps, battery and the p
 **say.** "this is a device twin: a simulator that speaks the exact same bluetooth protocol as the
 band. the numbers are simulated and move on their own. nothing here needs hardware."
 
-## 3. ask your agent for the app (2:30 to 5:00)
+## 3. ask your agent for the app (2:00 to 4:30)
 
 **do.** in your agent, say exactly:
 
@@ -70,7 +71,7 @@ heart rate, workouts tab. start a workout.
 
 **say.** "same app for every device; the brand is one file."
 
-## 4. slider, then faults (5:00 to 7:00)
+## 4. slider, then faults (4:30 to 6:30)
 
 **do.**
 
@@ -86,7 +87,42 @@ heart rate, workouts tab. start a workout.
 **say.** "the agent and the panel see and change the same twin. low battery and a dropped link
 are exactly the problems your app has to survive on a real band, and you can test them tonight."
 
-## 5. a second device: the ring (7:00 to 8:30)
+## 4b. the studio: build your app (6:30 to 8:00)
+
+the studio is a second view of the playground: same page, same twin in the browser. every step
+has a link that opens it directly, so a missed click costs nothing. the links below use the local
+copy from the [checklist](checklist.md), `http://127.0.0.1:8000/playground/`; on the live site
+put `https://moq1.dev/playground/` in front of the same fragment.
+
+| step | do | link that opens it |
+|---|---|---|
+| 1 | open the playground: today's view, the device on the left, the app in its frame | `http://127.0.0.1:8000/playground/` |
+| 2 | press the tab **build your app** (or **[S]**) | `http://127.0.0.1:8000/playground/#studio` |
+| 3 | **change template**, pick **gym and personal trainer**: the preview becomes "peak club", the twin plays the workout sample | `http://127.0.0.1:8000/playground/#studio&t=gym` |
+| 4 | tab **style**: gym already ships the **night** theme, so press **clear** first (the app turns light), then **night** again | clear: `http://127.0.0.1:8000/playground/#studio&t=gym&th=clear&tab=style`, night: `http://127.0.0.1:8000/playground/#studio&t=gym&tab=style` |
+| 5 | under the preview, platform **iphone**: the same app in a phone frame | `http://127.0.0.1:8000/playground/#studio&t=gym&pf=ios&tab=style` |
+| 6 | **start building**, then **copy agent prompt**; paste it into the agent | same link as step 5, then the two buttons |
+
+pick the template first, then style it: a template resets the look and the features (it keeps
+the app name, the platform and the country). a link opens the layout but does not play the
+sample on the twin; after opening a link at step 3, press **play sample**.
+
+**say.** at step 2: "the same twin, now with a studio next to it: features on the left, a look,
+and a live preview of the app on the twin." at step 4: "one design system for web, android and
+ios: three themes, the brand's own colours." at step 6: "nothing leaves the browser. no account,
+no server: the layout is one small file and this link. your agent takes it from here."
+
+the agent prompt asks for the web app: the phone apps are planned, and the prompt tells the agent
+to build the web app and say what is planned. copy the **agent prompt**, not the "or run it
+yourself" command: with the iphone frame picked, that command says `--platform ios`, which builds
+nothing yet. if the agent should build live, use segment 3's time box (90 seconds); otherwise
+just show the prompt and move on.
+
+optional, if there is time: the **country** picker in the footer (brazil:
+`http://127.0.0.1:8000/playground/#studio&t=gym&pf=ios&cc=br&tab=style`) switches the preview to
+portuguese and lists the privacy rules that apply (LGPD).
+
+## 5. a second device: the ring (8:00 to 9:00)
 
 skip this segment if `moq1 demo` printed only one device.
 
@@ -109,7 +145,7 @@ numbers to quote:
 > against the platform's 1175, and the twin needed 129 lines of code. about 20 minutes of agent
 > time, from reading the ring guide to a running ring twin. nothing is verified on a real ring.
 
-## 6. ordering (8:30 to 10:00)
+## 6. ordering (9:00 to 10:00)
 
 **do.** open `ORDERING.md` (tab 7).
 
@@ -131,6 +167,7 @@ nothing is installed and nothing leaves the page; the twin runs in the page.
 | 2. the panel | the left side: live heart rate, steps and battery; the recording line reads "playing: resting 0:53/30:00. synthetic data."; the packet log is below, newest first |
 | 3. the app | the phone frame on the right is the app on the same twin. for the gym brand open `/app/?brand=gym-chain` in its own tab (the hosted app has its own twin); tab workouts, **start** |
 | 4. slider and faults | drag the **heart rate** slider: the app follows. the fault buttons **low battery** and **disconnect** do what the agent's `inject_fault` does. the packet log shows what the app sent |
+| 4b. the studio | already in the browser: the links in segment 4b work on the site and on the local copy |
 | 5. the ring | the device list at the top: pick `ring-qc-01`; the page and the app switch to the ring |
 | language | one switch for both halves: press **[L]** on the page (the embedded app has no language button of its own) |
 
