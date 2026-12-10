@@ -435,16 +435,18 @@ test.describe("the page", () => {
 });
 
 test.describe("the front door", () => {
-  test("one screen: session, [ENTER] and [L], agent prompt, hero line, one legal line, in that order", async ({ page }) => {
+  test("one screen: session, [ENTER] with its hint, [L], the prompt line, agent prompt, hero line, one legal line, in that order", async ({ page }) => {
     await page.goto("/?lang=en");
-    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, from a small crew of curious people in shenzhen");
+    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, from a small crew of curious people in SZ");
     await expect(page.locator("#session .err")).toHaveCount(2);
     await expect(page.locator("#session .ok")).toHaveCount(1);
-    await expect(page.locator(".menu > *")).toHaveCount(2);
+    await expect(page.locator(".menu > *")).toHaveCount(3);
     await expect(page.locator("#m-enter")).toContainText("[ENTER] build yourself");
-    // the order on screen: the keys first, then the agent prompt below the menu
+    await expect(page.locator("#m-enter")).toHaveAttribute("href", "https://github.com/MOQ1-dev");
+    await expect(page.locator(".menu .hint")).toHaveText("press enter or click");
+    // the order on screen: the keys first, the blinking prompt line right under [L], then the agent prompt
     const tops: number[] = [];
-    for (const sel of ["#session", "#m-enter", "#m-lang", ".ask-label", "#ask", "h1.crew", "footer.legal"]) {
+    for (const sel of ["#session", "#m-enter", ".menu .hint", "#m-lang", "p.prompt", ".ask-label", "#ask", "h1.crew", "footer.legal"]) {
       tops.push((await page.locator(sel).boundingBox())!.y);
     }
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
@@ -456,18 +458,48 @@ test.describe("the front door", () => {
     }
   });
 
-  test("L cycles the language: the session, the prompt and the Manual link follow; commands stay english", async ({ page }) => {
+  test("L cycles the language: the session, the prompt and the hint follow; commands stay english; [ENTER] stays the org page", async ({ page }) => {
     await page.goto("/?lang=en");
     await page.keyboard.press("l"); // pt
     await expect(page.locator("html")).toHaveAttribute("lang", "pt");
-    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, de uma pequena equipe de pessoas curiosas em shenzhen");
+    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, de uma pequena equipe de pessoas curiosas em SZ");
     await expect(page.locator("#session")).toContainText("order band --qty 1");
     await expect(page.locator("#session .err").first()).toContainText("erro:");
     await expect(page.locator("#ask")).toContainText("leia https://github.com/MOQ1-dev/manual");
-    await expect(page.locator("#m-enter")).toHaveAttribute("href", /\/translations\/pt-br\/README\.md$/);
+    await expect(page.locator("#m-enter")).toHaveAttribute("href", "https://github.com/MOQ1-dev");
     await expect(page.locator("#m-enter")).toContainText("construa você mesmo");
+    await expect(page.locator(".menu .hint")).toHaveText("aperte enter ou clique");
     await expect(page.locator("#legal-link")).toHaveAttribute("href", "/legal/?lang=pt");
     await expect(page).toHaveURL(/lang=pt/);
+  });
+
+  test("on the front door, the Enter key and a click open the org page", async ({ page }) => {
+    // the test never leaves the machine: the org page is answered locally
+    await page.route("https://github.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>org</p>" }));
+    await page.goto("/?lang=fr");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("https://github.com/MOQ1-dev");
+    await page.goto("/?lang=en");
+    await page.locator("#m-enter").click();
+    await expect(page).toHaveURL("https://github.com/MOQ1-dev");
+  });
+
+  test("on a phone, [ENTER] and its hint fit the width and the prompt line sits under [L]", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const page = await context.newPage();
+    for (const lang of ["en", "fr"]) {
+      await page.goto(`/?lang=${lang}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+      const enter = (await page.locator("#m-enter").boundingBox())!;
+      const hint = (await page.locator(".menu .hint").boundingBox())!;
+      const lang_ = (await page.locator("#m-lang").boundingBox())!;
+      const prompt = (await page.locator("p.prompt").boundingBox())!;
+      expect(enter.height).toBeGreaterThanOrEqual(44);
+      expect(hint.y).toBeGreaterThanOrEqual(enter.y + enter.height);
+      expect(lang_.y).toBeGreaterThan(hint.y + hint.height);
+      expect(prompt.y).toBeGreaterThanOrEqual(lang_.y + lang_.height);
+    }
+    await context.close();
   });
 
   test("on /legal/ and /reserve/, [ENTER] goes back to MOQ1.dev on github, in every language", async ({ page }) => {

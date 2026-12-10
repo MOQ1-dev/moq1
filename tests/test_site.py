@@ -177,7 +177,7 @@ def test_all_languages_for_each_key():
     assert tuple(blocks) == LANGS
     keys = {lang: set(re.findall(r"^\s+(\w+):", b, re.M)) for lang, b in blocks.items()}
     required = {"crew", "e1", "e2", "ok", "ask", "enter", "language", "legal", "legalLink"}
-    required |= {"rsvTitle", "rsvAge", "back", "manual"}
+    required |= {"rsvTitle", "rsvAge", "back", "enterHint"}
     for lang in LANGS:
         assert required <= keys[lang], lang
         assert keys[lang] == keys["en"], lang
@@ -210,14 +210,16 @@ SESSION = [
 
 def test_front_door_is_one_calm_screen():
     """the terminal session, [ENTER] and [L], the agent prompt, the hero line, one legal line."""
-    assert 'data-manual-public="true"' in INDEX
     main = INDEX.split("<main", 1)[1].split("</main>", 1)[0]
-    # the session opens the page; the menu, then the agent prompt below it (what to do first,
-    # then what to hand an agent); the hero line closes it, above the legal line
+    # the session opens the page; the menu ([ENTER] with its hint, then [L]), the blinking prompt
+    # line right under [L], then the agent prompt (what to do first, then what to hand an agent);
+    # the hero line closes it, above the legal line
     order = [
         'id="session"',
         'id="m-enter"',
+        'data-i18n="enterHint"',
         'id="m-lang"',
+        'class="prompt"',
         'data-i18n="askLabel"',
         'id="ask"',
         'id="copy"',
@@ -237,10 +239,13 @@ def test_front_door_is_one_calm_screen():
         assert found > at, (key, text)
         at = found
     assert session.count('class="t err"') == 2 and session.count('class="t ok"') == 1
-    # the only controls: [COPY], [ENTER] (the Manual) and [L]; one link besides: the legal page
+    # the only controls: [COPY], [ENTER] (the github org page, our home) and [L]; one link
+    # besides: the legal page
     assert re.findall(r"\[[A-Z]+\]", main) == ["[ENTER]", "[L]", "[COPY]"]
     hrefs = re.findall(r'href="([^"]+)"', main)
-    assert hrefs == ["https://github.com/MOQ1-dev/manual", "/legal/"]
+    assert hrefs == ["https://github.com/MOQ1-dev", "/legal/"]
+    # the prompt line comes straight after the menu, nothing between [L] and it
+    assert re.search(r'</nav>\s*<p class="prompt">', main)
     for gone in ("/playground/", "/reserve/", "discord", "uvx moq1", "m-try", "m-prompts"):
         assert gone not in INDEX and gone not in JS, gone
     assert 'k === "l"' in JS and 'k === "enter"' in JS
@@ -326,7 +331,7 @@ ENTER["fr"] = "construis-le toi-même"
 
 def test_back_goes_to_the_github_org_never_to_the_site_root():
     """github.com/MOQ1-dev is home: every back command on the site goes there,
-    labelled "back to MOQ1.dev"; the front door's [ENTER] stays the Manual."""
+    labelled "back to MOQ1.dev"; the front door's [ENTER] "build yourself" goes there too."""
     for lang, block in lang_blocks().items():
         assert re.search(r'^\s+back: "(.*)",$', block, re.M).group(1) == BACK[lang], lang
         assert re.search(r'^\s+enter: "(.*)",$', block, re.M).group(1) == ENTER[lang], lang
@@ -334,8 +339,16 @@ def test_back_goes_to_the_github_org_never_to_the_site_root():
         page = (SITE / name / "index.html").read_text(encoding="utf-8")
         back = f'<a id="m-enter" href="{HOME}" data-home><span class="key">[ENTER]</span>'
         assert back + ' <span data-i18n="back">back to MOQ1.dev</span></a>' in page, name
-    assert '<span data-i18n="enter">build yourself</span>' in INDEX
-    assert "data-home" not in INDEX
+    front = (
+        f'<a id="m-enter" class="enter" href="{HOME}" data-home><span class="key">[ENTER]</span>'
+    )
+    assert front + ' <span data-i18n="enter">build yourself</span></a>' in INDEX
+    # the Enter key follows the same link on every page
+    assert 'if (a) location.href = a.getAttribute("href");' in JS
+    for gone in ("data-manual-public", "data-manual-url", "soonManual", "manualPublic"):
+        assert gone not in JS, gone
+        for path in PAGES:
+            assert gone not in path.read_text(encoding="utf-8"), (path, gone)
     playground = SITE.parent / "apps" / "playground"
     html = (playground / "index.html").read_text(encoding="utf-8")
     assert (
@@ -423,10 +436,24 @@ def test_playground_model_size():
     assert cfg["workers_dev"] is True
 
 
-def test_shenzhen_line_in_every_language():
+HINT = {"en": "press enter or click", "pt": "aperte enter ou clique"}
+HINT |= {"es": "pulsa enter o haz clic", "fr": "appuie sur entrée ou clique"}
+
+
+def test_enter_hint_in_every_language():
     for lang, block in lang_blocks().items():
-        assert re.search(r'^\s+crew: "MOQ1\.dev, .*shenzhen"', block, re.M), lang
-    hero = "MOQ1.dev, from a small crew of curious people in shenzhen"
+        hint = re.search(r'^\s+enterHint: "(.*)",$', block, re.M).group(1)
+        assert hint == HINT[lang] and hint == hint.lower(), lang
+    assert '<p class="hint" data-i18n="enterHint">press enter or click</p>' in INDEX
+    css = (SITE / "site.css").read_text(encoding="utf-8")
+    assert ".menu .enter {" in css and ".hint {" in css
+
+
+def test_crew_line_in_every_language():
+    # the crew line says SZ in every language; elsewhere it stays shenzhen
+    for lang, block in lang_blocks().items():
+        assert re.search(r'^\s+crew: "MOQ1\.dev, .* SZ",$', block, re.M), lang
+    hero = "MOQ1.dev, from a small crew of curious people in SZ"
     assert f'crew: "{hero}"' in JS
     assert f'<h1 class="crew" data-i18n="crew">{hero}</h1>' in INDEX
     assert INDEX.count("curious people") == 1

@@ -316,3 +316,30 @@ jobs:
           name: widgets-report
           path: apps/shared/widgets/playwright-report
           retention-days: 7
+
+  android-sample:
+    # The native android sample: build and JVM unit tests only. The emulator test (the app against
+    # the twin as a BLE peripheral) is local, see docs/android-emulator.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android platform and build tools (the sdk is preinstalled on the runner)
+        # API 37 ships as the package "platforms;android-37.0" (folder android-37.0); older
+        # sdkmanager versions call it "platforms;android-37". `|| true` after the license pipe:
+        # `yes` ends with SIGPIPE, which pipefail would turn into a failure.
+        run: |
+          set -x
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" || "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          gradle-version: "9.9.2"
+      - name: Build and unit tests
+        run: gradle -p apps/android-sample assembleDebug testDebugUnitTest --no-daemon

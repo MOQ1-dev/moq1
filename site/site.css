@@ -28,7 +28,8 @@ h1, h2 { font: inherit; margin: 0 0 14px; }
 .trk { color: #ffff55; }
 .tracks a { color: #55ffff; }
 .ask-label { margin-bottom: 4px; }
-.menu + .ask-label { margin-top: 22px; }  /* the agent prompt sits below the menu: the keys first, then what to paste */
+/* the agent prompt sits below the menu and the blinking prompt line: the keys first, then what to paste */
+.prompt + .ask-label { margin-top: 28px; }
 .ask { border-left: 2px solid #555; padding-left: 12px; }
 code { color: #fff; background: none; font: inherit; user-select: all; }
 .caret {
@@ -47,6 +48,10 @@ code { color: #fff; background: none; font: inherit; user-select: all; }
 }
 #copy { color: #55ffff; margin: 0 0 0 8px; padding: 2px 6px; }
 .menu .key { color: #ffff55; }
+/* [ENTER] is the way in: room above and below it, its label in white, a small hint under it */
+.menu .enter { color: #fff; margin-top: 18px; }
+.hint { color: #888; font-size: 14px; margin: 2px 0 26px; }
+.menu + .prompt { margin: 6px 0 0; }
 @media (hover: hover) {
   .menu a:hover, .menu button:hover, #copy:hover { background: #aaa; color: #000; }
   .menu a:hover .key, .menu button:hover .key { color: #000; }
@@ -70,4 +75,6 @@ html.js .menu button.js-only { display: block; }
   body { font-size: 16px; }
   .term { padding: 20px 14px 40px; }
   .menu a, .menu button { width: calc(100% + 16px); padding: 12px 8px; border: 1px solid #555; margin-bottom: 8px; }
+  .menu .enter { border-color: #aaa; margin-bottom: 0; }
+  .hint { margin: 6px 0 22px; }
 }

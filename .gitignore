@@ -45,6 +45,15 @@ site/app/
 # Public Manual checkout used by CI for the front-door link test
 _manual/
 
+# Android sample build output and local files
+apps/android-sample/build/
+apps/android-sample/app/build/
+apps/android-sample/.gradle/
+apps/android-sample/.kotlin/
+apps/android-sample/local.properties
+apps/android-sample/.idea/
+apps/android-sample/*.iml
+
 # --- OS / editors ----------------------------------------------------------
 .DS_Store
 .idea/

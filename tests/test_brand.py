@@ -135,7 +135,7 @@ def test_front_door_mark_sits_above_the_session_and_the_hero_line_stays_text():
 def test_social_preview_carries_the_mark_and_the_hero_line():
     og = (SITE / "og.html").read_text(encoding="utf-8")
     assert 'src="mark-white.svg"' in og
-    assert "MOQ1.dev, from a small crew of curious people in shenzhen" in og
+    assert "MOQ1.dev, from a small crew of curious people in SZ" in og
     assert png_size(SITE / "og.png") == (1200, 630)
 
 

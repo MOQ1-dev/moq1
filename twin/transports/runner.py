@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import signal
 from collections.abc import Callable
 from pathlib import Path
@@ -12,8 +13,10 @@ from typing import Any
 from moq1.core import Twin
 from moq1.core.state import DeviceState
 from moq1.spec import load_device, load_spec
-from moq1.transports.base import TwinHost
+from moq1.transports.base import Transport, TwinHost
 from moq1.transports.websocket import WebSocketTransport
+
+log = logging.getLogger("moq1.runner")
 
 
 def load_twin_spec(device: str) -> dict[str, Any]:
@@ -37,8 +40,10 @@ async def run_twin(
     on_ready: Callable[[WebSocketTransport, TwinHost], None] | None = None,
     stop: asyncio.Event | None = None,
     recordings_dir: Path | None = None,
+    extra_transports: list[Transport] | None = None,
 ) -> None:
-    """Serve until ``stop`` is set (or Ctrl-C when no event is given)."""
+    """Serve until ``stop`` is set (or Ctrl-C when no event is given). ``extra_transports`` are
+    started after the websocket transport and stopped in reverse order."""
     twin_host = build(spec, seed, recordings_dir)
     transport = WebSocketTransport(host, port)
     stop = stop or asyncio.Event()
@@ -48,9 +53,17 @@ async def run_twin(
             loop.add_signal_handler(sig, stop.set)
     async with twin_host.running():
         await transport.start(twin_host)
+        running: list[Transport] = [transport]
         try:
+            for extra in extra_transports or []:
+                running.append(extra)  # stop it too if its start fails half way
+                await extra.start(twin_host)
             if on_ready:
                 on_ready(transport, twin_host)
             await stop.wait()
         finally:
-            await transport.stop()
+            for t in reversed(running):
+                try:
+                    await t.stop()
+                except Exception:  # one failing stop must not skip the others
+                    log.exception("stopping the %s transport failed", t.name)

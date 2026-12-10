@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- translated from english; if they differ, english wins -->
+<resources>
+    <string name="app_name">moq1 sample</string>
+    <string name="scan">chercher</string>
+    <string name="scanning">recherche d\'un bracelet ou d\'une bague…</string>
+    <string name="not_found">aucun bracelet ni bague trouvé</string>
+    <string name="found">trouvé : %1$s</string>
+    <string name="connected">connecté</string>
+    <string name="disconnected">déconnecté</string>
+    <string name="battery">batterie</string>
+    <string name="battery_value">batterie : %1$d %%</string>
+    <string name="battery_charging">batterie : %1$d %%, en charge</string>
+    <string name="heart_rate">fréquence cardiaque</string>
+    <string name="heart_rate_value">fréquence cardiaque : %1$d bpm</string>
+    <string name="firmware_value">firmware : %1$s</string>
+    <string name="permission_needed">la permission bluetooth est nécessaire pour chercher</string>
+    <string name="bluetooth_off">le bluetooth est désactivé</string>
+    <string name="unchecked">à vérifier sur l\'appareil réel</string>
+    <string name="error_value">erreur : %1$s</string>
+</resources>

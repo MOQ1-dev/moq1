@@ -30,15 +30,16 @@ if a segment runs long, cut from segment 5, not from 3, 4 or 4b.
 
 **do.** open moq1.dev (tab 1). let the one-screen terminal page type out its three commands (two
 errors, then `ok`), point at the agent prompt below the menu with its **[COPY]** button, then
-press **[ENTER] build yourself**: the manual opens at "start here". the playground's [B] and the
-other pages' back links go to github.com/MOQ1-dev, our home page.
+press **[ENTER] build yourself**: github.com/MOQ1-dev, our home page, opens. it shows the manual's
+"start here" (why we build this, the same agent prompt, the chapters). the playground's [B] and
+the other pages' back links go there too.
 
 **say.** "MOQ: 1. you want to build your own smart band. the factory wants a thousand units and
 a pdf in another language. here you get the protocol, a twin your agent can build against tonight,
 and one real unit when it works."
 
-if the manual does not open, open the README from the checkout instead (tab 2). the page is the
-same text.
+if the org page does not open, open the manual's README instead (tab 2). the page is the same
+text.
 
 the front door has no menu beyond [ENTER] and [L]; the playground stays at `/playground/` and the
 manual's "start here" links it. it is the twin running in the browser with its own panel and the

@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 </head>
-<body data-manual-public="true" data-manual-url="https://github.com/MOQ1-dev/manual">
+<body>
 <main class="term">
   <img class="mark" src="/mark-white.svg" alt="" aria-hidden="true" width="32" height="32">
   <section id="session" class="session">
@@ -37,17 +37,18 @@
   </section>
 
   <nav class="menu" aria-label="menu">
-    <a id="m-enter" href="https://github.com/MOQ1-dev/manual"><span class="key">[ENTER]</span> <span data-i18n="enter">build yourself</span></a>
+    <a id="m-enter" class="enter" href="https://github.com/MOQ1-dev" data-home><span class="key">[ENTER]</span> <span data-i18n="enter">build yourself</span></a>
+    <p class="hint" data-i18n="enterHint">press enter or click</p>
     <button type="button" id="m-lang" class="js-only"><span class="key">[L]</span> <span data-i18n="language">language:</span> <span id="lang-now">EN</span></button>
   </nav>
+  <p class="prompt"><span class="path">C:\MOQ1&gt;</span><span class="caret" aria-hidden="true"></span></p>
 
   <p class="ask-label" data-i18n="askLabel">give this to your agent:</p>
   <p class="ask"><code id="ask" data-i18n="ask">read https://github.com/MOQ1-dev/manual to learn who MOQ1.dev is, then clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md. in my language: tell me who MOQ1.dev is, show me every device in the catalog and what each can do, ask me what i want to make, pick the device that fits, run its twin on my machine and build it with me. fork it when it is worth keeping.</code>
     <button type="button" id="copy" class="js-only" aria-label="copy the prompt">[COPY]</button></p>
 
   <p id="out" class="out" role="status" aria-live="polite"></p>
-  <p class="prompt"><span class="path">C:\MOQ1&gt;</span><span class="caret" aria-hidden="true"></span></p>
-  <h1 class="crew" data-i18n="crew">MOQ1.dev, from a small crew of curious people in shenzhen</h1>
+  <h1 class="crew" data-i18n="crew">MOQ1.dev, from a small crew of curious people in SZ</h1>
   <footer class="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a id="legal-link" href="/legal/" data-i18n="legalLink">disclaimer and privacy</a></footer>
 </main>
 <script src="/site.js"></script>

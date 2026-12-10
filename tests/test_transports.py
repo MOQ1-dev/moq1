@@ -422,19 +422,24 @@ def test_host_validates_and_publishes(spec):
     )  # spec edge case
 
 
-# --- Bumble stub
+# --- Bumble transport contract (the GATT behaviour is in test_bumble_netsim.py)
 
 
-def test_bumble_stub_contract():
-    assert "bumble" not in sys.modules
+def test_bumble_transport_contract():
     assert issubclass(BumbleNetsimTransport, Transport)
     assert not inspect.isabstract(BumbleNetsimTransport)
     assert BumbleNetsimTransport().name == "bumble-netsim"
     for method in ("start", "stop"):
         assert inspect.iscoroutinefunction(getattr(BumbleNetsimTransport, method))
-    with pytest.raises(NotImplementedError):
-        asyncio.run(BumbleNetsimTransport().start(None))  # type: ignore[arg-type]
     asyncio.run(BumbleNetsimTransport().stop())  # a no-op: nothing was started
+
+
+def test_bumble_module_imports_no_bumble():
+    code = (
+        "import sys, moq1.transports.bumble_netsim, moq1.transports.runner;"
+        "sys.exit(1 if 'bumble' in sys.modules else 0)"
+    )
+    assert subprocess.run([sys.executable, "-c", code], timeout=60).returncode == 0
 
 
 def test_transport_abc_requires_start_and_stop():

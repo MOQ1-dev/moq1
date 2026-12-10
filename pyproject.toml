@@ -13,11 +13,15 @@ dependencies = [
     "websockets>=17.4",
 ]
 
+[project.optional-dependencies]
+android = ["bumble[android]>=0.0.236"]
+
 [project.scripts]
 moq1 = "moq1.cli:main"
 
 [dependency-groups]
 dev = [
+    "bumble[android]>=0.0.236",
     "colmi-r02-client>=0.1.0",
     "pytest>=8",
     "ruff>=0.8",

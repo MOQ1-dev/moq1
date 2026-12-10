@@ -5,20 +5,19 @@
 
   var T = {
   en: {
-    crew: "MOQ1.dev, from a small crew of curious people in shenzhen",
+    crew: "MOQ1.dev, from a small crew of curious people in SZ",
     e1: "error: MOQ is 1,000 units. a wechat call and an NDA come first. datasheet: PDF, chinese only.",
     e2: "error: the SDK is a closed binary. simulator not supported.",
     ok: "ok: the full protocol, a twin your agent can build against tonight, and one real unit when it works.",
     askLabel: "give this to your agent:",
     ask: "read https://github.com/MOQ1-dev/manual to learn who MOQ1.dev is, then clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md. in my language: tell me who MOQ1.dev is, show me every device in the catalog and what each can do, ask me what i want to make, pick the device that fits, run its twin on my machine and build it with me. fork it when it is worth keeping.",
-    manual: "https://github.com/MOQ1-dev/manual",
     enter: "build yourself",
+    enterHint: "press enter or click",
     language: "language:",
     copy: "[COPY]",
     copied: "[COPIED]",
     copyAria: "copy the prompt",
     copyfail: "press Ctrl+C or Cmd+C to copy the selected text.",
-    soonManual: "the manual is opening soon.",
     rsvTitle: "reservations open soon.",
     rsvBody: "there is no form here and nothing is collected. when reservations open, this page will say so.",
     rsvAge: "buyers must be 18 or older, or buy through a parent or guardian. no payments are taken.",
@@ -37,20 +36,19 @@
     standAsk: "clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md, then read docs/agents/studio.md. talk to me in my language. if i have a moq1.app.json (designed in the playground's app config), build from it. if not, ask me what i want, write a moq1.app.json with the template starter and my choices, and check it with `moq1 app validate moq1.app.json`. build the web app with `moq1 app new --from moq1.app.json --platform web` and run it. if i brought a laptop with android studio and want a native android app, follow docs/integrate/android.md instead. then ask me which device i hold, band 1, band 2, ring 1 or ring 2 (the name on its sticker), and connect to it with the app's connect real device control. if that device is busy or bluetooth fails, keep the app on the twin and tell me. wellness only, no diagnosis, no medical claims."
   },
   pt: {
-    crew: "MOQ1.dev, de uma pequena equipe de pessoas curiosas em shenzhen",
+    crew: "MOQ1.dev, de uma pequena equipe de pessoas curiosas em SZ",
     e1: "erro: o MOQ é de 1.000 unidades. antes vêm uma ligação no wechat e um NDA. datasheet: PDF, só em chinês.",
     e2: "erro: o SDK é um binário fechado. simulador não suportado.",
     ok: "ok: o protocolo completo, um gêmeo digital em que o seu agente pode construir hoje à noite, e uma unidade real quando funcionar.",
     askLabel: "passe isto para o seu agente:",
     ask: "leia https://github.com/MOQ1-dev/manual para saber quem é o MOQ1.dev, depois clone https://github.com/MOQ1-dev/moq1 e siga o AGENTS.md. no meu idioma: me conte quem é o MOQ1.dev, mostre todos os dispositivos do catálogo e o que cada um faz, pergunte o que eu quero criar, escolha o dispositivo certo, rode o gêmeo digital dele na minha máquina e construa comigo. faça um fork quando valer a pena guardar.",
-    manual: "https://github.com/MOQ1-dev/manual/blob/main/translations/pt-br/README.md",
     enter: "construa você mesmo",
+    enterHint: "aperte enter ou clique",
     language: "idioma:",
     copy: "[COPIAR]",
     copied: "[COPIADO]",
     copyAria: "copiar o prompt",
     copyfail: "aperte Ctrl+C ou Cmd+C para copiar o texto selecionado.",
-    soonManual: "o manual abre em breve.",
     rsvTitle: "as reservas abrem em breve.",
     rsvBody: "não há formulário aqui e nada é coletado. quando as reservas abrirem, esta página avisa.",
     rsvAge: "compradores precisam ter 18 anos ou mais, ou comprar por meio de um responsável. nenhum pagamento é feito.",
@@ -69,20 +67,19 @@
     standAsk: "clone https://github.com/MOQ1-dev/moq1 e siga o AGENTS.md, depois leia docs/agents/studio.md. fale comigo no meu idioma. se eu tiver um moq1.app.json (desenhado na configuração de app do playground), construa a partir dele. se não, pergunte o que eu quero, escreva um moq1.app.json com o modelo starter e as minhas escolhas, e confira com `moq1 app validate moq1.app.json`. construa o app web com `moq1 app new --from moq1.app.json --platform web` e rode. se eu trouxe um notebook com android studio e quero um app android nativo, siga docs/integrate/android.md. depois pergunte qual dispositivo eu estou segurando, band 1, band 2, ring 1 ou ring 2 (o nome na etiqueta), e conecte a ele com o controle de conectar dispositivo real do app. se o dispositivo estiver ocupado ou o bluetooth falhar, mantenha o app no gêmeo digital e me avise. só bem-estar, sem diagnóstico e sem alegações médicas."
   },
   es: {
-    crew: "MOQ1.dev, de un pequeño equipo de personas curiosas en shenzhen",
+    crew: "MOQ1.dev, de un pequeño equipo de personas curiosas en SZ",
     e1: "error: el MOQ es de 1.000 unidades. primero, una llamada de wechat y un NDA. datasheet: PDF, solo en chino.",
     e2: "error: el SDK es un binario cerrado. simulador no compatible.",
     ok: "ok: el protocolo completo, un gemelo digital con el que tu agente puede construir esta noche, y una unidad real cuando funcione.",
     askLabel: "dale esto a tu agente:",
     ask: "lee https://github.com/MOQ1-dev/manual para saber quién es MOQ1.dev, luego clona https://github.com/MOQ1-dev/moq1 y sigue su AGENTS.md. en mi idioma: cuéntame quién es MOQ1.dev, muéstrame todos los dispositivos del catálogo y qué hace cada uno, pregúntame qué quiero crear, elige el dispositivo adecuado, ejecuta su gemelo digital en mi máquina y constrúyelo conmigo. haz un fork cuando valga la pena guardarlo.",
-    manual: "https://github.com/MOQ1-dev/manual/blob/main/translations/es/README.md",
     enter: "constrúyelo tú mismo",
+    enterHint: "pulsa enter o haz clic",
     language: "idioma:",
     copy: "[COPIAR]",
     copied: "[COPIADO]",
     copyAria: "copiar el prompt",
     copyfail: "pulsa Ctrl+C o Cmd+C para copiar el texto seleccionado.",
-    soonManual: "el manual abre pronto.",
     rsvTitle: "las reservas abren pronto.",
     rsvBody: "aquí no hay formulario y no se recopila nada. cuando abran las reservas, esta página lo dirá.",
     rsvAge: "los compradores deben tener 18 años o más, o comprar a través de un padre, madre o tutor. no se cobra nada.",
@@ -101,20 +98,19 @@
     standAsk: "clona https://github.com/MOQ1-dev/moq1 y sigue su AGENTS.md, luego lee docs/agents/studio.md. háblame en mi idioma. si tengo un moq1.app.json (diseñado en la configuración de app del playground), construye a partir de él. si no, pregúntame qué quiero, escribe un moq1.app.json con la plantilla starter y mis elecciones, y compruébalo con `moq1 app validate moq1.app.json`. construye la app web con `moq1 app new --from moq1.app.json --platform web` y ejecútala. si traje un portátil con android studio y quiero una app android nativa, sigue docs/integrate/android.md. después pregúntame qué dispositivo tengo, band 1, band 2, ring 1 o ring 2 (el nombre de su etiqueta), y conéctate a él con el control de conectar dispositivo real de la app. si ese dispositivo está ocupado o el bluetooth falla, deja la app en el gemelo digital y avísame. solo bienestar, sin diagnóstico ni afirmaciones médicas."
   },
   fr: {
-    crew: "MOQ1.dev, par une petite équipe de personnes curieuses à shenzhen",
+    crew: "MOQ1.dev, par une petite équipe de personnes curieuses à SZ",
     e1: "erreur : le MOQ est de 1 000 unités. d'abord un appel wechat et un NDA. fiche technique : PDF, en chinois uniquement.",
     e2: "erreur : le SDK est un binaire fermé. simulateur non pris en charge.",
     ok: "ok : le protocole complet, un jumeau numérique sur lequel ton agent peut construire dès ce soir, et une unité réelle quand ça marche.",
     askLabel: "donne ceci à ton agent :",
     ask: "lis https://github.com/MOQ1-dev/manual pour savoir qui est MOQ1.dev, puis clone https://github.com/MOQ1-dev/moq1 et suis son AGENTS.md. dans ma langue : dis-moi qui est MOQ1.dev, montre-moi tous les appareils du catalogue et ce que fait chacun, demande-moi ce que je veux créer, choisis l'appareil qui convient, lance son jumeau numérique sur ma machine et construis-le avec moi. fais un fork quand ça vaut la peine de le garder.",
-    manual: "https://github.com/MOQ1-dev/manual/blob/main/translations/fr/README.md",
     enter: "construis-le toi-même",
+    enterHint: "appuie sur entrée ou clique",
     language: "langue :",
     copy: "[COPIER]",
     copied: "[COPIÉ]",
     copyAria: "copier le prompt",
     copyfail: "appuie sur Ctrl+C ou Cmd+C pour copier le texte sélectionné.",
-    soonManual: "le manual ouvre bientôt.",
     rsvTitle: "les réservations ouvrent bientôt.",
     rsvBody: "il n'y a pas de formulaire ici et rien n'est collecté. à l'ouverture des réservations, cette page le dira.",
     rsvAge: "les acheteurs doivent avoir 18 ans ou plus, ou acheter par l'intermédiaire d'un parent ou tuteur. aucun paiement n'est pris.",
@@ -135,7 +131,6 @@
   };
 
   var ORDER = ["en", "pt", "es", "fr"];
-  var body = document.body;
   var out = document.getElementById("out");
   var lang = "en";
 
@@ -167,8 +162,6 @@
       c.textContent = T[l].copy;
       c.setAttribute("aria-label", T[l].copyAria);
     }
-    var enter = document.getElementById("m-enter");
-    if (enter && !isHome(enter)) enter.setAttribute("href", T[l].manual);
     var links = document.querySelectorAll("a[href^='/']");
     for (var j = 0; j < links.length; j++) {
       var parts = links[j].getAttribute("href").split("#");
@@ -183,22 +176,8 @@
     }
   }
 
-  function manualPublic() { return body.getAttribute("data-manual-public") === "true"; }
-
-  // On the legal and reservation pages, [ENTER] is "back to MOQ1.dev": the github org page, our
-  // home, where all the information is. Those links carry data-home; on the front door [ENTER]
-  // is the Manual.
-  function isHome(a) { return a.hasAttribute("data-home"); }
-
-  // [ENTER] opens the Manual; while the Manual is private, it says so instead.
-  function enter(e) {
-    var a = document.getElementById("m-enter");
-    if (!a || isHome(a)) return;
-    if (!manualPublic()) {
-      if (e) e.preventDefault();
-      say("soonManual");
-    }
-  }
+  // [ENTER] goes to the github org page, our home, on every page: "build yourself" on the front
+  // door, "back to MOQ1.dev" on the others. The link carries data-home.
 
   function cycle() {
     apply(ORDER[(ORDER.indexOf(lang) + 1) % ORDER.length], true);
@@ -249,7 +228,6 @@
     var el = document.getElementById(id);
     if (el) el.addEventListener("click", fn);
   }
-  bind("m-enter", enter);
   bind("m-lang", cycle);
   bind("copy", copy);
 
@@ -263,9 +241,7 @@
     if (k === "enter") {
       if (tag === "A" || tag === "BUTTON") return;
       var a = document.getElementById("m-enter");
-      if (!a) return;
-      if (isHome(a) || manualPublic()) location.href = a.getAttribute("href");
-      else say("soonManual");
+      if (a) location.href = a.getAttribute("href");
     } else if (k === "l") {
       cycle();
     }

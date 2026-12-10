@@ -13,9 +13,8 @@ everything the twin serves is **simulated**. nothing in the spec is verified on 
   `add_link_listener`; the panel and later the MCP server call `set_field`, `fault`, `play` and
   subscribe to published events.
 - `WebSocketTransport` (`websocket.py`): one server, default `127.0.0.1:4242`.
-- `BumbleNetsimTransport` (`bumble_netsim.py`): a stub for a later step (the twin as a BLE
-  peripheral in the android emulator). it raises `NotImplementedError` and imports no bumble code
-  at module level.
+- `BumbleNetsimTransport` (`bumble_netsim.py`): the twin as a BLE peripheral inside the android
+  emulator, see "android emulator (bumble and netsim)" below.
 
 ## run it
 
@@ -124,6 +123,37 @@ client to server:
 - `recording`: plays one of the synthetic recordings; `null` stops playback. `speed` multiplies
   recorded time.
 - anything invalid answers `{"type":"error","message":...}` and changes nothing.
+
+## android emulator (bumble and netsim)
+
+the twin can show up as a real BLE peripheral inside the android emulator, so an app running there
+scans, connects, subscribes and writes exactly as it would with a band. setup of the emulator:
+[docs/android-emulator.md](../../docs/android-emulator.md).
+
+```sh
+uv run --extra android moq1 twin band-qc-01 --android
+uvx --from ".[android]" moq1 twin ring-qc-01 --android --json
+```
+
+- needs the optional `android` extra (google bumble with its grpc dependencies) and an android
+  emulator that is already running with netsim. without the extra the command exits with code 2
+  and the install hint; without a reachable netsim it exits with code 3 and says to start the
+  emulator. the module itself imports without bumble.
+- `--netsim SPEC` is a bumble transport spec (default `android-netsim`). the twin adds
+  `name=<device id>` so netsim lists the chip by device id, unless the spec already has a name.
+- it advertises the flags, the uart service UUID (the service of the default framing's write
+  characteristic) and, in the scan response, the local name `<device id> (simulated)`, cut to fit
+  31 bytes. the address is a random static address derived from the device id: stable across
+  runs, and different for the band and the ring, so both can run at once.
+- the GATT server has every service and characteristic of the merged spec. write characteristics
+  accept write and write without response and go to `host.write`; notify characteristics are
+  pushed to subscribed centrals only; read characteristics are answered by `host.read` (an ATT
+  error while the simulated link is down). the host already chunks at the default MTU, which
+  fits whatever the central negotiates.
+- when the simulated link drops (a `disconnect` fault, a reboot command) the connected central is
+  disconnected. advertising restarts by itself, so the app can reconnect. the websocket panel and
+  the MCP server keep controlling the same twin.
+- everything is simulated. nothing in the spec is verified on a real band yet.
 
 ## writing another transport
 

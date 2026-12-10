@@ -784,7 +784,8 @@ for (const device of DEVICES) {
     await expect(app(page).getByTestId("live-spo2")).not.toHaveText("--", { timeout: STREAM_WAIT_MS });
     const answer = await waitPacket(page, codec, m, "spo2 answer", (p) => isOut("realtime_start")(p) && p.fields.data_type === "spo2");
     expect(answer.fields.error_code).toBe("ok");
-    expect(await app(page).getByTestId("live-spo2").textContent()).toBe(String((await snap(page)).spo2));
+    // the app shows the value the device answered with; the twin drifts afterwards, so a later snapshot can differ on a slow runner
+    await expect(app(page).getByTestId("live-spo2")).toHaveText(String(answer.fields.value));
     await expect(app(page).getByTestId("measure-spo2")).toBeEnabled();
   });
 
@@ -796,7 +797,8 @@ for (const device of DEVICES) {
     const answer = await waitPacket(page, codec, m, "hrv answer", (p) => isOut("realtime_start")(p) && p.fields.data_type === "hrv");
     expect(answer.fields.error_code).toBe("ok");
     // raw value, no unit: the spec does not state one
-    expect(await app(page).getByTestId("live-hrv").textContent()).toBe(String((await snap(page)).hrv));
+    // the app shows the value the device answered with; the twin drifts afterwards, so a later snapshot can differ on a slow runner
+    await expect(app(page).getByTestId("live-hrv")).toHaveText(String(answer.fields.value));
     // the app's spec-confidence line says what the spec leaves open: the unit and the timing
     // the capability label reads vendor-doc, but the error codes inside the answer are unknown: said too
     await expect(app(page).getByTestId("live-confidence")).toContainText("realtime_start.response.error_code");

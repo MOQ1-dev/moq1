@@ -146,7 +146,8 @@ def build_steps(infos: list[dict[str, Any]]) -> list[dict[str, Any]]:
         {
             "title": "Front door",
             "do": [
-                "Open site/index.html (moq1.dev) and press ENTER: the Manual (the README) opens.",
+                "Open site/index.html (moq1.dev) and press ENTER: the github org page opens "
+                "(the Manual's README, with its chapters).",
             ],
         },
         {

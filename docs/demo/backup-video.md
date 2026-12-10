@@ -9,7 +9,7 @@ total about 85 seconds.
 
 | shot | seconds | on screen | caption or voiceover |
 |---|---|---|---|
-| 1 | 0 to 8 | the moq1.dev front door types its three commands; press ENTER, the manual opens at "start here" | "MOQ: 1. the protocol, a twin, and one real unit." |
+| 1 | 0 to 8 | the moq1.dev front door types its three commands; press ENTER, the github org page opens at the manual's "start here" | "MOQ: 1. the protocol, a twin, and one real unit." |
 | 2 | 8 to 20 | terminal: `uv run moq1 demo` prints the devices and steps; then the band panel with values moving. | "one command starts the device twin. simulated, no hardware." |
 | 3 | 20 to 40 | agent window: the request "build me a white-label workout app for a gym chain on this band." the agent works (sped up); the app opens at `?brand=gym-chain`. | "any agent follows the repo rules and builds against the twin." |
 | 4 | 40 to 52 | panel: drag the heart-rate slider; the app's heart rate follows. | "move a value, the app reacts." |

@@ -89,6 +89,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="folder of *.jsonl recordings to offer (default: the device's own recordings)",
     )
     twin.add_argument(
+        "--android",
+        action="store_true",
+        help=(
+            "also serve the twin as a BLE peripheral to the android emulator through netsim "
+            "(needs the android extra and a running emulator)"
+        ),
+    )
+    twin.add_argument(
+        "--netsim",
+        metavar="SPEC",
+        default="android-netsim",
+        help="bumble transport spec for --android (default android-netsim)",
+    )
+    twin.add_argument(
         "--json", action="store_true", default=argparse.SUPPRESS, help="machine-readable output"
     )
     from moq1.demo import add_arguments as add_demo
@@ -331,6 +345,8 @@ def _add_mcp(sub) -> None:
 def _twin(args: argparse.Namespace) -> int:
     import asyncio
 
+    from moq1.transports import bumble_netsim
+    from moq1.transports.bumble_netsim import BumbleMissingError, NetsimUnavailableError
     from moq1.transports.runner import load_twin_spec, run_twin
     from moq1.untrusted import recording_listing
 
@@ -343,6 +359,13 @@ def _twin(args: argparse.Namespace) -> int:
     if recordings is not None and not recordings.is_dir():
         return fail(args, "moq1 twin", f"{args.recordings}: no such folder", EXIT_USAGE)
     started = False
+    android = None
+    if getattr(args, "android", False):
+        try:
+            bumble_netsim.check_available()
+        except bumble_netsim.BumbleMissingError as e:
+            return fail(args, "moq1 twin", str(e), EXIT_USAGE)
+        android = bumble_netsim.BumbleNetsimTransport(args.netsim)
 
     def ready(transport, host) -> None:
         nonlocal started
@@ -356,22 +379,48 @@ def _twin(args: argparse.Namespace) -> int:
                 "ble": transport.ble_url,
                 "simulated": True,
                 "recordings": recording_listing(host.recordings(), host.recording_notes()),
+                "android": (
+                    {
+                        "transport": android.transport_spec,
+                        "name": android.advertised_name,
+                        "address": android.address,
+                        "service": android.service_uuid,
+                    }
+                    if android
+                    else None
+                ),
             }
             print(json.dumps(payload), flush=True)
         else:
             print(f"twin {host.device_id} (simulated data; nothing in the spec is verified yet)")
             print(f"  panel: {transport.panel_url}")
             print(f"  ble:   {transport.ble_url}")
+            if android:
+                print(
+                    f'  android: advertising "{android.advertised_name}" on netsim '
+                    f"(service {android.service_uuid})"
+                )
             print("press Ctrl-C to stop", flush=True)
 
+    extra = {"extra_transports": [android]} if android else {}
     try:
         asyncio.run(
             run_twin(
-                spec, args.host, args.port, args.seed, on_ready=ready, recordings_dir=recordings
+                spec,
+                args.host,
+                args.port,
+                args.seed,
+                on_ready=ready,
+                recordings_dir=recordings,
+                **extra,
             )
         )
     except KeyboardInterrupt:
         pass
+    except BumbleMissingError as e:
+        return fail(args, "moq1 twin", str(e), EXIT_USAGE)
+    except NetsimUnavailableError as e:
+        return fail(args, "moq1 twin", str(e), EXIT_DEVICE)
     except OSError as e:
         message = f"cannot listen on {args.host}:{args.port}: {e}"
         return fail(args, "moq1 twin", message, EXIT_USAGE, type="error" if started else None)

@@ -29,14 +29,14 @@ const requestsOf = (page: Page, command: string) =>
   }, command);
 
 test.describe("the demo script on the twin", () => {
-  test("1. front door: the hero line, the session, the agent prompt, [ENTER] opens the Manual; the playground and reserve pages stay at their URLs", async ({ page }) => {
+  test("1. front door: the hero line, the session, the agent prompt, [ENTER] opens the org page; the playground and reserve pages stay at their URLs", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, from a small crew of curious people in shenzhen");
+    await expect(page.locator("h1.crew")).toHaveText("MOQ1.dev, from a small crew of curious people in SZ");
     await expect(page.locator("#session")).toContainText("ok: the full protocol");
     await expect(page.locator("#ask")).toContainText("https://github.com/MOQ1-dev/manual");
     await expect(page.locator("#m-enter")).toContainText("[ENTER] build yourself");
-    await expect(page.locator("#m-enter")).toHaveAttribute("href", /^https:\/\/github\.com\/MOQ1-dev\/manual/);
-    await expect(page.locator(".menu > *")).toHaveCount(2);
+    await expect(page.locator("#m-enter")).toHaveAttribute("href", "https://github.com/MOQ1-dev");
+    await expect(page.locator(".menu > *")).toHaveCount(3);
     await page.goto("/reserve/");
     await expect(page.locator("body")).toContainText(/reservations open soon/i);
     await expect(page.locator("#m-enter")).toHaveAttribute("href", "https://github.com/MOQ1-dev");

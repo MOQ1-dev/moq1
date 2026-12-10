@@ -1,18 +1,21 @@
 # site/
 
-the MOQ1.dev front door: one static page in a terminal style whose [ENTER] opens the public manual
-(https://github.com/MOQ1-dev/manual). no framework, no external requests, no cookies. languages:
-EN, PT, ES, FR (auto-detected, `?lang=pt` overrides).
+the MOQ1.dev front door: one static page in a terminal style whose [ENTER] opens our home, the
+github org page (https://github.com/MOQ1-dev, which shows the manual's "start here"). no
+framework, no external requests, no cookies. languages: EN, PT, ES, FR (auto-detected, `?lang=pt`
+overrides).
 
 ## routes
 
 - `/` the front door: one screen, in this order: a short terminal session typed out once,
-  [ENTER] "build yourself" (the manual) and [L] (language), a copyable prompt for any agent, then
-  the hero line and the legal line. nothing else; the other pages are linked from the manual's
-  "start here".
-- home is the github org page, https://github.com/MOQ1-dev: every "back" command on the site
-  ([ENTER] on `/legal/` and `/reserve/`, [B] in the playground) goes there, labelled "back to
-  MOQ1.dev". nothing on the site links `/` as home; the front door is for people who type moq1.dev.
+  [ENTER] "build yourself" (the github org page) with a small hint under it ("press enter or
+  click"), [L] (language), the blinking `C:\MOQ1>` prompt line, a copyable prompt for any agent,
+  then the crew line and the legal line. nothing else; the other pages are linked from the
+  manual's "start here".
+- home is the github org page, https://github.com/MOQ1-dev: [ENTER] on the front door and every
+  "back" command on the site ([ENTER] on `/legal/`, `/reserve/` and `/stand/`, [B] in the
+  playground) go there; the back commands are labelled "back to MOQ1.dev". nothing on the site
+  links `/` as home; the front door is for people who type moq1.dev.
 - `/legal/` the full disclaimer and privacy text in four languages (the same text as the manual's
   pages 7 and 8). every site page, the playground and the hosted app end with one short line that
   links it (or the manual's pages).

@@ -100,14 +100,22 @@ are never touched. `--root` is the folder holding `platforms/` and `devices/` (d
 repo); `--out` defaults to the target's folder under the root (`sdk/ts`). exit 2 for an unknown
 target or a root without specs.
 
-### `moq1 twin DEVICE [--host H] [--port P] [--seed N] [--recordings DIR]`
+### `moq1 twin DEVICE [--host H] [--port P] [--seed N] [--recordings DIR] [--android] [--netsim SPEC]`
+
+`--android` also serves the twin as a BLE peripheral to the android emulator through netsim
+(needs the `android` extra and a running emulator: `uv run --extra android moq1 twin band-qc-01
+--android`; exit 2 without the extra, exit 3 when netsim cannot be reached). `--netsim SPEC` is the
+bumble transport spec (default `android-netsim`). the ready line gets an `android` object
+(`transport`, `name`, `address`, `service`), or `null` without `--android`; the text output gets a
+line `  android: advertising "<name>" on netsim (service <uuid>)`. see
+[../twin/transports/README.md](../twin/transports/README.md).
 
 `--port 0` picks a free port. `--recordings DIR` offers the `*.jsonl` recordings in that folder
 instead of the device's own (exit 2 when the folder does not exist). JSON lines. first line once
 the server listens, then the process runs until Ctrl-C:
 
 ```json
-{"ok": true, "type": "ready", "device": "band-qc-01", "panel": "http://127.0.0.1:4242/", "ble": "ws://127.0.0.1:4242/ble", "simulated": true, "recordings": [{"name": {"untrusted": true, "source": "recording", "value": "resting"}, "note": null}]}
+{"ok": true, "type": "ready", "device": "band-qc-01", "panel": "http://127.0.0.1:4242/", "ble": "ws://127.0.0.1:4242/ble", "simulated": true, "recordings": [{"name": {"untrusted": true, "source": "recording", "value": "resting"}, "note": null}], "android": null}
 ```
 
 `recordings` lists each recording's name and its optional header `note` (free text, `null` when
