@@ -89,7 +89,7 @@ const workouts: FeatureModule = {
             { class: "card", "data-testid": "module-workouts" },
             h("h2", {}, t("workout.idleTitle")),
             h("p", { class: "muted" }, t("workout.idleHint")),
-            h("button", { class: "primary", "data-testid": "workout-start", onclick: () => void controller.start() }, t("workout.start")),
+            h("button", { class: "primary accent", "data-testid": "workout-start", onclick: () => void controller.start() }, t("workout.start")),
             footnote(),
           ),
         );

@@ -33,7 +33,7 @@ security → bluetooth); the first connect asks for it.
    if the band does not show up, tick **list every nearby device** and try again.
 4. the panel shows battery and charging, live heart rate, worn or not, today's steps, calories
    and distance, the firmware and hardware texts, and the link. with **the studio preview follows
-   the real band** ticked (the default), the studio ("build your app") shows the band's heart rate,
+   the real band** ticked (the default), the studio ("app config") shows the band's heart rate,
    steps, battery and link; sleep and history still come from the twin.
 5. **disconnect** (or the [x], [R] again, or picking another device) stops the live measurement and
    closes the link. a dropped link is tried again three times, without the chooser.
@@ -98,7 +98,7 @@ about 15 minutes with the band (and 5 with the ring), after the terminal checks 
      which, it settles question C03).
    - steps: walk 50 steps; today's steps should rise by about that much.
    - firmware and hardware: write down both texts.
-6. open "build your app" (the [S] key): the preview's heart rate and steps should follow the band,
+6. look at "app config" on the right (the studio is always there): the preview's heart rate and steps should follow the band,
    with "live values from the real band" at the top of the preview.
 7. walk away until the link drops (or switch the band off): the panel says it is trying again;
    come back: it reconnects without the chooser (or says to connect again after three tries).

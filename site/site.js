@@ -158,7 +158,10 @@
     }
   }
 
-  function cycle() { apply(ORDER[(ORDER.indexOf(lang) + 1) % ORDER.length], true); }
+  function cycle() {
+    apply(ORDER[(ORDER.indexOf(lang) + 1) % ORDER.length], true);
+    jumpToAnchor();
+  }
 
   function copy() {
     var el = document.getElementById("ask");
@@ -226,6 +229,16 @@
     }
   });
 
+  // The legal page holds one article per language and shows one. A link to #app-privacy lands in
+  // the section of the language that shows (each section carries data-anchor="app-privacy").
+  function jumpToAnchor() {
+    var name = location.hash.slice(1);
+    if (!/^[a-z0-9-]+$/i.test(name)) return;
+    var el = document.querySelector("[data-lang='" + lang + "'] [data-anchor='" + name + "']");
+    if (el && el.scrollIntoView) el.scrollIntoView();
+  }
+
   apply(detect());
+  jumpToAnchor();
   typeSession();
 })();

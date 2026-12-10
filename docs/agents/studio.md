@@ -1,9 +1,10 @@
 # the studio and `moq1.app.json`, for agents
 
-the studio is the "build your app" view of [/playground/](https://moq1.dev/playground/): a builder
-picks a template, switches modules on and off, sets the look and the countries, and watches a
-preview of the app running on the twin in the same page. "start building" hands that layout over
-as one file, `moq1.app.json`. this page is what an agent needs to take that file to a running app,
+the studio is the app side of [/playground/](https://moq1.dev/playground/), called "app config"
+(there is no separate "build your app" view): a builder picks a template, switches modules on and
+off, orders the enabled ones with the up and down arrows (the order is the screen order), sets the
+look and the countries, and watches a preview of the app running on the twin in the same page. the
+`S` key or the "start building" button hands that layout over as one file, `moq1.app.json`. this page is what an agent needs to take that file to a running app,
 or to go the other way: write a config in code and show it to the builder in the studio.
 
 everything in the studio runs in the browser. there is no MOQ1 server and no account: a share link
@@ -36,7 +37,7 @@ examples: [examples/studio/](../../examples/studio/README.md).
 | `device` | yes | a device id of [CATALOG.md](../../CATALOG.md), e.g. `band-qc-01`, `ring-qc-01` |
 | `platform` | yes | `web` (built today), `android` or `ios` (planned) |
 | `name` | no | the app's name, at most 32 characters; empty: the template's app name |
-| `modules` | no | studio module ids (table below); `[]` means none |
+| `modules` | no | studio module ids (table below), **in screen order** (first = top); `[]` means none; left out: the template's modules in the studio's fixed order |
 | `style` | no | `theme` (clear, night, friendly), `brand` and `accent` (`#rrggbb` or `null` for the theme's own), `background` (plain, tinted, gradient), `font` (inter, system, mono), `corners` (sharp, rounded, round) |
 | `countries` | no | where the users are: `us`, `us-ca`, `us-wa`, `gb`, `ca`, `au`, `br`, `pt`, `es`, `mx`, `fr`, `de`, `cn`. the first sets the app's language, units and privacy region; all of them say which compliance notes apply. empty: the strictest defaults |
 
@@ -70,6 +71,14 @@ on the closest web app module instead, so the app is not empty.
 | `checkin`, `consent` | nothing | preview only |
 | `breathing` | `live_heart_rate` | preview only |
 
+**the order is the screen order.** the builder sets it with the up and down arrows in the studio;
+the studio keeps it in `m=` of the link and in `modules` of the file, and the generated app shows
+its features in the order of `features` in its `public/brand.json`. `moq1 app new` keeps the
+file's order, and when two studio modules turn on the same web app module, the first one decides
+its place (`steps` before `workouts` and `hr` after it puts live first). an older file
+whose modules are in the studio's fixed order (the order of the list in the schema) shows the
+same screen as before. a `modules` key left out takes the template's modules in that fixed order.
+
 `moq1 app new` prints the exact `preview_only` list for a config. building a preview-only module into the app is normal app
 work: follow the rules of [AGENTS.md](../../AGENTS.md) (the shared widgets are in
 [apps/shared/widgets/](../../apps/shared/README.md)).
@@ -102,7 +111,21 @@ npm --prefix apps/peak-club run dev          # terminal 2
 
 the lock files are made with npm 10, and npm 11 refuses `npm ci` on them ("missing ... from lock
 file"). `moq1 app new` checks the version and installs through `npx --yes npm@10 ci` when needed;
-when you run the commands yourself with npm 11, use `npx --yes npm@10 --prefix apps/<name> ci`.
+with another npm major, the `run` list and the generated README print
+`npx --yes npm@10 ci --prefix apps/<name>` in place of the plain `npm ci` line.
+
+run it from the root of the clone: the repo is found from the working folder, and an `--out`
+outside `<repo>/apps/` is refused with the repo root it took in the message.
+
+the studio's CLI line always shows `--platform web`, because android and ios are planned (the file
+keeps its `platform`, and the line says that phone apps are planned). the agent prompt the studio
+copies is written in the page's language and asks the agent to answer in the builder's language.
+
+the accent colour (`style.accent`, `--moq-color-accent`) shows in two places of the generated app:
+the start button of the workouts module (text in `--moq-color-on-accent`) and the bar of the
+heart-rate zone the wearer is in now. the rest of the app uses the brand colour. with a custom
+`#rgb` or `#rrggbb` accent the app picks black or white text on it by contrast; without one it
+uses the theme's accent and text.
 
 `--platform android` and `--platform ios` print what is planned (android next, then ios, on the
 same design tokens) and exit 0 without writing anything. tell the builder that,
@@ -138,8 +161,9 @@ studio opens with that template, those modules, that look and those countries, o
 
 every key after `#studio` is optional and, like the file, takes the template's value when left
 out; `brand=-` means the theme's own colour, `m=` means no modules, `cc` is a dot list (the first
-country is the preview's). the studio writes the shortest form; `studio_config` writes every key.
-a value the studio does not know falls back to the template's, so an old or hand-edited link
+country is the preview's). `m=` keeps the builder's module order. the studio writes a space in
+`name` as `+` (`name=peak+club`); `%20` reads the same. the studio writes the shortest form;
+`studio_config` writes every key. a value the studio does not know falls back to the template's, so an old or hand-edited link
 never breaks the page.
 
 ## rules that still apply

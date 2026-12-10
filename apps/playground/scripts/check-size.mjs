@@ -7,7 +7,9 @@
 //   - the lazy status-tile chunk (the shared device-status widget, js + css) plus the shared widget
 //     code it has in common with the studio (the bundler names that shared chunk after one of its
 //     modules: `core-*` before the templates, `device-status-*` since) is over 30 KB gzip,
-//   - the lazy studio chunk ("build your app", js + css) is over 40 KB gzip,
+//   - the lazy studio chunk ("app config", js + css; loaded at page start, after the twin) is over 40 KB gzip,
+//   - the lazy build-panel chunk ("start building": the panel, its words, the config check, saved
+//     layouts; loaded the first time the panel opens) is over 20 KB gzip,
 //   - the lazy real-band chunk (Web Bluetooth panel, js + css; the SDK is not in it) is over 20 KB gzip,
 // or if any file in site/playground/models/ is over 1 MB.
 import fs from "node:fs";
@@ -25,6 +27,7 @@ const LIMITS = {
   threeGzip: 250 * KB,
   tileGzip: 30 * KB,
   studioGzip: 40 * KB,
+  buildGzip: 20 * KB,
   realGzip: 20 * KB,
   modelRaw: 1024 * KB,
 };
@@ -39,11 +42,12 @@ if (!fs.existsSync(assets)) {
   process.exit(1);
 }
 
-const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0, real: 0 };
+const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0, build: 0, real: 0 };
 for (const name of fs.readdirSync(assets)) {
   const file = path.join(assets, name);
   if (/^(status-tile|core|device-status)-.*\.(js|css)$/.test(name)) sums.tile += gz(file);
   else if (/^studio-.*\.(js|css)$/.test(name)) sums.studio += gz(file);
+  else if (/^build-.*\.(js|css)$/.test(name)) sums.build += gz(file);
   else if (/^realband-.*\.(js|css)$/.test(name)) sums.real += gz(file);
   else if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
   else if (/^(session|registry)-.*\.js$/.test(name)) sums.twin += gz(file);
@@ -58,6 +62,7 @@ report("recordings", sums.recordings, LIMITS.recordingsGzip);
 report("three-view chunk", sums.three, LIMITS.threeGzip);
 report("status-tile chunk", sums.tile, LIMITS.tileGzip);
 report("studio chunk", sums.studio, LIMITS.studioGzip);
+report("build panel chunk", sums.build, LIMITS.buildGzip);
 report("real-band chunk", sums.real, LIMITS.realGzip);
 if (sums.entry > LIMITS.entryGzip) problems.push("the page shell is over " + fmt(LIMITS.entryGzip));
 if (sums.twin === 0) problems.push("no session chunk found (is the twin still loaded on demand?)");
@@ -69,6 +74,8 @@ if (sums.tile === 0) problems.push("no status-tile chunk found (is the widget st
 if (sums.tile > LIMITS.tileGzip) problems.push("the status-tile chunk is over " + fmt(LIMITS.tileGzip));
 if (sums.studio === 0) problems.push("no studio chunk found (is the studio still loaded on demand?)");
 if (sums.studio > LIMITS.studioGzip) problems.push("the studio chunk is over " + fmt(LIMITS.studioGzip));
+if (sums.build === 0) problems.push("no build-panel chunk found (is the start building panel still loaded on demand?)");
+if (sums.build > LIMITS.buildGzip) problems.push("the build-panel chunk is over " + fmt(LIMITS.buildGzip));
 if (sums.real === 0) problems.push("no real-band chunk found (is the real-band panel still loaded on demand?)");
 if (sums.real > LIMITS.realGzip) problems.push("the real-band chunk is over " + fmt(LIMITS.realGzip));
 

@@ -20,7 +20,7 @@ uv run moq1 demo
 | 2. the twin and its panel | 1:00 | 1:00 |
 | 3. ask your agent for the app | 2:00 | 2:30 |
 | 4. slider, then faults | 4:30 | 2:00 |
-| 4b. the studio: build your app | 6:30 | 1:30 |
+| 4b. the studio: app config | 6:30 | 1:30 |
 | 5. a second device: the ring | 8:00 | 1:00 |
 | 6. ordering | 9:00 | 1:00 |
 
@@ -87,40 +87,48 @@ heart rate, workouts tab. start a workout.
 **say.** "the agent and the panel see and change the same twin. low battery and a dropped link
 are exactly the problems your app has to survive on a real band, and you can test them tonight."
 
-## 4b. the studio: build your app (6:30 to 8:00)
+## 4b. the studio: app config (6:30 to 8:00)
 
-the studio is a second view of the playground: same page, same twin in the browser. every step
-has a link that opens it directly, so a missed click costs nothing. the links below use the local
-copy from the [checklist](checklist.md), `http://127.0.0.1:8000/playground/`; on the live site
-put `https://moq1.dev/playground/` in front of the same fragment.
+the studio is the app side of the playground, one view headed **app config**: same page, same
+twin in the browser. there is no tab to switch to. the hosted app (the one that talks to the twin
+over the spec's bytes) sits in its phone frame in the same view, next to the studio on a wide
+window and under it on a narrower one. every step has a link that opens it directly, so a missed
+click costs nothing. the links below use the local copy from the [checklist](checklist.md),
+`http://127.0.0.1:8000/playground/`; on the live site put `https://moq1.dev/playground/` in front
+of the same fragment.
 
 | step | do | link that opens it |
 |---|---|---|
-| 1 | open the playground: today's view, the device on the left, the app in its frame | `http://127.0.0.1:8000/playground/` |
-| 2 | press the tab **build your app** (or **[S]**) | `http://127.0.0.1:8000/playground/#studio` |
-| 3 | **change template**, pick **gym and personal trainer**: the preview becomes "peak club", the twin plays the workout sample | `http://127.0.0.1:8000/playground/#studio&t=gym` |
+| 1 | open the playground: the device on the left; on the right **app config** (the studio) with the hosted app in its phone frame. the address has no fragment yet | `http://127.0.0.1:8000/playground/` |
+| 2 | **change template**, pick **gym and personal trainer**: the preview becomes "peak club", the twin plays the workout sample | `http://127.0.0.1:8000/playground/#studio&t=gym` |
+| 3 | tab **features**: press **[↑]** twice on **trainer view**: it climbs to second place on the screen, the preview follows at once and the link carries the order | `http://127.0.0.1:8000/playground/#studio&t=gym&m=hr.clients.workouts.zones` |
 | 4 | tab **style**: gym already ships the **night** theme, so press **clear** first (the app turns light), then **night** again | clear: `http://127.0.0.1:8000/playground/#studio&t=gym&th=clear&tab=style`, night: `http://127.0.0.1:8000/playground/#studio&t=gym&tab=style` |
 | 5 | under the preview, platform **iphone**: the same app in a phone frame | `http://127.0.0.1:8000/playground/#studio&t=gym&pf=ios&tab=style` |
-| 6 | **start building**, then **copy agent prompt**; paste it into the agent | same link as step 5, then the two buttons |
+| 6 | press **[S]** (or the **start building** button), then **copy agent prompt**; paste it into the agent | same link as step 5, then the key and the button |
 
 pick the template first, then style it: a template resets the look and the features (it keeps
-the app name, the platform and the country). a link opens the layout but does not play the
-sample on the twin; after opening a link at step 3, press **play sample**.
+the app name, the platform and the country). a link opens the layout exactly as written, so the
+links of steps 4 to 6 do not carry the order of step 3. a link also does not play the sample on
+the twin; after opening a link at step 2, press **play sample**. the studio writes the address
+only once something changes, so step 1 shows a plain address.
 
-**say.** at step 2: "the same twin, now with a studio next to it: features on the left, a look,
-and a live preview of the app on the twin." at step 4: "one design system for web, android and
-ios: three themes, the brand's own colours." at step 6: "nothing leaves the browser. no account,
-no server: the layout is one small file and this link. your agent takes it from here."
+**say.** at step 1: "the same twin, now with the app config next to the app: features on the
+left, a look, and a live preview on the twin. the phone on the right is the real hosted app, over
+the spec's bytes." at step 3: "you decide the order of the screen: the order of the features is
+the order in the file." at step 4: "one design system for web, android and ios: three themes, the
+brand's own colours." at step 6: "nothing leaves the browser. no account, no server: the layout is
+one small file and this link. your agent takes it from here."
 
-the agent prompt asks for the web app: the phone apps are planned, and the prompt tells the agent
-to build the web app and say what is planned. copy the **agent prompt**, not the "or run it
-yourself" command: with the iphone frame picked, that command says `--platform ios`, which builds
-nothing yet. if the agent should build live, use segment 3's time box (90 seconds); otherwise
-just show the prompt and move on.
+copy the **agent prompt**, not the "or run it yourself" command: the prompt is written in the
+page's language and tells the agent everything (the steps, npm 10, preview-only modules, the
+privacy checklist, and to answer in your own language). the phone apps are planned, so for
+android and ios both the prompt and the command build the web app and say so. if the agent should
+build live, use segment 3's time box (90 seconds); otherwise just show the prompt and move on.
 
 optional, if there is time: the **country** picker in the footer (brazil:
 `http://127.0.0.1:8000/playground/#studio&t=gym&pf=ios&cc=br&tab=style`) switches the preview to
-portuguese and lists the privacy rules that apply (LGPD).
+portuguese and its number, date and distance formats. the privacy rules are not on this screen:
+the small **privacy and disclaimer** link under the preview opens them on the disclaimer page.
 
 ## 5. a second device: the ring (8:00 to 9:00)
 

@@ -17,9 +17,11 @@
 .rb-values dt { color: #777; }
 .rb-values dd { margin: 0; color: #fff; overflow-wrap: anywhere; }
 
-/* twin | real band: side by side where the device half has room, stacked (real band first) below */
+/* twin | real band: side by side where the device half has room, stacked (real band first) below.
+   the device half is two fifths of the window (the app config side takes three), so "room" starts at
+   1600 px, where each of the two columns is about as wide as the half used to be at 1280 px */
 #real-root[hidden] { display: none; }
-@media (min-width: 1280px) {
+@media (min-width: 1600px) {
   .pane-device[data-real="on"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .pane-device[data-real="on"] #real-root { order: 2; }
   .pane-device[data-real="on"] #device-root { order: 1; }

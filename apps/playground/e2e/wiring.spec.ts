@@ -552,13 +552,19 @@ for (const rec of RECORDINGS) {
         const expected = moved.seconds * speed;
         expect(Math.abs(moved.delta - expected), `moved ${moved.delta} s of recording in ${moved.seconds} s at ${speed}x`).toBeLessThanOrEqual(Math.max(0.3, expected * 0.1));
         // what the panel shows follows (whole seconds, drawn once per frame)
-        // (read together in one call: at 60x every 50 ms is 3 s of recording)
-        const both = await page.evaluate(() => {
-          const text = document.querySelector('[data-testid="val-recording"]')?.textContent ?? "";
-          const m = /(\d+):(\d\d)\/(\d+):(\d\d)$/.exec(text.trim());
-          return { shown: m ? Number(m[1]) * 60 + Number(m[2]) : -1, now: window.moq1Playground!.host.snapshot().recording!.position_s };
-        });
-        expect(Math.abs(both.shown - both.now), `panel shows ${both.shown} s, twin is at ${both.now} s`).toBeLessThanOrEqual(1.5 + speed * 0.15);
+        // (read together inside one animation frame: at 60x every 50 ms is 3 s of recording; the
+        // limit allows one 250 ms render tick of a busy machine, which is 15 s of recording at 60x)
+        const both = await page.evaluate(
+          () =>
+            new Promise<{ shown: number; now: number }>((resolve) =>
+              requestAnimationFrame(() => {
+                const text = document.querySelector('[data-testid="val-recording"]')?.textContent ?? "";
+                const m = /(\d+):(\d\d)\/(\d+):(\d\d)$/.exec(text.trim());
+                resolve({ shown: m ? Number(m[1]) * 60 + Number(m[2]) : -1, now: window.moq1Playground!.host.snapshot().recording!.position_s });
+              }),
+            ),
+        );
+        expect(Math.abs(both.shown - both.now), `panel shows ${both.shown} s, twin is at ${both.now} s`).toBeLessThanOrEqual(1.5 + speed * 0.25);
 
         // the app shows the recording's heart rate: always inside the recording's own range
         await expect

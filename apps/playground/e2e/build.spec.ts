@@ -96,6 +96,20 @@ const saved = (page: Page) => page.locator('[data-testid="st-saved"] li[data-id]
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 test.describe("start building", () => {
+  test("a failed chunk load says so, resets the button, and the next press opens the panel", async ({ page }) => {
+    await page.route(/\/build-[^/]*\.js(\?.*)?$/, (route) => route.abort());
+    await ready(page, url());
+    const start = page.getByTestId("st-start");
+    await start.click();
+    await expect(page.getByTestId("st-message")).toHaveText(/could not open the start building panel/);
+    await expect(start).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("st-build")).toBeHidden();
+    await page.unroute(/\/build-[^/]*\.js(\?.*)?$/);
+    await start.click();
+    await expect(page.getByTestId("st-build")).toBeVisible();
+    await expect(start).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("opens a panel under the top bar, with aria-expanded; escape closes it and focus returns", async ({ page }) => {
     await ready(page, url());
     const start = page.getByTestId("st-start");
@@ -161,7 +175,7 @@ test.describe("start building", () => {
     expect(next).toEqual({
       ...GYM,
       name: "peak pulse",
-      modules: ["hr", "sleep", "workouts", "zones", "clients"],
+      modules: ["hr", "workouts", "zones", "clients", "sleep"], // switched on last: at the end of the screen
       style: { ...GYM.style, theme: "clear", brand: null },
       countries: ["br"],
       platform: "android",
@@ -232,7 +246,8 @@ test.describe("start building", () => {
     expect(hash).toContain("name=night+owl");
     // the panel's own prompt and command follow
     await expect(page.getByTestId("st-prompt-text")).toHaveValue(/"template": "sleep"/);
-    await expect(page.getByTestId("st-cli")).toHaveText(/--platform ios$/);
+    await expect(page.getByTestId("st-cli")).toHaveText(/--platform web$/); // the command always builds the web app
+    await expect(page.getByTestId("st-cli-planned")).toBeVisible();
     // a minimal file is the whole template
     await page.getByTestId("st-open-config").setInputFiles(file({ schema: "moq1.app.v1", template: "gym", device: "band-qc-01", platform: "web" }));
     await expect(page.getByTestId("studio")).toHaveAttribute("data-template", "gym");
@@ -295,57 +310,91 @@ test.describe("start building", () => {
     expect(copied).toContain("#studio&t=gym&cc=br.pt");
   });
 
-  test("agent prompt: English, with the rules, the commands and the config; the language follows the page", async ({ page }) => {
+  test("agent prompt: in the page's language, nine steps in order, the config; it asks to answer in the builder's own language", async ({ page }) => {
     await ready(page, url("#studio&t=gym&cc=br.pt", "fr"));
     await openBuild(page);
     const box = page.getByTestId("st-prompt-text");
     await expect(box).toHaveJSProperty("readOnly", true);
     const text = await box.inputValue();
-    expect(text).toContain("AGENTS.md");
-    expect(text).toContain("https://github.com/MOQ1-dev/moq1");
-    expect(text).toContain("uvx --from . moq1 app validate moq1.app.json");
-    expect(text).toContain("uvx --from . moq1 app new --from moq1.app.json --platform web");
-    expect(text).toContain("docs/agents/studio.md");
-    expect(text).toContain("Answer me in French.");
+    expect(text.startsWith("tu m'aides à construire une app de bien-être sur MOQ1.")).toBe(true);
+    // the order: clone and root, studio.md before building, save, validate, build and run (with --no-run and npm 10)
+    const at = (s: string) => text.indexOf(s);
+    expect(at("AGENTS.md")).toBeGreaterThan(-1);
+    expect(at("https://github.com/MOQ1-dev/moq1")).toBeGreaterThan(-1);
+    expect(at("docs/agents/studio.md")).toBeGreaterThan(at("https://github.com/MOQ1-dev/moq1"));
+    expect(at("moq1.app.json à la racine du clone")).toBeGreaterThan(at("docs/agents/studio.md"));
+    expect(at("uvx --from . moq1 app validate moq1.app.json")).toBeGreaterThan(at("à la racine du clone"));
+    expect(at("uvx --from . moq1 app new --from moq1.app.json --platform web")).toBeGreaterThan(at("app validate"));
+    expect(at("--no-run")).toBeGreaterThan(at("--platform web"));
+    expect(at("npx --yes npm@10 ci")).toBeGreaterThan(at("--no-run"));
+    expect(text).toContain("aperçu seulement");
+    expect(text).toContain("bien-être uniquement");
+    expect(text).toContain("réponds-moi dans ma langue");
+    expect(text).not.toContain("Answer me");
     const fenced = /```json\n([\s\S]*?)\n```/.exec(text);
     expect(fenced).not.toBeNull();
     expect(JSON.parse((fenced as RegExpExecArray)[1] as string)).toEqual({ ...GYM, countries: ["br", "pt"] });
-    expect(text).not.toContain("is planned");
+    expect(text).not.toContain("prévues");
     await page.getByTestId("st-prompt").click();
     await expect(page.getByTestId("st-message")).toContainText("prompt copié");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
 
-    // the platform radio changes the command and the prompt; android and ios say what is planned
+    // android and ios keep the web command and say what is planned; the file keeps the platform
     await page.getByTestId("st-platform-android").check();
-    await expect(box).toHaveValue(/--platform android/);
-    await expect(box).toHaveValue(/is planned/);
+    await expect(box).toHaveValue(/--platform web/);
+    await expect(box).not.toHaveValue(/--platform android/);
+    await expect(box).toHaveValue(/prévues/);
     await expect(box).toHaveValue(/"platform": "android"/);
 
-    for (const [lang, name] of [
-      ["en", "English"],
-      ["pt", "Brazilian Portuguese"],
-      ["es", "Spanish"],
+    for (const [lang, line] of [
+      ["en", "answer me in my language"],
+      ["pt", "responda na minha língua"],
+      ["es", "respóndeme en mi idioma"],
     ] as const) {
       await ready(page, url("#studio&t=gym", lang));
       await openBuild(page);
-      await expect(page.getByTestId("st-prompt-text")).toHaveValue(new RegExp(`Answer me in ${name}\\.`));
+      await expect(page.getByTestId("st-prompt-text")).toHaveValue(new RegExp(line));
     }
   });
 
-  test("the CLI command follows the platform and copies", async ({ page }) => {
+  test("the CLI line always builds the web app, with a note for the phone platforms, and copies", async ({ page }) => {
     await ready(page, url());
     await openBuild(page);
     const cli = page.getByTestId("st-cli");
-    await expect(cli).toHaveText("uvx --from . moq1 app new --from moq1.app.json --platform web");
+    const web = "uvx --from . moq1 app new --from moq1.app.json --platform web";
+    await expect(cli).toHaveText(web);
     expect(await cli.evaluate((e) => e.tagName)).toBe("CODE");
-    for (const p of ["ios", "android", "web"]) {
+    await expect(page.getByTestId("st-cli-planned")).toBeHidden();
+    for (const p of ["ios", "android"]) {
       await page.getByTestId(`st-platform-${p}`).check();
-      await expect(cli).toHaveText(`uvx --from . moq1 app new --from moq1.app.json --platform ${p}`);
+      await expect(cli).toHaveText(web);
+      await expect(page.getByTestId("st-cli-planned")).toHaveText("phone apps are planned; this builds the web app.");
     }
+    await page.getByTestId("st-platform-web").check();
+    await expect(page.getByTestId("st-cli-planned")).toBeHidden();
     await page.getByTestId("st-platform-ios").check();
     await page.getByTestId("st-cli-copy").click();
     await expect(page.getByTestId("st-message")).toHaveText("command copied.");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("uvx --from . moq1 app new --from moq1.app.json --platform ios");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(web);
+    // the file keeps the platform
+    expect(JSON.parse((await downloadConfig(page)).text)).toMatchObject({ platform: "ios" });
+  });
+
+  test("the file and the saved layouts keep the screen order the builder set", async ({ page }) => {
+    await ready(page, url());
+    await openBuild(page);
+    await page.getByTestId("st-up-clients").click();
+    await page.getByTestId("st-up-clients").click();
+    const config = JSON.parse((await downloadConfig(page)).text);
+    expect(config.modules).toEqual(["hr", "clients", "workouts", "zones"]);
+    expect(schemaErrors(SCHEMA, config)).toEqual([]);
+    expect(hashOf(page)).toContain("m=hr.clients.workouts.zones");
+    // the prompt carries the same order
+    const prompt = await page.getByTestId("st-prompt-text").inputValue();
+    expect(prompt.indexOf('"clients"')).toBeLessThan(prompt.indexOf('"workouts"'));
+    // a config file in another order is opened in that order
+    await page.getByTestId("st-open-config").setInputFiles(file({ ...GYM, modules: ["zones", "hr"] }));
+    await expect.poll(() => renderedModules(page)).toEqual(["zones", "hr"]);
   });
 
   test("copy falls back to the text when the clipboard is refused", async ({ page }) => {
@@ -397,7 +446,7 @@ test.describe("saved layouts", () => {
     await saved(page).nth(0).getByTestId("st-saved-open").click();
     await expect(page.getByTestId("st-message")).toHaveText("layout opened: second layout.");
     expect(await renderedModules(page)).toContain("sleep");
-    expect(hashOf(page)).toContain("m=hr.sleep.workouts.zones.clients");
+    expect(hashOf(page)).toContain("m=hr.workouts.zones.clients.sleep");
     await saved(page).nth(1).getByTestId("st-saved-open").click();
     expect(await renderedModules(page)).not.toContain("sleep");
 
@@ -479,11 +528,8 @@ test.describe("countries as a list", () => {
     await ready(page, url("#studio&t=gym&cc=br.pt"));
     await expect(page.getByTestId("st-country")).toHaveValue("br");
     await expect(page.getByTestId("st-also")).toHaveText("also: portugal");
-    // the notes of both countries (the brazilian one and the european one), once each
-    const regimes = await page.locator('[data-testid="st-regimes"] li').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.regime ?? ""));
-    expect(regimes).toContain("br-lgpd");
-    expect(regimes.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(regimes).size).toBe(regimes.length);
+    // no privacy block on the screen: the list goes into the file, the rules apply silently
+    await expect(page.getByTestId("st-regimes")).toHaveCount(0);
     await expect(page.getByTestId("st-formats")).toContainText("portuguese");
     await page.reload();
     await expect(page.getByTestId("st-country")).toHaveValue("br");

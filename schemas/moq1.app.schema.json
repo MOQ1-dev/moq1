@@ -29,7 +29,7 @@
           "routine", "weekly", "breathing", "consent", "sessions", "export"
         ]
       },
-      "description": "The modules (features) the app shows, by studio module id. An empty list means none. Left out: the template's modules. A module also needs the device to support what it uses (docs/agents/studio.md lists what each one needs)."
+      "description": "The modules (features) the app shows, by studio module id. The order of the list is the order on the app's screen, first = top. An empty list means none. Left out: the template's modules, in the order of this enum. A module also needs the device to support what it uses (docs/agents/studio.md lists what each one needs)."
     },
     "style": {
       "type": "object",

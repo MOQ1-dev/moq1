@@ -56,8 +56,8 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;
   padding: 6px 16px 32px; align-items: start;
 }
-.pane-app { position: sticky; top: 8px; }
-.app-heading { text-align: center; }
+.pane-app { position: static; container: appside / inline-size; }
+.app-caption { text-align: center; color: #888; font-size: 0.85em; margin: 0 0 8px; }
 .phone {
   width: min(100%, 390px); margin: 0 auto; background: #111;
   border: 10px solid #333; border-radius: 34px; overflow: hidden;
@@ -65,14 +65,18 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
 }
 .phone iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 
-/* The app side has two views: the app (today's, the default) and the studio ("build your app"). The
-   app stays loaded while the studio shows. The studio needs room: the app side gets more of the width. */
-.app-views { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-.app-views [role="tab"][aria-selected="true"] { color: #000; background: #aaa; }
-.app-views [role="tab"][aria-selected="true"] .key { color: #000; }
-#app-live[hidden], #studio-root[hidden], #real-toggle[hidden], #real-root[hidden] { display: none; }
-@media (min-width: 900px) { .split[data-studio="on"] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
-.split[data-studio="on"] .pane-app { position: static; }
+/* The app side is one view, "app config": the studio and, next to it, the hosted app in its phone frame
+   (the proof that the app talks to the twin over the spec's bytes). The studio needs room, so the app
+   side gets three fifths of the width. In a wide pane the two sit side by side; in a narrower one the
+   app goes under the studio. The pane is the container, so this follows the pane, not the window. */
+#real-toggle[hidden], #real-root[hidden] { display: none; }
+@media (min-width: 900px) { .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.app-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+#studio-root { min-width: 0; }
+@container appside (min-width: 1000px) {
+  .app-split { grid-template-columns: minmax(0, 1fr) min(100%, 410px); }
+  #app-live { position: sticky; top: 8px; }
+}
 .studio-loading { color: #55ffff; }
 
 /* Below 900 px: one half at a time, both stay in the page (the app is not unloaded). */

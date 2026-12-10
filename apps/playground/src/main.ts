@@ -46,11 +46,11 @@ let panel: DevicePanel | null = null;
 let generation = 0;
 let wantedMode: ViewMode | "auto" = forcedMode;
 
-// The app side shows the app (today's view, the default) or the studio ("build your app"). The studio
-// is its own chunk, loaded the first time it opens; its state lives in the URL fragment (#studio&...).
+// The app side is one view, "app config": the studio, with the hosted app next to it. The studio is its
+// own chunk, loaded at page start right after the twin; its state lives in the URL fragment (#studio&...),
+// written once the builder changes something. If the chunk never loads, the hosted app still works.
 // (the same test as wantsStudio in studio/state.ts, repeated here so the shell does not import it)
 const wantsStudio = () => new URLSearchParams(location.hash.slice(1)).has("studio");
-let appView: "app" | "studio" = wantsStudio() ? "studio" : "app";
 let studio: StudioHandle | null = null;
 let studioLoad: Promise<StudioHandle | null> | null = null;
 
@@ -223,7 +223,7 @@ function bindTabs(): void {
   }
 }
 
-// --- the app side: the app or the studio
+// --- the app side: the studio (the hosted app is already in the page, next to it)
 
 function loadStudio(): Promise<StudioHandle | null> {
   studioLoad ??= (async () => {
@@ -251,45 +251,17 @@ function loadStudio(): Promise<StudioHandle | null> {
   return studioLoad;
 }
 
-async function selectAppView(which: "app" | "studio", focus = false): Promise<void> {
-  appView = which;
-  const on = which === "studio";
-  for (const [name, id] of [
-    ["app", "view-app"],
-    ["studio", "view-studio"],
-  ] as const) {
-    const tab = $(id);
-    tab.setAttribute("aria-selected", String(name === which));
-    tab.tabIndex = name === which ? 0 : -1;
-    if (name === which && focus) tab.focus();
-  }
-  $("app-live").hidden = on;
-  $("studio-root").hidden = !on;
-  $("split").dataset.studio = on ? "on" : "off";
-  if (on) {
-    const s = await loadStudio();
-    if (s && appView === "studio") s.open();
-  } else {
-    studio?.close();
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-  }
+/** [S]: open or close the "start building" panel (on a narrow screen, the app tab comes first). */
+async function toggleBuild(): Promise<void> {
+  selectTab("app");
+  const s = await loadStudio();
+  s?.toggleBuild();
 }
 
-function bindAppViews(): void {
-  $("view-app").addEventListener("click", () => void selectAppView("app"));
-  $("view-studio").addEventListener("click", () => void selectAppView("studio"));
-  for (const id of ["view-app", "view-studio"]) {
-    $(id).addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
-        e.preventDefault();
-        const next = e.key === "Home" ? "app" : e.key === "End" ? "studio" : appView === "app" ? "studio" : "app";
-        void selectAppView(next, true);
-      }
-    });
-  }
-  // a pasted or followed link with #studio opens it; a link without it leaves the view as it is
+function bindHash(): void {
+  // a pasted or followed link with #studio: the studio itself applies it; on a narrow screen show its tab
   window.addEventListener("hashchange", () => {
-    if (wantsStudio() && appView !== "studio") void selectAppView("studio");
+    if (wantsStudio()) selectTab("app");
   });
 }
 
@@ -353,10 +325,7 @@ function bindKeys(): void {
     else if (k === "d") $("device").focus();
     else if (k === "b") location.href = HOME;
     else if (k === "r" && hasWebBluetooth()) void setReal(!realOn);
-    else if (k === "s") {
-      selectTab("app");
-      void selectAppView(appView === "studio" ? "app" : "studio", true);
-    }
+    else if (k === "s") void toggleBuild();
   });
 }
 
@@ -364,7 +333,7 @@ function bindKeys(): void {
 
 buildPicker();
 bindTabs();
-bindAppViews();
+bindHash();
 bindReal();
 bindKeys();
 $("lang").addEventListener("click", () => setLang(nextLang(lang)));
@@ -374,7 +343,5 @@ $("mode-2d").addEventListener("click", () => void pickMode("2d"));
 $<HTMLIFrameElement>("app-frame").addEventListener("load", postLang);
 applyLang();
 void start();
-if (appView === "studio") {
-  selectTab("app");
-  void selectAppView("studio");
-}
+void loadStudio(); // right after the twin starts: the studio is the app side, not a click away
+if (wantsStudio()) selectTab("app");

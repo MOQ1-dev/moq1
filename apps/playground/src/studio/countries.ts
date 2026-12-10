@@ -69,7 +69,7 @@ interface RegionsFile {
 
 export const REGIONS = regionsJson as unknown as RegionsFile;
 
-/** The privacy region of an id, or the strictest defaults. */
+/** The privacy region of an id, or the strictest defaults. Only the tests use it since the privacy block was replaced by the legal link; kept as the typed lookup of regions.json. */
 export function regionFor(id: string): Region {
   return REGIONS.regions.find((r) => r.id === id) ?? REGIONS.strictest;
 }
@@ -78,5 +78,5 @@ export function countryFor(id: string): Country | null {
   return COUNTRIES.find((c) => c.id === id) ?? null;
 }
 
-/** Where a regime's page lives for a reader: the public code repo (the private repo is never linked). */
+/** Where a regime's page lives for a reader: the public code repo (the private repo is never linked). Not used by the studio any more; kept for later links. */
 export const COMPLIANCE_BASE = "https://github.com/MOQ1-dev/moq1/blob/main/docs/compliance/";

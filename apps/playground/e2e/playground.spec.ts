@@ -159,8 +159,12 @@ test.describe("the page", () => {
     expect(firstIn).toBeGreaterThan(-1);
     expect(dirs.slice(0, firstIn)).toContain("out");
     await expect(page.getByTestId("log").locator('[data-testid="tag-confidence"]').first()).toBeVisible();
-    await page.getByTestId("log-clear").click();
-    await expect(page.getByTestId("log-empty")).toBeVisible();
+    // the app's live stream adds a packet about every second, so "empty" lasts only until the next
+    // one: clear and look again as one step, retried, rather than racing the stream once
+    await expect(async () => {
+      await page.getByTestId("log-clear").click();
+      await expect(page.getByTestId("log-empty")).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 15_000 });
   });
 
   test("band and ring are both listed, and switching shows the ring", async ({ page }) => {

@@ -203,7 +203,7 @@ line. exit 2 for an id that is not listed; the error names the valid ids.
 
 ### `moq1 app validate FILE` and `moq1 app new --from FILE`
 
-the studio of `/playground/` (build your app) writes a `moq1.app.json`: the template, modules,
+the studio (the "app config" side of `/playground/`) writes a `moq1.app.json`: the template, modules,
 look, device, countries and platform of an app. the format is
 [schemas/moq1.app.schema.json](../schemas/moq1.app.schema.json); a key left out takes the
 template's value; examples are in [examples/studio/](../examples/studio/README.md). a file is
@@ -237,12 +237,15 @@ invalid, `ok` is false, `errors` lists the problems and `resolved` and `studio_l
 
 `moq1 app new --from FILE [--platform web|android|ios] [--out DIR] [--force] [--no-run]` makes
 an app from the file. the platform defaults to the file's. `web` copies the white-label web app
-(`apps/whitelabel-web`) to `apps/<name>` (`--out` must be `<repo>/apps/<something>`: the app
-imports the repo's shared code by relative paths; `--force` rebuilds an app that `moq1 app new`
+(`apps/whitelabel-web`) to `apps/<name>` (the repo is found from the working folder, so run the
+command from the root of the clone; `--out` must be `<repo>/apps/<something>`: the app imports
+the repo's shared code by relative paths, and the error names the repo root it took; `--force` rebuilds an app that `moq1 app new`
 made before, nothing else: a rebuild replaces everything in the folder except `node_modules` and
 a `public/logo.svg` that differs from the white-label app's), with a `public/brand.json` made
 from the config, the config as `moq1.app.json`, and a README. then, unless `--no-run` or `--json`,
-it installs the packages (`npm ci`, needs node 22 with npm 10), starts the twin (or reuses one on
+it installs the packages (`npm ci`, needs node 22 with npm 10; with another npm major the
+install goes through `npx --yes npm@10`, and the `run` list and the app's README print that form),
+starts the twin (or reuses one on
 `127.0.0.1:4242`) and the dev server, prints the address and waits; Ctrl-C stops both and exits
 130 without a traceback. `--json` and `--no-run` only generate the app and print the commands to
 run it (`run` in the result): they install and start nothing. `android` and `ios` are planned:
@@ -261,7 +264,8 @@ the command says so, writes nothing and exits 0. an invalid file exits 2.
 }
 ```
 
-`preview_only` lists the studio modules the generated web app does not have as such (it has live,
+in `run`, the install line is `npx --yes npm@10 ci --prefix apps/peak-club` when the local npm is
+not npm 10. `preview_only` lists the studio modules the generated web app does not have as such (it has live,
 workouts, sleep, history and integrations). for `android` and `ios` the result is `{"ok": true,
 "platform": "android", "status": "planned", "note": "...", "studio_link": "..."}`.
 

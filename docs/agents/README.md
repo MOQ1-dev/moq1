@@ -6,7 +6,7 @@ the MOQ1 MCP server or the `moq1` command line. public pages elsewhere in the re
 
 the MCP server itself (eleven tools, stdio, twin and real targets) is described in
 [mcp.md](mcp.md). the command line and its `--json` contract are in [../cli.md](../cli.md).
-a `moq1.app.json` from the studio (build your app in `/playground/`), and how to turn it into a
+a `moq1.app.json` from the studio (the "app config" side of `/playground/`), and how to turn it into a
 running app or show a config in the studio, is in [studio.md](studio.md).
 
 ## agents

@@ -5,7 +5,7 @@
 //
 // The fragment looks like `#studio&m=hr.steps.sleep&th=night&brand=2f6fed&pf=ios&cc=br`. Every key is
 // optional; a value this page does not know is dropped and the default is used instead, so an old or
-// hand-edited link never breaks the page.
+// hand-edited link never breaks the page. The order of `m` is the order of the features on the screen.
 
 import type { CapabilityId } from "../../../../sdk/ts/src/generated/capabilities.ts";
 import { TEMPLATE_ORDER, hex6, templateDef } from "./templates.ts";
@@ -184,10 +184,11 @@ export function parseState(hash: string, countries: readonly string[]): StudioSt
   // the template sets the starting layout; every other key in the link overrides one part of it
   const d = templateState(pick(TEMPLATES, q.get("t"), "starter"));
   const m = q.get("m");
+  // the order of `m` is the screen order: known ids only, the first occurrence of each
   const modules =
     m === null
       ? d.modules
-      : MODULE_IDS.filter((id) => m.split(".").includes(id)); // known ids, in the fixed order, once each
+      : [...new Set(m.split("."))].filter((id): id is ModuleId => (MODULE_IDS as readonly string[]).includes(id));
   const name = (q.get("name") ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NAME_MAX);
   // `cc` is a dot list (`br.pt`; the first is the preview's); an old single value is a list of one
   const cc = (q.get("cc") ?? "").split(".").filter((id) => id !== "auto" && countries.includes(id));
@@ -221,7 +222,8 @@ export function formatState(s: StudioState): string {
   const q = new URLSearchParams();
   q.set("studio", "");
   if (s.template !== "starter") q.set("t", s.template);
-  const mods = MODULE_IDS.filter((id) => s.modules.includes(id));
+  // `m` is written when the set or the order differs from the template's (the order is the screen order)
+  const mods = [...new Set(s.modules)].filter((id) => (MODULE_IDS as readonly string[]).includes(id));
   if (mods.join(".") !== d.modules.join(".")) q.set("m", mods.join("."));
   if (s.theme !== d.theme) q.set("th", s.theme);
   if (s.brand !== d.brand) q.set("brand", s.brand ?? "-");

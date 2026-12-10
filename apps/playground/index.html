@@ -40,7 +40,7 @@
 
   <div class="tabs" role="tablist" data-i18n-aria="tabsAria" aria-label="playground halves">
     <button type="button" role="tab" id="tab-device" data-testid="tab-device" aria-controls="pane-device" aria-selected="true" data-i18n="tabDevice">device</button>
-    <button type="button" role="tab" id="tab-app" data-testid="tab-app" aria-controls="pane-app" aria-selected="false" tabindex="-1" data-i18n="tabApp">app</button>
+    <button type="button" role="tab" id="tab-app" data-testid="tab-app" aria-controls="pane-app" aria-selected="false" tabindex="-1" data-i18n="tabApp">app config</button>
   </div>
 
   <main class="split" id="split" data-tab="device">
@@ -49,17 +49,15 @@
       <div id="device-root"></div>
     </section>
     <section class="pane pane-app" id="pane-app" role="tabpanel" aria-labelledby="tab-app" data-testid="pane-app">
-      <div class="app-views" role="tablist" data-i18n-aria="appViewsAria" aria-label="app side">
-        <button type="button" role="tab" id="view-app" data-testid="view-app" aria-controls="app-live" aria-selected="true" data-i18n="viewApp">app</button>
-        <button type="button" role="tab" id="view-studio" data-testid="view-studio" aria-controls="studio-root" aria-selected="false" tabindex="-1"><span class="key">[S]</span> <span data-i18n="viewStudio">build your app</span></button>
-      </div>
-      <div id="app-live" role="tabpanel" aria-labelledby="view-app" data-testid="app-live">
-        <h2 class="app-heading" id="app-heading" data-i18n="appHeading">app</h2>
-        <div class="phone">
-          <iframe id="app-frame" data-testid="app-frame" data-i18n-title="frameTitle" title="the app, talking to the simulated device"></iframe>
+      <div class="app-split">
+        <div id="studio-root" data-testid="studio-root"></div>
+        <div id="app-live" role="region" aria-labelledby="app-caption" data-testid="app-live">
+          <p class="app-caption" id="app-caption" data-testid="app-caption" data-i18n="appCaption">the app on the twin, over the spec's bytes: the one start building makes</p>
+          <div class="phone">
+            <iframe id="app-frame" data-testid="app-frame" data-i18n-title="frameTitle" title="the app, talking to the simulated device"></iframe>
+          </div>
         </div>
       </div>
-      <div id="studio-root" role="tabpanel" aria-labelledby="view-studio" data-testid="studio-root" hidden></div>
     </section>
   </main>
   <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">disclaimer and privacy</a></p></footer>

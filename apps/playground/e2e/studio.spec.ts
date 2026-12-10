@@ -1,7 +1,8 @@
-// The studio ("build your app") on the app side of the Playground: it opens from its tab, its key and
-// a #studio link; every switch updates the preview at once; the footer frames and country picker work;
-// the whole state survives a round trip through the URL. Today's view stays the default and keeps
-// working (demo-path.spec.ts and wiring.spec.ts are not touched by this file).
+// The studio ("app config") is the whole app side of the Playground: it is there at load with no
+// fragment in the address, the hosted app sits next to it (never reloaded by what the builder does),
+// the [S] key opens start building, a #studio link applies; every switch updates the preview at once;
+// the arrows order the screen; the footer frames and country picker work; the whole state survives a
+// round trip through the URL. (demo-path.spec.ts and wiring.spec.ts are not touched by this file.)
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -21,39 +22,185 @@ async function ready(page: Page, url = "/playground/?view=2d&lang=en"): Promise<
   await expect.poll(() => page.evaluate(() => Boolean(window.moq1Playground))).toBe(true);
 }
 
+// the studio is already there: this only says so (and keeps the call sites short)
 async function openStudio(page: Page): Promise<void> {
-  await page.getByTestId("view-studio").click();
   await expect(page.getByTestId("studio")).toBeVisible();
 }
 
 const mod = (page: Page, id: string) => page.locator(`[data-testid="st-modules"] > [data-module="${id}"]`);
+const shown = (page: Page) =>
+  page.locator('[data-testid="st-modules"] > [data-module]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.module ?? ""));
+const listed = (page: Page) =>
+  page.locator('[data-testid="st-switches"] > li[data-module]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.module ?? ""));
+const hashOf = (page: Page) => new URL(page.url()).hash;
+const FRAME_MARK = "kept-by-the-studio-test";
 
 test.describe("the studio", () => {
-  test("today's view is the default; the tab and [S] open the studio, the app tab brings the app back", async ({ page }) => {
+  test("it is the app side at load, with no fragment; the hosted app is next to it and is never reloaded by it", async ({ page }) => {
     await ready(page);
-    await expect(page.getByTestId("view-app")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("app-frame")).toBeVisible();
-    await expect(page.getByTestId("studio-root")).toBeHidden();
-    expect(new URL(page.url()).hash).toBe("");
-
-    await page.keyboard.press("s");
     await expect(page.getByTestId("studio")).toBeVisible();
-    await expect(page.getByTestId("view-studio")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("app-live")).toBeHidden();
-    expect(new URL(page.url()).hash).toBe("#studio");
-    // the app stays loaded behind the studio
+    await expect(page.getByTestId("studio").locator("h2").first()).toHaveText("app config");
+    // no switch between views any more
+    await expect(page.getByTestId("view-app")).toHaveCount(0);
+    await expect(page.getByTestId("view-studio")).toHaveCount(0);
+    expect(hashOf(page)).toBe("");
+    // the proof stays visible: the hosted app, with its caption, over the twin
+    await expect(page.getByTestId("app-live")).toBeVisible();
+    await expect(page.getByTestId("app-frame")).toBeVisible();
+    await expect(page.getByTestId("app-caption")).toContainText("over the spec's bytes");
     await expect(page.getByTestId("app-frame")).toHaveAttribute("src", /\/app\/\?twin=parent/);
+    await expect(page.frameLocator('[data-testid="app-frame"]').getByTestId("link-status")).toHaveAttribute("data-state", "connected");
 
-    await page.getByTestId("view-app").click();
-    await expect(page.getByTestId("app-frame")).toBeVisible();
-    await expect(page.getByTestId("studio-root")).toBeHidden();
-    expect(new URL(page.url()).hash).toBe("");
+    // studio actions do not reload the frame: its document keeps a mark
+    await page.evaluate((m) => {
+      (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name = m;
+    }, FRAME_MARK);
+    await page.getByTestId("st-mod-history").check();
+    await page.getByTestId("st-tab-style").click();
+    await page.getByTestId("st-theme-night").check();
+    await page.getByTestId("st-platform-ios").check();
+    await page.getByTestId("st-change-template").click();
+    await page.getByTestId("st-tpl-gym").click();
+    await page.getByTestId("st-start").click();
+    await expect(page.getByTestId("st-build")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("lang-switch").click();
+    expect(await page.evaluate(() => (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name)).toBe(FRAME_MARK);
+    // the studio only writes the fragment once something changed
+    expect(hashOf(page)).toMatch(/^#studio&/);
+  });
 
-    // arrow keys move between the two views
-    await page.getByTestId("view-app").focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByTestId("view-studio")).toBeFocused();
-    await expect(page.getByTestId("studio")).toBeVisible();
+  test("the app frame sits next to the studio on a wide pane and under it on a narrower one", async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 1000 });
+    await ready(page);
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox()) as { x: number; y: number; width: number; height: number };
+    const wide = { studio: await box("studio-root"), app: await box("app-live") };
+    expect(wide.app.x).toBeGreaterThan(wide.studio.x + wide.studio.width - 2); // to the right
+    expect(Math.abs(wide.app.y - wide.studio.y)).toBeLessThan(40); // at the same height
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const narrow = { studio: await box("studio-root"), app: await box("app-live") };
+    expect(narrow.app.y).toBeGreaterThan(narrow.studio.y + narrow.studio.height - 2); // under it
+    // the device side still has room for its controls at the 2/5 width
+    const device = await box("pane-device");
+    expect(device.width).toBeGreaterThan(420);
+  });
+
+  test("[S] opens and closes start building, and the address stays as it was", async ({ page }) => {
+    await ready(page);
+    expect(hashOf(page)).toBe("");
+    await page.keyboard.press("s");
+    await expect(page.getByTestId("st-build")).toBeVisible();
+    await expect(page.getByTestId("st-start")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("st-start")).toBeFocused();
+    expect(hashOf(page)).toBe("");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("st-build")).toBeHidden();
+    await page.keyboard.press("s");
+    await expect(page.getByTestId("st-build")).toBeVisible();
+    await page.keyboard.press("s");
+    await expect(page.getByTestId("st-build")).toBeHidden();
+    await expect(page.getByTestId("st-start")).toHaveAttribute("aria-expanded", "false");
+    // the button wears its key
+    await expect(page.getByTestId("st-start")).toHaveText("[S] start building");
+    await expect(page.getByTestId("st-start").locator(".key")).toHaveText("[S]");
+  });
+
+  test("on a narrow screen [S] selects the app config tab, then opens start building", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ready(page);
+    await expect(page.getByTestId("tab-app")).toHaveText("app config");
+    await expect(page.getByTestId("pane-app")).toBeHidden();
+    await page.keyboard.press("s");
+    await expect(page.getByTestId("pane-app")).toBeVisible();
+    await expect(page.getByTestId("tab-app")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("st-build")).toBeVisible();
+  });
+
+  test("a plain load writes no fragment; the first change writes one", async ({ page }) => {
+    await ready(page);
+    await page.waitForTimeout(300);
+    expect(hashOf(page)).toBe("");
+    await page.getByTestId("st-mod-history").check();
+    expect(hashOf(page)).toBe("#studio&m=hr.steps.sleep.goals.alerts.history");
+  });
+
+  test("the arrows order the screen: buttons, keyboard, focus, announcement, preview and fragment", async ({ page }) => {
+    await ready(page);
+    expect(await shown(page)).toEqual(["hr", "steps", "sleep", "goals", "alerts"]);
+    // the list: the modules that are on first, in screen order; then the ones that are off, in the fixed order
+    expect((await listed(page)).slice(0, 5)).toEqual(["hr", "steps", "sleep", "goals", "alerts"]);
+    expect((await listed(page)).slice(5, 8)).toEqual(["workouts", "history", "integrations"]);
+    // the ends are disabled; an off module has no arrows
+    await expect(page.getByTestId("st-up-hr")).toBeDisabled();
+    await expect(page.getByTestId("st-down-hr")).toBeEnabled();
+    await expect(page.getByTestId("st-down-alerts")).toBeDisabled();
+    await expect(page.getByTestId("st-up-integrations")).toBeHidden();
+    await expect(page.getByTestId("st-down-integrations")).toBeHidden();
+    await expect(page.getByTestId("st-down-hr")).toHaveAttribute("aria-label", "move live heart rate down");
+    await expect(page.getByTestId("st-up-steps")).toHaveAttribute("aria-label", "move steps up");
+    expect(await page.getByTestId("st-down-hr").evaluate((e) => e.tagName)).toBe("BUTTON");
+
+    // keyboard: tab to the button, enter moves, focus stays on the same button of the moved row
+    await page.getByTestId("st-mod-hr").focus();
+    await page.keyboard.press("Tab"); // [↑] of the first row is disabled, so the next stop is [↓]
+    await expect(page.getByTestId("st-down-hr")).toBeFocused();
+    await page.keyboard.press("Enter");
+    expect(await shown(page)).toEqual(["steps", "hr", "sleep", "goals", "alerts"]);
+    await expect(page.getByTestId("st-down-hr")).toBeFocused();
+    await expect(page.getByTestId("st-message")).toHaveText("live heart rate is now 2 of 5");
+    expect(await page.getByTestId("st-message").getAttribute("role")).toBe("status");
+    expect(hashOf(page)).toContain("m=steps.hr.sleep.goals.alerts");
+    await page.keyboard.press("Space");
+    expect(await shown(page)).toEqual(["steps", "sleep", "hr", "goals", "alerts"]);
+    await expect(page.getByTestId("st-down-hr")).toBeFocused();
+    await expect(page.getByTestId("st-message")).toHaveText("live heart rate is now 3 of 5");
+    expect((await listed(page)).slice(0, 5)).toEqual(["steps", "sleep", "hr", "goals", "alerts"]);
+
+    // up works too, and at the end the focus goes to the other arrow (this one is now disabled)
+    await page.getByTestId("st-up-alerts").click();
+    await page.getByTestId("st-up-alerts").click();
+    await page.getByTestId("st-up-alerts").click();
+    await page.getByTestId("st-up-alerts").click();
+    expect(await shown(page)).toEqual(["alerts", "steps", "sleep", "hr", "goals"]);
+    await expect(page.getByTestId("st-up-alerts")).toBeDisabled();
+    await expect(page.getByTestId("st-down-alerts")).toBeFocused();
+    await expect(page.getByTestId("st-message")).toHaveText("alerts is now 1 of 5");
+
+    // switching a module on appends it to the end of the screen; off leaves the order alone
+    await page.getByTestId("st-mod-integrations").check();
+    expect(await shown(page)).toEqual(["alerts", "steps", "sleep", "hr", "goals", "integrations"]);
+    expect((await listed(page)).slice(0, 6)).toEqual(["alerts", "steps", "sleep", "hr", "goals", "integrations"]);
+    await page.getByTestId("st-mod-steps").uncheck();
+    expect(await shown(page)).toEqual(["alerts", "sleep", "hr", "goals", "integrations"]);
+    await page.getByTestId("st-mod-steps").check();
+    expect(await shown(page)).toEqual(["alerts", "sleep", "hr", "goals", "integrations", "steps"]);
+
+    // the fragment carries the order and a link reopens it
+    const link = hashOf(page);
+    expect(link).toContain("m=alerts.sleep.hr.goals.integrations.steps");
+    await ready(page, `/playground/?view=2d&lang=en${link}`);
+    expect(await shown(page)).toEqual(["alerts", "sleep", "hr", "goals", "integrations", "steps"]);
+    expect((await listed(page)).slice(0, 6)).toEqual(["alerts", "sleep", "hr", "goals", "integrations", "steps"]);
+  });
+
+  test("an old link with the modules in the fixed order, a link with another order, and bad ids", async ({ page }) => {
+    await ready(page, "/playground/?view=2d&lang=en#studio&m=sleep.hr.nope.sleep.steps");
+    expect(await shown(page)).toEqual(["sleep", "hr", "steps"]);
+    await page.evaluate(() => {
+      location.hash = "studio&m=steps.sleep.hr";
+    });
+    await expect.poll(() => shown(page)).toEqual(["steps", "sleep", "hr"]);
+  });
+
+  test("the arrows speak the page's language", async ({ page }) => {
+    await ready(page, "/playground/?view=2d&lang=pt");
+    await expect(page.getByTestId("st-down-hr")).toHaveAttribute("aria-label", "mover frequência cardíaca ao vivo para baixo");
+    await page.getByTestId("st-down-hr").click();
+    await expect(page.getByTestId("st-message")).toHaveText("frequência cardíaca ao vivo agora é 2 de 5");
+    await ready(page, "/playground/?view=2d&lang=es");
+    await expect(page.getByTestId("st-up-steps")).toHaveAttribute("aria-label", "subir pasos");
+    await ready(page, "/playground/?view=2d&lang=fr");
+    await expect(page.getByTestId("st-up-steps")).toHaveAttribute("aria-label", "monter pas");
   });
 
   test("every feature switch updates the preview at once", async ({ page }) => {
@@ -150,7 +297,7 @@ test.describe("the studio", () => {
     await expect(page.getByTestId("st-app-logo")).toBeHidden();
   });
 
-  test("the footer: platform frames labelled preview, and the country picker sets language, formats and compliance", async ({ page }) => {
+  test("the footer: platform frames labelled preview, and the country picker sets language and formats", async ({ page }) => {
     await ready(page);
     await openStudio(page);
     const frame = page.getByTestId("st-frame");
@@ -161,17 +308,15 @@ test.describe("the studio", () => {
       await expect(page.getByTestId("st-badge")).toBeVisible();
     }
 
-    // no country: the strictest defaults
-    await expect(page.getByTestId("st-compliance")).toHaveAttribute("data-region", "unknown");
+    // no privacy block any more: the strictest defaults apply silently, the config keeps the countries
+    await expect(page.getByTestId("st-compliance")).toHaveCount(0);
+    await expect(page.getByTestId("st-regimes")).toHaveCount(0);
     await page.getByTestId("st-country").selectOption("br");
     await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "pt-BR");
     await expect(page.getByTestId("st-app-name")).toHaveText("meu app de bem-estar");
-    await expect(page.getByTestId("st-regimes")).toContainText("LGPD");
-    await expect(page.getByTestId("st-regimes").locator("a")).toHaveAttribute("href", /\/MOQ1-dev\/moq1\/blob\/main\/docs\/compliance\/brazil-lgpd\.md$/);
     await expect(page.getByTestId("st-formats")).toContainText("12.345,6");
 
     await page.getByTestId("st-country").selectOption("us-ca");
-    await expect(page.getByTestId("st-regimes")).toContainText("CCPA");
     await expect(page.getByTestId("st-formats")).toContainText("12,345.6");
     await expect(page.getByTestId("st-formats")).toContainText("miles");
     await expect(page.getByTestId("st-today")).toContainText("mi");
@@ -179,7 +324,42 @@ test.describe("the studio", () => {
     await page.getByTestId("st-country").selectOption("de");
     await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "en"); // no german app text: english
     await expect(page.getByTestId("st-formats")).toContainText("12.345,6");
-    await expect(page.getByTestId("st-compliance")).toHaveAttribute("data-region", "eu");
+  });
+
+  test("one small link to the privacy and disclaimer section of the legal page, in the page's language", async ({ page }) => {
+    await ready(page);
+    const link = page.getByTestId("st-legal-link");
+    await expect(link).toHaveText("privacy and disclaimer");
+    await expect(link).toHaveAttribute("href", "/legal/?lang=en#app-privacy");
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    for (const [lang, text] of [
+      ["pt", "privacidade e aviso legal"],
+      ["es", "privacidad y aviso legal"],
+      ["fr", "confidentialité et avertissement"],
+      ["en", "privacy and disclaimer"],
+    ]) {
+      await page.keyboard.press("l"); // [L] cycles the page language: the link follows it
+      await expect(link).toHaveText(text as string);
+      await expect(link).toHaveAttribute("href", `/legal/?lang=${lang}#app-privacy`);
+    }
+  });
+
+  test("phone frames: the preview badge has its own strip and never covers the app's last row", async ({ page }) => {
+    await ready(page, "/playground/?view=2d&lang=pt#studio&t=gym&pf=ios&cc=br");
+    const app = page.getByTestId("st-app");
+    const badge = page.getByTestId("st-badge");
+    await expect(badge).toBeVisible();
+    await app.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const a = (await app.boundingBox()) as { y: number; height: number };
+    const b = (await badge.boundingBox()) as { y: number; height: number };
+    expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1); // below the scroll box, not over it
+    const last = (await page.locator('[data-testid="st-modules"] > [data-module]:last-child').boundingBox()) as { y: number; height: number };
+    expect(last.y + last.height).toBeLessThanOrEqual(a.y + a.height + 1);
+    // the zones card's last row is fully visible once scrolled to
+    const row = page.locator('[data-module="zones"] .st-zones-list li:last-child');
+    await row.scrollIntoViewIfNeeded();
+    const r = (await row.boundingBox()) as { y: number; height: number };
+    expect(r.y + r.height).toBeLessThanOrEqual(b.y);
   });
 
   test("the URL round trip: a link reopens the same layout", async ({ page, context }) => {
@@ -203,7 +383,6 @@ test.describe("the studio", () => {
     const other = await context.newPage();
     await ready(other, link.replace(/^https?:\/\/[^/]+/, ""));
     await expect(other.getByTestId("studio")).toBeVisible();
-    await expect(other.getByTestId("view-studio")).toHaveAttribute("aria-selected", "true");
     await expect(other.getByTestId("st-panel-style")).toBeVisible();
     await expect(other.getByTestId("st-theme-friendly")).toBeChecked();
     await expect(other.getByTestId("st-background-gradient")).toBeChecked();
@@ -236,9 +415,9 @@ test.describe("the studio", () => {
     await ready(page);
     await openStudio(page);
     const heading = page.getByTestId("studio").locator("h2").first();
-    await expect(heading).toHaveText("build your app");
+    await expect(heading).toHaveText("app config");
     await page.locator("body").click({ position: { x: 1, y: 1 } });
-    for (const text of ["crie seu app", "crea tu app", "crée ton app", "build your app"]) {
+    for (const text of ["configuração do app", "configuración de la app", "configuration de l'app", "app config"]) {
       await page.keyboard.press("l");
       await expect(heading).toHaveText(text);
     }

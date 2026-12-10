@@ -100,7 +100,17 @@ export function startServer({ port = 4180, root = SITE, fixtures = undefined } =
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// run as a script? compare real paths: under a linked folder (/tmp on macOS is /private/tmp) the two
+// spellings differ, and a plain string compare made the server exit silently.
+function realOrSame(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
+if (process.argv[1] && realOrSame(path.resolve(process.argv[1])) === realOrSame(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--fixtures");
   const fixtures = at >= 0 ? args.splice(at, 2)[1] : undefined;

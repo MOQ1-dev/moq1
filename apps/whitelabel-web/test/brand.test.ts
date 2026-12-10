@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { applyBrand, brandChoice, DEFAULT_BRAND, loadBrand, parseBrand, validateBrand } from "../src/brand";
+import { applyBrand, brandChoice, DEFAULT_BRAND, loadBrand, parseBrand, textOn, validateBrand } from "../src/brand";
 import { exampleBrandIds } from "../vite.brands-plugin";
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -255,6 +255,7 @@ describe("design tokens in the brand file", () => {
     expect(Object.fromEntries(props)).toEqual({
       "--moq-color-brand": "#111111",
       "--moq-color-accent": "#222222",
+      "--moq-color-on-accent": "#ffffff",
       "--moq-color-bg": "#333333",
       "--moq-color-surface": "#444444",
       "--moq-color-text": "#555555",
@@ -329,8 +330,30 @@ describe("design tokens in the brand file", () => {
     applyBrand({ ...DEFAULT_BRAND, colors: { primary: "#111111" }, corners: "sharp", font: "system", theme: "night" }, doc);
     expect(props.size).toBe(5);
     applyBrand({ ...DEFAULT_BRAND, colors: { accent: "#222222" } }, doc);
-    expect([...props]).toEqual([["--moq-color-accent", "#222222"]]);
+    expect([...props]).toEqual([
+      ["--moq-color-accent", "#222222"],
+      ["--moq-color-on-accent", "#ffffff"],
+    ]);
     expect(root.dataset.theme).toBeUndefined();
+    applyBrand(DEFAULT_BRAND, doc);
+    expect(props.size).toBe(0); // the next brand clears on-accent too
+  });
+
+  it("a custom accent gets black or white text, by contrast", () => {
+    const dark = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { accent: "#1e3a8a" } }, dark.doc);
+    expect(dark.props.get("--moq-color-on-accent")).toBe("#ffffff");
+    const light = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { accent: "#fde047" } }, light.doc);
+    expect(light.props.get("--moq-color-on-accent")).toBe("#000000");
+    const short = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { accent: "#fff" } }, short.doc);
+    expect(short.props.get("--moq-color-on-accent")).toBe("#000000");
+    // a colour form whose luminance is not worked out leaves the theme's own text
+    const named = fakeDoc();
+    applyBrand({ ...DEFAULT_BRAND, colors: { accent: "rebeccapurple" } }, named.doc);
+    expect(named.props.has("--moq-color-on-accent")).toBe(false);
+    expect(textOn("#000000")).toBe("#ffffff");
   });
 });
 

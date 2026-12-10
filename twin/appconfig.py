@@ -318,12 +318,14 @@ def resolve(config: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
     countries = list(config.get("countries") or [])
     language, region = COUNTRIES[countries[0]] if countries else ("en", "unknown")
     name = str(config.get("name") or "").strip() or t["app_name"][NAME_KEYS[language]]
-    modules = config["modules"] if "modules" in config else t["modules"]
+    # a given list keeps its order (it is the screen order); a left-out one takes the template's
+    # modules in the studio's fixed order
+    modules = list(config["modules"]) if "modules" in config else _ordered(t["modules"])
     return {
         "schema": SCHEMA_ID,
         "template": config["template"],
         "name": name,
-        "modules": _ordered(list(modules)),
+        "modules": modules,
         "style": style,
         "device": config["device"],
         "countries": countries,
@@ -398,9 +400,13 @@ def to_brand(resolved: dict[str, Any], root: Path | None = None) -> dict[str, An
     """A ``brand.json`` for the white-label web app (valid against its brand.schema.json)."""
     t = template_def(resolved["template"], root)
     s = resolved["style"]
-    features = [
-        f for f in APP_FEATURES if any(FEATURE_OF.get(m) == f for m in resolved["modules"])
-    ] or ["live"]
+    # the config's order is the screen order; two studio modules on one app feature: first wins
+    features: list[str] = []
+    for m in resolved["modules"]:
+        f = FEATURE_OF.get(m)
+        if f in APP_FEATURES and f not in features:
+            features.append(f)
+    features = features or ["live"]
     colors = {k: v for k, v in (("primary", s["brand"]), ("accent", s["accent"])) if v}
     brand: dict[str, Any] = {
         "$schema": "../brand.schema.json",
@@ -458,7 +464,16 @@ def _ignore_top(names_here: set[str]):
     return ignore
 
 
-def _readme(resolved: dict[str, Any], rel: str, only: list[str]) -> str:
+def install_line(rel: str, npm_major: int | None) -> str:
+    """The install command to print for an app at ``rel``. The lock files are made with npm 10 and
+    npm 11 refuses ``npm ci`` on them, so any other known major prints the npx form; an unknown
+    version (``None``) and npm 10 print plain ``npm ci``."""
+    if npm_major in (10, None):
+        return f"npm --prefix {rel} ci"
+    return f"npx --yes npm@10 ci --prefix {rel}"
+
+
+def _readme(resolved: dict[str, Any], rel: str, only: list[str], npm_major: int | None) -> str:
     device, lang, region = resolved["device"], resolved["language"], resolved["region"]
     name = resolved["name"].replace("`", "'")
     preview = (
@@ -478,7 +493,7 @@ studio's choices are in [moq1.app.json](moq1.app.json).
 
 ```sh
 uv run moq1 twin {device}
-npm --prefix {rel} ci
+{install_line(rel, npm_major)}
 npm --prefix {rel} run dev
 ```
 
@@ -508,10 +523,19 @@ one, and the checklist is not legal advice.
 
 
 def generate_web_app(
-    config: dict[str, Any], *, root: Path, source: Path, out: Path, force: bool = False
+    config: dict[str, Any],
+    *,
+    root: Path,
+    source: Path,
+    out: Path,
+    force: bool = False,
+    npm_major: int | None = None,
 ) -> dict[str, Any]:
     """Copy the white-label web app to ``out`` and write the config's brand, ``moq1.app.json``
     and a README into it. ``config`` must validate. Returns a summary.
+
+    ``npm_major`` is the local npm's major version (None: not known); it picks the install
+    command the README prints (see ``install_line``).
 
     ``out`` must be ``<root>/apps/<name>``: the app's source imports the repo's shared code
     (design tokens, widgets, strings, the SDK) by relative paths that only work two levels
@@ -521,7 +545,8 @@ def generate_web_app(
     if out.parent.name != "apps" or out.parent.parent != root:
         raise AppConfigError(
             f"{out}: an app must be at <repo>/apps/<name>, because it imports the repo's shared "
-            "code (design tokens, widgets, strings, the SDK) by relative paths"
+            "code (design tokens, widgets, strings, the SDK) by relative paths "
+            f"(the repo root taken is: {root}; run this from the root of the clone)"
         )
     if out.name in PROTECTED or out == source:
         raise AppConfigError(f"{out}: this folder belongs to the repo ({', '.join(PROTECTED)})")
@@ -566,7 +591,7 @@ def generate_web_app(
     package = f"@moq1/app-{slug_of(config)}"
     _write_json(out / "public" / "brand.json", brand)
     _write_json(out / "moq1.app.json", config)
-    (out / "README.md").write_text(_readme(resolved, rel, only), encoding="utf-8")
+    (out / "README.md").write_text(_readme(resolved, rel, only, npm_major), encoding="utf-8")
     pkg = json.loads((out / "package.json").read_text(encoding="utf-8"))
     pkg["name"] = package
     # the hosted-site scripts build into the repo's site/ folder (moq1.dev's own copy) and test it
@@ -603,6 +628,7 @@ __all__ = [
     "app_root",
     "check_base_url",
     "generate_web_app",
+    "install_line",
     "load",
     "load_schema",
     "notes",

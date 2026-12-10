@@ -156,14 +156,14 @@ def _validate(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_commands(out: Path, root: Path, device: str) -> list[str]:
+def _run_commands(out: Path, root: Path, device: str, major: int | None = None) -> list[str]:
     try:
         rel = out.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         rel = str(out)
     return [
         f"uv run moq1 twin {device}",
-        f"npm --prefix {rel} ci",
+        appconfig.install_line(rel, major),
         f"npm --prefix {rel} run dev",
     ]
 
@@ -177,13 +177,19 @@ def npm_major(npm: str) -> int | None:
         return None
 
 
-def install_command(npm: str, out: Path) -> list[str]:
+_ASK = object()  # install_command: the caller did not say which npm major it is
+
+
+def install_command(npm: str, out: Path, major: Any = _ASK) -> list[str]:
     """`npm ci` for the app. the lock files are made with npm 10, and npm 11 refuses `npm ci` on
     them (it reports the project itself as missing from the lock file), so another major
     version installs through npm 10 fetched by npx (without npx, plain `npm ci` is tried and
-    its own error is shown)."""
+    its own error is shown). `major` is the npm major when the caller already asked (None: not
+    known); left out, it is asked here."""
     npx = shutil.which("npx")
-    if npm_major(npm) in (10, None) or npx is None:
+    if major is _ASK:
+        major = npm_major(npm)
+    if major in (10, None) or npx is None:
         return [npm, "ci", "--prefix", str(out)]
     print("the local npm is not npm 10: installing with npm 10 fetched by npx", flush=True)
     return [npx, "--yes", "npm@10", "ci", "--prefix", str(out)]
@@ -208,10 +214,11 @@ def _stop(proc: subprocess.Popen | None) -> None:
         proc.wait(timeout=5)
 
 
-def launch(out: Path, device: str, lang: str) -> int:
+def launch(out: Path, device: str, lang: str, major: Any = _ASK) -> int:
     """Install the app's packages if needed, start the twin (or reuse one on 127.0.0.1:4242) and
-    the dev server, print the address and wait; Ctrl-C stops what this started. Tests replace
-    this function: it starts servers."""
+    the dev server, print the address and wait; Ctrl-C stops what this started. ``major`` is the
+    npm major the caller found (see ``install_command``). Tests replace this function: it starts
+    servers."""
     npm = shutil.which("npm")
     if npm is None:
         print(
@@ -227,7 +234,7 @@ def launch(out: Path, device: str, lang: str) -> int:
         if not (out / "node_modules").is_dir():
             print(f"installing packages in {out} (npm ci)", flush=True)
             # run() stops its child when interrupted, then the interrupt is handled below
-            if subprocess.run(install_command(npm, out)).returncode != 0:
+            if subprocess.run(install_command(npm, out, major)).returncode != 0:
                 print("moq1 app new: npm ci failed", file=sys.stderr, flush=True)
                 return 1
         if _listening(TWIN_HOST, TWIN_PORT):
@@ -284,13 +291,20 @@ def _new(args: argparse.Namespace) -> int:
         repo = find_root().resolve()
         root = appconfig.app_root()
         out = Path(args.out).resolve() if args.out else root / "apps" / appconfig.slug_of(config)
+        npm = shutil.which("npm")
+        major = npm_major(npm) if npm else None
         summary = appconfig.generate_web_app(
-            config, root=root, source=repo / "apps" / "whitelabel-web", out=out, force=args.force
+            config,
+            root=root,
+            source=repo / "apps" / "whitelabel-web",
+            out=out,
+            force=args.force,
+            npm_major=major,
         )
     except (AppConfigError, SpecError, OSError) as e:
         return fail(args, prog, str(e), EXIT_USAGE)
     out = Path(summary["out"])
-    commands = _run_commands(out, root, resolved["device"])
+    commands = _run_commands(out, root, resolved["device"], major)
     payload = {
         "platform": "web",
         "out": summary["out"],
@@ -311,7 +325,7 @@ def _new(args: argparse.Namespace) -> int:
     print(f"wrote {out} ({summary['package']})", flush=True)
     if summary["preview_only"]:
         print("preview only (not in the app): " + ", ".join(summary["preview_only"]), flush=True)
-    return launch(out, resolved["device"], resolved["language"])
+    return launch(out, resolved["device"], resolved["language"], major)
 
 
 def run(args: argparse.Namespace) -> int:

@@ -187,8 +187,7 @@ test.describe("real band mode", () => {
   test("the studio preview follows the real band, and lets go on disconnect", async ({ page }) => {
     await ready(page);
     await connect(page);
-    await page.getByTestId("view-studio").click();
-    await expect(page.getByTestId("studio")).toBeVisible();
+    await expect(page.getByTestId("studio")).toBeVisible(); // the studio is the app side: nothing to open
     await expect(page.getByTestId("st-live-note")).toBeVisible();
     await page.getByTestId("real-follow").uncheck();
     await expect(page.getByTestId("st-live-note")).toBeHidden();

@@ -1,15 +1,18 @@
-// The studio: the "build your app" view of the app side of the Playground. Left, two tabs (features
-// and style); centre, a live preview of the app built from the shared widgets and fed by the twin
-// already in the page; footer, the platform frames and the country picker; top, the template picker
-// (apps/templates/, see studio/templates.ts), "play sample" and "start building", which opens the
-// panel of studio/build.ts (download, open, share, save, agent prompt, CLI command).
+// The studio: the "app config" view, the whole app side of the Playground. Left, two tabs (features
+// and style; the features tab is also where the builder orders the screen); centre, a live preview of
+// the app built from the shared widgets and fed by the twin already in the page; footer, the platform
+// frames and the country picker; top, the template picker (apps/templates/, see studio/templates.ts),
+// "play sample" and "start building", which opens the panel of studio/build.ts (download, open, share,
+// save, agent prompt, CLI command), a chunk of its own loaded the first time it opens.
 //
-// This file is loaded on demand (its own chunk, budgeted in scripts/check-size.mjs), so the page shell
-// and the demo path do not carry it. Every choice lives in the URL fragment (studio/state.ts); the
-// logo stays in memory. Nothing is sent anywhere.
+// This file is its own chunk (budgeted in scripts/check-size.mjs), loaded by the page right after it
+// starts the twin, so the page shell does not carry it and the hosted app works if it never loads.
+// Every choice lives in the URL fragment (studio/state.ts), written once the builder changes
+// something; the logo stays in memory. Nothing is sent anywhere.
 //
 // The preview reads the twin's state directly (snapshot, sleep log, step days); it does not speak the
-// protocol. The app in the "app" view is the one that talks to the twin over the spec's bytes.
+// protocol. The hosted app next to it (the page's #app-live frame) is the one that talks to the twin
+// over the spec's bytes.
 
 import "../../../design/generated/tokens.css";
 import "../../../design/generated/fonts/fonts.css";
@@ -36,10 +39,9 @@ import { CAPABILITIES } from "../../../sdk/ts/src/generated/capabilities.ts";
 import { DEVICE_IDS, type DeviceId } from "../../../sdk/ts/src/generated/devices.ts";
 import { h } from "./dom.ts";
 import { htmlLang, type Lang } from "./lang.ts";
-import { BuildPanel } from "./studio/build.ts";
-import { fromConfig } from "./studio/config.ts";
+import type { BuildPanel } from "./studio/build.ts";
 import { STEP_GOAL, cardProps, freshCardState, mountCard, type CardCtx, type Mounted } from "./studio/cards.ts";
-import { COMPLIANCE_BASE, COUNTRIES, COUNTRY_IDS, countryFor, regionFor } from "./studio/countries.ts";
+import { COUNTRIES, COUNTRY_IDS, countryFor } from "./studio/countries.ts";
 import { st, type Key } from "./studio/i18n.ts";
 import {
   BACKGROUNDS,
@@ -78,10 +80,8 @@ export interface StudioHandle {
   /** Values from the real band laid over the twin's (heart rate, steps, battery, link...), or null
    *  to follow the twin again. Sleep, history and recordings stay the twin's. */
   setLive(live: Partial<Snapshot> | null): void;
-  /** Show the studio and put its state in the address. */
-  open(): void;
-  /** Hide it; the state is kept in memory for the next open, the fragment is cleared by the page. */
-  close(): void;
+  /** Open or close the "start building" panel (the [S] key); opening puts focus on its button. */
+  toggleBuild(): void;
   dispose(): void;
 }
 
@@ -167,7 +167,7 @@ class Studio implements StudioHandle {
     this.schedule();
   };
   private readonly onHash = () => {
-    if (this.el.hidden || !wantsStudio(location.hash)) return;
+    if (!wantsStudio(location.hash)) return;
     const before = this.state.template;
     this.state = parseState(location.hash, COUNTRY_IDS);
     if (this.state.template !== before) Object.assign(this.cardState, freshCardState());
@@ -179,7 +179,11 @@ class Studio implements StudioHandle {
   private readonly msg = h("p", { class: "st-msg", role: "status", "data-testid": "st-message" });
   private readonly tabBtns = new Map<PanelTab, HTMLButtonElement>();
   private readonly tabPanels = new Map<PanelTab, HTMLElement>();
-  private readonly modInputs = new Map<ModuleId, { input: HTMLInputElement; note: HTMLElement; row: HTMLElement }>();
+  private readonly modInputs = new Map<
+    ModuleId,
+    { input: HTMLInputElement; note: HTMLElement; row: HTMLElement; up: HTMLButtonElement; down: HTMLButtonElement }
+  >();
+  private modList!: HTMLElement;
   private readonly radios = new Map<string, HTMLInputElement>();
   private readonly brandInput = h("input", { type: "color", id: `${this.id}-brand`, "data-testid": "st-brand" });
   private readonly accentInput = h("input", { type: "color", id: `${this.id}-accent`, "data-testid": "st-accent" });
@@ -203,7 +207,7 @@ class Studio implements StudioHandle {
   private readonly logoRemove = h("button", { type: "button", "data-testid": "st-logo-remove", hidden: true });
   private readonly countrySelect = h("select", { id: `${this.id}-country`, "data-testid": "st-country" });
   private readonly formatsLine = h("p", { class: "st-formats", "data-testid": "st-formats" });
-  private readonly compliance = h("div", { class: "st-compliance", "data-testid": "st-compliance" });
+  private readonly legalLink = h("a", { class: "st-legal", "data-testid": "st-legal-link" });
   private readonly frame = h("div", { class: "st-frame", "data-testid": "st-frame" });
   private readonly frameTime = h("span", { class: "st-time", "aria-hidden": "true" });
   private readonly app = h("div", { class: "st-app", role: "region", tabindex: 0, "data-testid": "st-app" });
@@ -231,7 +235,11 @@ class Studio implements StudioHandle {
     "data-testid": "st-start",
   });
   private readonly alsoLine = h("p", { class: "st-formats", hidden: true, "data-testid": "st-also" });
-  private buildPanel!: BuildPanel;
+  /** where the "start building" panel goes once its chunk has loaded */
+  private readonly buildSlot = h("div", { class: "st-build-slot" });
+  private buildPanel: BuildPanel | null = null;
+  private buildLoad: Promise<BuildPanel | null> | null = null;
+  private buildWanted = false;
 
   constructor(
     private readonly root: HTMLElement,
@@ -242,7 +250,6 @@ class Studio implements StudioHandle {
     this.session = null;
     this.state = parseState(location.hash, COUNTRY_IDS);
     this.el = this.build();
-    this.el.hidden = true;
     root.append(this.el);
     this.applyLabels();
     this.setSession(session);
@@ -272,18 +279,9 @@ class Studio implements StudioHandle {
     this.render();
   }
 
-  open(): void {
-    this.el.hidden = false;
-    // a link wins over what was picked before; with no studio fragment, the last choices come back
-    if (wantsStudio(location.hash)) {
-      this.state = parseState(location.hash, COUNTRY_IDS);
-    }
-    this.writeHash();
-    this.render();
-  }
-
-  close(): void {
-    this.el.hidden = true;
+  toggleBuild(): void {
+    void this.setBuild(!this.buildWanted);
+    this.startBtn.focus();
   }
 
   dispose(): void {
@@ -303,7 +301,6 @@ class Studio implements StudioHandle {
   setLive(live: Partial<Snapshot> | null): void {
     this.live = live;
     this.liveNote.hidden = !live;
-    if (this.el.hidden) return;
     if (live) this.schedule();
     else this.tick(true);
   }
@@ -344,6 +341,7 @@ class Studio implements StudioHandle {
     for (const apply of this.relabel) apply();
     this.fillCountries();
     this.fillPicker();
+    this.legalLink.setAttribute("href", `/legal/?lang=${this.lang}#app-privacy`);
   }
 
   /** A template's own words (title, summary, app name) in a language; the starter's come from the tables. */
@@ -471,32 +469,21 @@ class Studio implements StudioHandle {
     });
     this.lab(this.playBtn, "playSample");
     this.playBtn.addEventListener("click", () => this.playSample());
-    const start = this.lab(this.startBtn, "startBuilding");
-    this.buildPanel = new BuildPanel(
-      {
-        t: (key, p) => this.t(key, p),
-        lang: () => this.lang,
-        state: () => this.state,
-        deviceId: () => this.deviceId(),
-        defaultName: () => this.state.name || this.tplText(this.state.template, "title", this.lang),
-        say: (key, p) => this.say(key, p),
-        copyLink: () => this.copyLink(),
-        apply: (json, label) => this.applyConfig(json, label),
-        valid: (json) => fromConfig(json, DEVICE_IDS).ok,
-      },
-      this.id,
-    );
-    start.setAttribute("aria-controls", this.buildPanel.el.id);
-    start.addEventListener("click", () => this.toggleBuild(this.buildPanel.el.hidden === true));
+    // "[S] start building": the key is styled like the page's other [X] keys
+    const start = this.startBtn;
+    start.append(h("span", { class: "key" }, "[S]"), " ", this.lab(h("span", {}), "startBuilding"));
+    this.buildSlot.id = `${this.id}-build-slot`;
+    start.setAttribute("aria-controls", this.buildSlot.id);
+    start.addEventListener("click", () => void this.setBuild(!this.buildWanted));
     start.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" || this.buildPanel.el.hidden) return;
+      if (e.key !== "Escape" || !this.buildWanted) return;
       e.stopPropagation();
-      this.toggleBuild(false);
+      void this.setBuild(false);
     });
-    this.buildPanel.el.addEventListener("keydown", (e) => {
+    this.buildSlot.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
-      this.toggleBuild(false);
+      void this.setBuild(false);
       this.startBtn.focus();
     });
     const copy = this.lab(
@@ -549,7 +536,7 @@ class Studio implements StudioHandle {
       this.frameTime,
       h("span", { class: "st-island" }),
     );
-    this.frame.append(badge, chrome, this.app, h("span", { class: "st-homebar", "aria-hidden": "true" }));
+    this.frame.append(chrome, this.app, badge, h("span", { class: "st-homebar", "aria-hidden": "true" }));
     const note = this.lab(h("p", { class: "st-note" }), "previewNote");
     const stage = h("div", { class: "st-stage" }, this.frame, note);
 
@@ -568,7 +555,7 @@ class Studio implements StudioHandle {
       { class: "st-foot", "data-testid": "st-foot" },
       platforms,
       h("div", { class: "st-country" }, countryLabel, this.countrySelect, this.formatsLine, this.alsoLine),
-      this.compliance,
+      h("p", { class: "st-legal-row" }, this.lab(this.legalLink, "legalLink")),
     );
 
     return h(
@@ -579,7 +566,7 @@ class Studio implements StudioHandle {
       top,
       this.templateSummary,
       this.picker,
-      this.buildPanel.el,
+      this.buildSlot,
       this.msg,
       h("div", { class: "st-body" }, panel, stage),
       foot,
@@ -587,7 +574,8 @@ class Studio implements StudioHandle {
   }
 
   private buildFeatures(): HTMLElement {
-    const list = h("ul", { class: "st-switches" });
+    const list = h("ul", { class: "st-switches", "data-testid": "st-switches" });
+    this.modList = list;
     for (const id of MODULE_IDS) {
       const input = h("input", {
         type: "checkbox",
@@ -596,17 +584,32 @@ class Studio implements StudioHandle {
         "data-testid": `st-mod-${id}`,
       });
       input.addEventListener("change", () => {
-        const on = new Set(this.state.modules);
-        if (input.checked) on.add(id);
-        else on.delete(id);
-        this.state.modules = MODULE_IDS.filter((m) => on.has(m));
+        // a module switched on goes to the end of the screen; one switched off leaves the order alone
+        this.state.modules = input.checked
+          ? [...this.state.modules.filter((m) => m !== id), id]
+          : this.state.modules.filter((m) => m !== id);
         this.changed();
       });
       const text = this.lab(h("span", {}), `mod_${id}` as Key);
       const note = this.lab(h("small", { class: "st-unsupported", hidden: true }), "modUnsupported");
       const label = h("label", { for: input.id }, icon(MODULE_ICONS[id], { size: 18 }), text, note);
-      const row = h("li", { "data-module": id }, input, label);
-      this.modInputs.set(id, { input, note, row });
+      // two real buttons set the order on the screen; only the modules that are on get them
+      const arrow = (dir: -1 | 1) => {
+        const key: Key = dir < 0 ? "moveUp" : "moveDown";
+        const btn = h("button", {
+          type: "button",
+          class: "st-move",
+          "data-testid": `st-${dir < 0 ? "up" : "down"}-${id}`,
+          onclick: () => this.move(id, dir),
+        });
+        btn.append("[", dir < 0 ? "↑" : "↓", "]");
+        this.relabel.push(() => btn.setAttribute("aria-label", this.t(key, { name: this.t(`mod_${id}` as Key) })));
+        return btn;
+      };
+      const up = arrow(-1);
+      const down = arrow(1);
+      const row = h("li", { "data-module": id }, input, label, up, down);
+      this.modInputs.set(id, { input, note, row, up, down });
       list.append(row);
     }
     const note = this.lab(h("p", { class: "st-hint" }), "featuresNote");
@@ -751,31 +754,76 @@ class Studio implements StudioHandle {
     return (DEVICE_IDS as readonly string[]).includes(q) ? q : (DEVICE_IDS[0] as string);
   }
 
-  private toggleBuild(open: boolean): void {
-    this.buildPanel.el.hidden = !open;
+  /** Open or close the "start building" panel; its chunk loads the first time it opens. */
+  private async setBuild(open: boolean): Promise<void> {
+    this.buildWanted = open;
     this.startBtn.setAttribute("aria-expanded", String(open));
-    if (open) this.buildPanel.reset();
-  }
-
-  /** Take a config (a file or a saved layout) as the studio's state; the logo and the open tab stay. */
-  private applyConfig(json: unknown, label: string): void {
-    this.buildPanel.showSwitch(null);
-    const got = fromConfig(json, DEVICE_IDS);
-    if (!got.ok) {
-      this.say("configInvalid", { why: got.errors.slice(0, 3).join("; ") });
+    if (!open) {
+      if (this.buildPanel) this.buildPanel.el.hidden = true;
       return;
     }
-    this.state = { ...got.state, tab: this.state.tab };
+    const panel = await this.loadBuild();
+    if (!panel) return;
+    if (!this.buildWanted) return; // closed again while the chunk loaded
+    panel.el.hidden = false;
+    panel.reset();
+  }
+
+  private loadBuild(): Promise<BuildPanel | null> {
+    this.buildLoad ??= import("./studio/build.ts")
+      .then(({ BuildPanel }) => {
+        const panel = new BuildPanel(
+          {
+            lang: () => this.lang,
+            state: () => this.state,
+            deviceId: () => this.deviceId(),
+            defaultName: () => this.state.name || this.tplText(this.state.template, "title", this.lang),
+            say: (text) => (this.msg.textContent = text),
+            copyLink: () => this.copyLink(),
+            setState: (state) => this.setState(state),
+          },
+          this.id,
+        );
+        this.buildSlot.append(panel.el);
+        this.buildPanel = panel;
+        return panel;
+      })
+      .catch((err) => {
+        console.error("Playground: the start building panel did not load", err);
+        this.buildLoad = null; // try again on the next open
+        this.buildWanted = false;
+        this.startBtn.setAttribute("aria-expanded", "false");
+        this.say("buildLoadFail");
+        return null;
+      });
+    return this.buildLoad;
+  }
+
+  /** Take a checked config's state as the studio's state; the logo and the open tab stay. */
+  private setState(state: StudioState): void {
+    this.state = { ...state, tab: this.state.tab };
     Object.assign(this.cardState, freshCardState());
     this.render();
     this.writeHash();
-    const now = this.deviceId();
-    if (got.device === now) {
-      this.say("configOpened", { name: label });
-    } else {
-      this.buildPanel.showSwitch(got.device);
-      this.say("configOtherDevice", { id: got.device, now });
-    }
+  }
+
+  /** Move a module up or down the screen order (it swaps places with the next module that is shown). */
+  private move(id: ModuleId, dir: -1 | 1): void {
+    const shown = this.state.modules.filter((m) => this.supported.has(m));
+    const at = shown.indexOf(id);
+    const other = shown[at + dir];
+    if (at < 0 || other === undefined) return;
+    const order = [...this.state.modules];
+    const [i, j] = [order.indexOf(id), order.indexOf(other)];
+    order[i] = other;
+    order[j] = id;
+    this.state.modules = order;
+    this.changed();
+    // the row was moved in the list: focus stays on the same button (or the other one, if this one is now disabled)
+    const { up, down } = this.modInputs.get(id) as { up: HTMLButtonElement; down: HTMLButtonElement };
+    const same = dir < 0 ? up : down;
+    (same.disabled ? (dir < 0 ? down : up) : same).focus();
+    this.say("moved", { name: this.t(`mod_${id}` as Key), n: at + dir + 1, total: shown.length });
   }
 
   private countryName(id: string): string {
@@ -818,7 +866,6 @@ class Studio implements StudioHandle {
   }
 
   private writeHash(): void {
-    if (this.el.hidden) return;
     const url = `${location.pathname}${location.search}#${formatState(this.state)}`;
     history.replaceState(null, "", url);
   }
@@ -840,12 +887,27 @@ class Studio implements StudioHandle {
   private syncControls(): void {
     const s = this.state;
     this.syncTabs();
-    for (const [id, { input, note, row }] of this.modInputs) {
+    // the features list: the modules that are on first, in screen order, each with its two arrows; then
+    // the ones that are off, in the fixed order, without arrows
+    const shown = s.modules.filter((m) => this.supported.has(m));
+    const order = [...shown, ...MODULE_IDS.filter((m) => !shown.includes(m))];
+    const current = Array.from(this.modList.children, (el) => (el as HTMLElement).dataset.module);
+    if (order.some((id, i) => current[i] !== id)) {
+      // moving rows drops focus: put it back where it was
+      const active = document.activeElement as HTMLElement | null;
+      this.modList.append(...order.map((id) => (this.modInputs.get(id) as { row: HTMLElement }).row));
+      if (active && active !== document.activeElement && this.modList.contains(active)) active.focus();
+    }
+    for (const [id, { input, note, row, up, down }] of this.modInputs) {
       const ok = this.supported.has(id);
+      const at = shown.indexOf(id);
       input.checked = ok && s.modules.includes(id);
       input.disabled = !ok;
       note.hidden = ok;
       row.toggleAttribute("data-unsupported", !ok);
+      up.hidden = down.hidden = at < 0;
+      up.disabled = at === 0;
+      down.disabled = at === shown.length - 1;
     }
     const set = (name: string, value: string) => {
       const r = this.radios.get(`${name}:${value}`);
@@ -917,8 +979,8 @@ class Studio implements StudioHandle {
     else this.appLogo.removeAttribute("src");
     this.logoRemove.hidden = this.logoUrl === null;
 
-    // modules, in the fixed order
-    const want = MODULE_IDS.filter((id) => s.modules.includes(id) && this.supported.has(id) && this.session);
+    // modules, in the builder's screen order
+    const want = s.modules.filter((id) => this.supported.has(id) && this.session);
     for (const [id, m] of this.mounted) {
       if (!want.includes(id)) {
         m.destroy();
@@ -942,7 +1004,7 @@ class Studio implements StudioHandle {
     this.appEmpty.hidden = !none;
 
     this.renderFooter();
-    if (!this.buildPanel.el.hidden) this.buildPanel.refresh();
+    if (this.buildPanel && !this.buildPanel.el.hidden) this.buildPanel.refresh();
     this.tick(true);
   }
 
@@ -960,47 +1022,11 @@ class Studio implements StudioHandle {
       unit: this.t(units === "imperial" ? "unit_imperial" : "unit_metric"),
     });
 
-    // every chosen country says which notes apply; the first one's region names the footer
+    // the countries after the first: the preview follows the first, the config keeps them all (the
+    // strictest privacy defaults apply silently; the legal link names where the rules are)
     const extra = this.state.country === "auto" ? [] : this.state.more;
     this.alsoLine.hidden = extra.length === 0;
     this.alsoLine.textContent = extra.length ? this.t("alsoCountries", { list: extra.map((id) => this.countryName(id)).join(", ") }) : "";
-    const regions = countryList(this.state).map((id) => regionFor(countryFor(id)?.region ?? "unknown"));
-    if (regions.length === 0) regions.push(regionFor("unknown"));
-    const region = regions[0] as (typeof regions)[number];
-    const regimes = new Map(regions.flatMap((r) => r.regimes).map((r) => [r.id, r]));
-    const ages = regions.map((r) => r.defaults.min_age).filter((n): n is number => n !== null);
-    const days = regions.map((r) => r.defaults.rights_response_days).filter((n): n is number => n !== null);
-    const d = {
-      min_age: ages.length ? Math.max(...ages) : null,
-      rights_response_days: days.length ? Math.min(...days) : null,
-      notice_languages: [...new Set(regions.flatMap((r) => r.defaults.notice_languages))],
-    };
-    const items: HTMLElement[] = [];
-    if (regimes.size === 0) items.push(h("li", {}, this.t("complianceStrictest")));
-    for (const r of regimes.values()) {
-      items.push(
-        h(
-          "li",
-          { "data-regime": r.id },
-          h("a", { href: COMPLIANCE_BASE + r.page, target: "_blank", rel: "noopener noreferrer" }, r.name),
-        ),
-      );
-    }
-    const facts = [this.t("complianceDefaults")];
-    if (d.min_age !== null) facts.push(this.t("complianceMinAge", { n: d.min_age }));
-    if (d.rights_response_days !== null) facts.push(this.t("complianceDays", { n: d.rights_response_days }));
-    if (d.notice_languages.length) facts.push(this.t("complianceNoticeLangs", { langs: d.notice_languages.join(", ") }));
-    this.compliance.dataset.region = region.id;
-    const minors = templateDef(this.state.template)?.minors === true;
-    this.compliance.toggleAttribute("data-minors", minors);
-    const head: HTMLElement[] = [h("h3", {}, this.t("complianceHeading"))];
-    if (minors) head.push(h("p", { class: "st-minors", "data-testid": "st-minors" }, this.t("complianceMinors")));
-    this.compliance.replaceChildren(
-      ...head,
-      h("ul", { "data-testid": "st-regimes" }, ...items),
-      h("p", { "data-testid": "st-defaults" }, facts.join(" ")),
-      h("p", { class: "st-hint" }, this.t("complianceDisclaimer", { date: "2026-12-09" })),
-    );
   }
 
   // --- the modules
@@ -1078,7 +1104,7 @@ class Studio implements StudioHandle {
   }
 
   private schedule(): void {
-    if (this.raf || this.disposed || this.el.hidden) return;
+    if (this.raf || this.disposed) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
       this.tick(false);

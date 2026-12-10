@@ -159,6 +159,12 @@ button.primary {
   color: var(--moq-color-on-brand);
 }
 
+/* the brand's accent: the workout start button */
+button.primary.accent {
+  background: var(--moq-color-accent);
+  color: var(--moq-color-on-accent);
+}
+
 button.danger {
   background: var(--moq-color-danger);
   color: var(--moq-color-on-brand);

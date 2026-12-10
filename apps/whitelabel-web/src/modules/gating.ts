@@ -36,5 +36,7 @@ export function gateModules(
     }
     enabled.push(module);
   }
+  // the order of the brand's `features` is the order on screen (first occurrence wins)
+  enabled.sort((a, b) => brandFeatures.indexOf(a.id) - brandFeatures.indexOf(b.id));
   return { enabled, hidden };
 }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEVICE_IDS } from "../../../sdk/ts/src/generated/devices.ts";
-import { agentPrompt, cliCommand, configText, fromConfig, toConfig } from "../src/studio/config.ts";
+import { agentPrompt, cliCommand, configText, fromConfig, plannedWords, toConfig } from "../src/studio/config.ts";
 import { COUNTRY_IDS } from "../src/studio/countries.ts";
 import {
   BACKGROUNDS,
@@ -16,6 +16,7 @@ import {
   formatState,
   parseState,
   templateState,
+  type StudioState,
 } from "../src/studio/state.ts";
 import { SAVED_KEY, SAVED_MAX, addSaved, readSaved, writeSaved, type SavedLayout } from "../src/studio/saved.ts";
 
@@ -100,11 +101,11 @@ describe("what the schema allows", () => {
     expect(r.state.country).toBe("auto");
   });
 
-  it("accepts $schema, an empty name, a 32-character name, and puts the modules in the fixed order", () => {
+  it("accepts $schema, an empty name, a 32-character name, and keeps the modules in the file's order", () => {
     const name = "x".repeat(32);
     const r = fromConfig({ $schema: "../schemas/moq1.app.schema.json", ...minimal, name, modules: ["sleep", "hr"] }, DEVICES);
     expect(r.ok && r.state.name).toBe(name);
-    expect(r.ok && r.state.modules).toEqual(["hr", "sleep"]);
+    expect(r.ok && r.state.modules).toEqual(["sleep", "hr"]);
     expect(fromConfig({ ...minimal, name: "" }, DEVICES).ok).toBe(true);
   });
 
@@ -184,31 +185,84 @@ describe("what it rejects", () => {
 
 describe("the agent prompt and the command", () => {
   const config = toConfig({ ...templateState("gym"), country: "br", more: ["pt"] }, "band-qc-01");
+  const LANGS = ["en", "pt", "es", "fr"] as const;
 
-  it("is plain English, names the rules and holds the config in a fenced block", () => {
-    const p = agentPrompt(config, "fr");
-    expect(p).toContain("AGENTS.md");
-    expect(p).toContain("https://github.com/MOQ1-dev/moq1");
-    expect(p).toContain("uvx --from . moq1 app validate moq1.app.json");
-    expect(p).toContain("docs/agents/studio.md");
-    expect(p).toContain("Wellness only");
-    expect(p).toContain("Answer me in French.");
-    expect(p).toContain(`\`\`\`json\n${configText(config).trimEnd()}\n\`\`\``);
-    expect(p).toContain(cliCommand("web"));
-    expect(p).not.toContain("is planned");
+  it("has the steps in order, names the rules and holds the config in a fenced block (every language)", () => {
+    for (const lang of LANGS) {
+      const p = agentPrompt(config, lang);
+      const at = (s: string) => p.indexOf(s);
+      expect(p, lang).toContain("AGENTS.md");
+      expect(at("https://github.com/MOQ1-dev/moq1"), lang).toBeGreaterThan(-1);
+      expect(at("docs/agents/studio.md"), lang).toBeGreaterThan(at("https://github.com/MOQ1-dev/moq1"));
+      expect(at("uvx --from . moq1 app validate moq1.app.json"), lang).toBeGreaterThan(at("docs/agents/studio.md"));
+      expect(at("--platform web"), lang).toBeGreaterThan(at("app validate"));
+      expect(at("--no-run"), lang).toBeGreaterThan(at("--platform web"));
+      expect(at("npx --yes npm@10 ci"), lang).toBeGreaterThan(at("--no-run"));
+      expect(p, lang).toContain("npm --version");
+      expect(p, lang).toContain(`\`\`\`json\n${configText(config).trimEnd()}\n\`\`\``);
+      expect(p, lang).toContain(cliCommand());
+      expect(p, lang).not.toContain("--platform ios");
+      expect(p, lang).not.toContain(plannedWords(lang));
+      // nine numbered steps, then the answer line, then the config
+      expect(p.match(/^\d\. /gm), lang).toHaveLength(9);
+      expect(at("9. "), lang).toBeLessThan(at("```json"));
+    }
   });
 
-  it("names the language of the page, and says what is planned for android and ios", () => {
-    expect(agentPrompt(config, "en")).toContain("Answer me in English.");
-    expect(agentPrompt(config, "pt")).toContain("Answer me in Brazilian Portuguese.");
-    expect(agentPrompt(config, "es")).toContain("Answer me in Spanish.");
-    const ios = agentPrompt({ ...config, platform: "ios" }, "en");
-    expect(ios).toContain("--platform ios");
-    expect(ios).toContain("is planned");
+  it("is written in the page's language and asks the agent to answer in the builder's own", () => {
+    expect(agentPrompt(config, "en")).toContain("answer me in my language");
+    expect(agentPrompt(config, "pt")).toContain("responda na minha língua");
+    expect(agentPrompt(config, "es")).toContain("respóndeme en mi idioma");
+    expect(agentPrompt(config, "fr")).toContain("réponds-moi dans ma langue");
+    expect(agentPrompt(config, "pt")).toContain("só bem-estar");
+    expect(agentPrompt(config, "fr")).toContain("bien-être uniquement :");
   });
 
-  it("the command follows the platform", () => {
-    for (const p of PLATFORMS) expect(cliCommand(p)).toBe(`uvx --from . moq1 app new --from moq1.app.json --platform ${p}`);
+  it("is all lowercase prose: only MOQ1, AGENTS.md, file names and commands keep their case", () => {
+    for (const lang of LANGS) {
+      const prose = agentPrompt(config, lang)
+        .split("```json")[0]
+        ?.replace(/AGENTS\.md|MOQ1(-dev)?|`[^`]*`|\S*\/\S*|uvx --from \S+ moq1 app \w+ (--\w+ \S+ )*\S+|npx --yes \S+ ci|--[a-z-]+|moq1\.app\.json/g, "");
+      expect(prose, lang).toBe((prose as string).toLocaleLowerCase());
+    }
+  });
+
+  it("android and ios keep the web command and add a sentence: phone apps are planned", () => {
+    for (const lang of LANGS) {
+      for (const platform of ["android", "ios"]) {
+        const p = agentPrompt({ ...config, platform }, lang);
+        expect(p, `${lang} ${platform}`).toContain(plannedWords(lang));
+        expect(p, `${lang} ${platform}`).toContain("--platform web");
+        expect(p, `${lang} ${platform}`).not.toContain(`--platform ${platform}`);
+        expect(p, `${lang} ${platform}`).toContain(`"platform": "${platform}"`); // the file keeps its platform
+      }
+    }
+  });
+
+  it("the command always builds the web app", () => {
+    expect(cliCommand()).toBe("uvx --from . moq1 app new --from moq1.app.json --platform web");
+  });
+});
+
+describe("the screen order", () => {
+  const minimal = { schema: "moq1.app.v1", template: "gym", device: "band-qc-01", platform: "web" };
+
+  it("fromConfig keeps the file's order and toConfig writes the state's", () => {
+    const r = fromConfig({ ...minimal, modules: ["sleep", "alerts", "hr"] }, DEVICES);
+    expect(r.ok && r.state.modules).toEqual(["sleep", "alerts", "hr"]);
+    if (!r.ok) return;
+    expect(toConfig(r.state, "band-qc-01").modules).toEqual(["sleep", "alerts", "hr"]);
+  });
+
+  it("a state in any order survives state -> config -> file text -> state", () => {
+    const state = { ...templateState("gym"), modules: ["clients", "hr", "zones"] as StudioState["modules"] };
+    const back = fromConfig(JSON.parse(configText(toConfig(state, "band-qc-01"))), DEVICES);
+    expect(back.ok && back.state.modules).toEqual(["clients", "hr", "zones"]);
+  });
+
+  it("a file without modules takes the template's order", () => {
+    const r = fromConfig(minimal, DEVICES);
+    expect(r.ok && r.state.modules).toEqual(templateState("gym").modules);
   });
 });
 

@@ -266,8 +266,30 @@ export const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-s
 export const MONO_FONT = "var(--moq-font-family-mono)";
 const FONT_TOKEN = "--moq-font-family-sans";
 
+const ON_ACCENT_TOKEN = "--moq-color-on-accent";
+
 /** Every property applyBrand may set, so a later brand starts from the theme's values. */
-const MANAGED = [...Object.values(COLOR_TOKENS), ...RADIUS_TOKENS, FONT_TOKEN];
+const MANAGED = [...Object.values(COLOR_TOKENS), ON_ACCENT_TOKEN, ...RADIUS_TOKENS, FONT_TOKEN];
+
+function relativeLuminance(hex: string): number | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  const lin = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+/** Black or white text, whichever has the higher WCAG contrast on `background` (#rgb or #rrggbb);
+ *  null for any other CSS colour form, whose luminance is not worked out here. */
+export function textOn(background: string): "#000000" | "#ffffff" | null {
+  const l = relativeLuminance(background);
+  if (l === null) return null;
+  // contrast with white is 1.05 / (l + 0.05), with black (l + 0.05) / 0.05
+  return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#000000" : "#ffffff";
+}
 
 export function applyBrand(brand: Brand, doc: Document = document): void {
   const root = doc.documentElement;
@@ -280,6 +302,9 @@ export function applyBrand(brand: Brand, doc: Document = document): void {
     const token = Object.hasOwn(COLOR_TOKENS, role) ? COLOR_TOKENS[role] : undefined;
     if (token) root.style.setProperty(token, value);
   }
+  // a custom accent needs text that reads on it (the theme's on-accent is made for the theme's accent)
+  const onAccent = brand.colors.accent ? textOn(brand.colors.accent) : null;
+  if (onAccent) root.style.setProperty(ON_ACCENT_TOKEN, onAccent);
   const radii = CORNER_RADII[brand.corners];
   if (radii) RADIUS_TOKENS.forEach((token, i) => root.style.setProperty(token, radii[i]));
   if (brand.font === "system") root.style.setProperty(FONT_TOKEN, SYSTEM_FONT);

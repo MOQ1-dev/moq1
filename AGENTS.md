@@ -118,7 +118,8 @@ the builder says: "build a sleep summary app for this band using the twin."
 
 ### when the builder brings a `moq1.app.json` (the studio)
 
-the studio in `/playground/` ("build your app") saves a layout as one file, `moq1.app.json`
+the studio (the "app config" side of `/playground/`; the `S` key opens "start building") saves a
+layout as one file, `moq1.app.json`
 (template, modules, look, device, countries, platform; schema in
 [schemas/moq1.app.schema.json](schemas/moq1.app.schema.json)). with that file:
 

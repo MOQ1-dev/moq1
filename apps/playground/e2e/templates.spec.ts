@@ -224,12 +224,14 @@ test.describe("the studio's templates", () => {
     const gym = TPLS.find((t) => t.id === "gym") as Tpl;
     await ready(page, `/playground/?view=2d&lang=pt#studio&t=school`);
     await expect(page.getByTestId("st-template")).toHaveText(school.title["pt-BR"] as string);
-    await expect(page.getByTestId("st-minors")).toBeVisible();
-    await expect(page.getByTestId("st-compliance")).toHaveAttribute("data-minors", "");
+    // the privacy block is gone from the studio; the minors note is now on the template's own card
+    await expect(page.getByTestId("st-minors")).toHaveCount(0);
+    await page.getByTestId("st-change-template").click();
+    await expect(page.getByTestId("st-tpl-school").locator(".st-tpl-minors")).toBeVisible();
+    await expect(page.getByTestId("st-tpl-gym").locator(".st-tpl-minors")).toHaveCount(0);
 
     await ready(page, `/playground/?view=2d&lang=en#studio&t=school&cc=fr`);
     await expect(page.getByTestId("st-app-name")).toHaveText(school.appName.fr as string);
-    await expect(page.getByTestId("st-minors")).toBeVisible();
 
     for (const [lang, key] of [
       ["es", "es"],
@@ -239,8 +241,7 @@ test.describe("the studio's templates", () => {
       await ready(page, `/playground/?view=2d&lang=${lang}#studio&t=gym`);
       await expect(page.getByTestId("st-template")).toHaveText(gym.title[key] as string);
     }
-    await expect(page.getByTestId("st-minors")).toHaveCount(0);
-    await expect(page.getByTestId("st-compliance")).not.toHaveAttribute("data-minors", /.*/);
+    await expect(page.getByTestId("st-compliance")).toHaveCount(0);
   });
 
   test("loading every template: no CSP violation, no page error, no request to another origin", async ({ page, baseURL }) => {

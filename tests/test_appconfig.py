@@ -266,12 +266,31 @@ def test_explicit_values_win_including_null_and_an_empty_list():
     assert r["name"] == "X"
 
 
-def test_modules_come_back_in_the_studio_order():
+def test_modules_keep_the_order_of_the_config():
     assert appconfig.resolve(cfg(modules=["sessions", "hr", "sleep"]))["modules"] == [
+        "sessions",
         "hr",
         "sleep",
-        "sessions",
     ]
+
+
+def test_left_out_modules_take_the_templates_in_the_schema_enum_order():
+    enum = SCHEMA["properties"]["modules"]["items"]["enum"]
+    for template in TEMPLATES:
+        c = cfg(template=template)
+        assert "modules" not in c
+        got = appconfig.resolve(c)["modules"]
+        assert got == sorted(got, key=enum.index)
+
+
+def test_an_old_file_with_modules_in_the_studio_order_is_still_valid_and_unchanged():
+    c = cfg(modules=["hr", "steps", "sleep"])
+    assert appconfig.validate(c) == []
+    assert appconfig.resolve(c)["modules"] == ["hr", "steps", "sleep"]
+
+
+def test_the_schema_says_the_order_is_the_screen_order():
+    assert "order" in SCHEMA["properties"]["modules"]["description"]
 
 
 @pytest.mark.parametrize(
@@ -344,10 +363,32 @@ def test_the_brand_without_colours_features_or_max_hr():
     assert b["tagline"] == ""
 
 
-def test_features_follow_the_apps_order_and_are_unique():
+def test_features_follow_the_config_order_and_are_unique():
     mods = ["export", "routine", "streak", "zones", "hr", "steps"]
     b = appconfig.to_brand(appconfig.resolve(cfg(modules=mods)))
-    assert b["features"] == ["live", "workouts", "sleep", "history", "integrations"]
+    assert b["features"] == ["integrations", "sleep", "history", "workouts", "live"]
+
+
+def test_the_first_module_of_a_feature_wins_its_place():
+    # steps and hr both map to live: live stays where steps is, after sleep
+    b = appconfig.to_brand(appconfig.resolve(cfg(modules=["sleep", "steps", "hr", "workouts"])))
+    assert b["features"] == ["sleep", "live", "workouts"]
+
+
+def test_preview_only_follows_the_config_order():
+    r = appconfig.resolve(cfg(modules=["clients", "hr", "alerts", "zones"]))
+    assert appconfig.preview_only(r) == ["clients", "alerts", "zones"]
+
+
+def test_the_link_keeps_the_module_order():
+    link = appconfig.studio_link(cfg(modules=["sleep", "hr"]))
+    assert dict(fragment(link))["m"] == "sleep.hr"
+
+
+def test_the_install_line_follows_the_npm_major():
+    assert appconfig.install_line("apps/x", 10) == "npm --prefix apps/x ci"
+    assert appconfig.install_line("apps/x", None) == "npm --prefix apps/x ci"
+    assert appconfig.install_line("apps/x", 11) == "npx --yes npm@10 ci --prefix apps/x"
 
 
 # --- the studio link
@@ -665,6 +706,8 @@ def test_app_new_json_generates_and_describes_the_run(tmp_path, monkeypatch, cap
     root = make_root(tmp_path)
     monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
     monkeypatch.setattr(appcli, "launch", lambda *a, **k: pytest.fail("--json must not run"))
+    monkeypatch.setattr(appcli, "npm_major", lambda npm: 10)
+    monkeypatch.setattr(appcli.shutil, "which", lambda name: f"/usr/bin/{name}")
     out_dir = root / "apps" / "x"
     code, out, _ = run_cli(
         capsys, "app", "new", "--from", str(GYM), "--out", str(out_dir), "--json"
@@ -691,6 +734,58 @@ def test_app_new_json_generates_and_describes_the_run(tmp_path, monkeypatch, cap
     assert code == 0
 
 
+def test_app_new_prints_the_npm_10_install_when_the_local_npm_is_another_major(
+    tmp_path, monkeypatch, capsys
+):
+    root = make_root(tmp_path)
+    monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
+    monkeypatch.setattr(appcli, "npm_major", lambda npm: 11)
+    monkeypatch.setattr(appcli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    out_dir = root / "apps" / "x"
+    code, out, _ = run_cli(
+        capsys, "app", "new", "--from", str(GYM), "--out", str(out_dir), "--json"
+    )
+    assert code == 0
+    assert json.loads(out)["run"][1] == "npx --yes npm@10 ci --prefix apps/x"
+    readme = (out_dir / "README.md").read_text("utf-8")
+    assert "npx --yes npm@10 ci --prefix apps/x" in readme
+    assert "npm --prefix apps/x ci" not in readme and "npm --prefix apps/x run dev" in readme
+
+
+def test_app_new_json_without_npm_prints_plain_npm_ci(tmp_path, monkeypatch, capsys):
+    root = make_root(tmp_path)
+    monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
+    monkeypatch.setattr(appcli.shutil, "which", lambda name: None)
+    monkeypatch.setattr(
+        appcli, "npm_major", lambda npm: pytest.fail("no npm to ask for its version")
+    )
+    out_dir = root / "apps" / "x"
+    code, out, _ = run_cli(
+        capsys, "app", "new", "--from", str(GYM), "--out", str(out_dir), "--json"
+    )
+    assert code == 0 and json.loads(out)["run"][1] == "npm --prefix apps/x ci"
+    assert "npm --prefix apps/x ci" in (out_dir / "README.md").read_text("utf-8")
+
+
+def test_the_npm_major_is_asked_once_per_run(tmp_path, monkeypatch, capsys):
+    root = make_root(tmp_path)
+    monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
+    asked = []
+    monkeypatch.setattr(appcli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(appcli, "npm_major", lambda npm: asked.append(npm) or 11)
+    installs = []
+    monkeypatch.setattr(appcli, "_listening", lambda host, port: True)
+    monkeypatch.setattr(appcli.subprocess, "Popen", lambda argv, **k: FakeProc(argv))
+    monkeypatch.setattr(
+        appcli.subprocess,
+        "run",
+        lambda argv, **k: installs.append(argv) or type("R", (), {"returncode": 0})(),
+    )
+    code, _, _ = run_cli(capsys, "app", "new", "--from", str(GYM))
+    assert code == 0 and len(asked) == 1
+    assert installs[0][:3] == ["/usr/bin/npx", "--yes", "npm@10"]
+
+
 def test_app_new_default_out_is_apps_slug_under_the_app_root(tmp_path, monkeypatch, capsys):
     root = make_root(tmp_path)
     monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
@@ -704,7 +799,13 @@ def test_app_new_outside_apps_and_invalid_files_exit_2(tmp_path, monkeypatch, ca
     code, out, _ = run_cli(
         capsys, "app", "new", "--from", str(GYM), "--out", str(tmp_path / "x"), "--json"
     )
-    assert code == 2 and "<repo>/apps/<name>" in json.loads(out)["error"]
+    error = json.loads(out)["error"]
+    assert code == 2 and "<repo>/apps/<name>" in error
+    assert (
+        "the repo root taken is:" in error
+        and "from the root of the clone" in error
+        and str(tmp_path.resolve()) in error
+    )
     bad = tmp_path / "b.json"
     bad.write_text(json.dumps(cfg(device="ghost")), encoding="utf-8")
     code, out, _ = run_cli(capsys, "app", "new", "--from", str(bad), "--json")
@@ -717,7 +818,7 @@ def test_app_new_runs_the_app_unless_no_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(root))
     calls = []
     monkeypatch.setattr(
-        appcli, "launch", lambda out, device, lang: calls.append((out, device, lang)) or 0
+        appcli, "launch", lambda out, device, lang, major: calls.append((out, device, lang)) or 0
     )
     code, _, _ = run_cli(capsys, "app", "new", "--from", str(GYM))
     assert code == 0 and calls == [(root / "apps" / "peak-club", "band-qc-01", "pt")]

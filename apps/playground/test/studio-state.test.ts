@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES } from "../../../sdk/ts/src/generated/capabilities.ts";
 import { COUNTRIES, COUNTRY_IDS, REGIONS, regionFor } from "../src/studio/countries.ts";
+import { BUILD_TABLES } from "../src/studio/build-i18n.ts";
 import { STUDIO_TABLES } from "../src/studio/i18n.ts";
 import {
   MODULE_IDS,
@@ -74,9 +75,27 @@ describe("studio state in the fragment", () => {
     expect(parseState(`#${hash}`, COUNTRY_IDS).modules).toEqual([]);
   });
 
+  it("the order of m is the screen order: it round-trips, and only a changed order or set writes m", () => {
+    const s: StudioState = { ...defaultState(), modules: ["sleep", "alerts", "hr"] };
+    const hash = formatState(s);
+    expect(hash).toContain("m=sleep.alerts.hr");
+    expect(parseState(`#${hash}`, COUNTRY_IDS).modules).toEqual(["sleep", "alerts", "hr"]);
+    // the same set in the template's own order writes nothing; a swap writes it
+    const base = templateState("gym");
+    expect(formatState(base)).toBe("studio&t=gym");
+    const swapped = { ...base, modules: [base.modules[1], base.modules[0], ...base.modules.slice(2)] as StudioState["modules"] };
+    expect(formatState(swapped)).toContain("m=");
+    expect(parseState(`#${formatState(swapped)}`, COUNTRY_IDS)).toEqual(swapped);
+    // a template's default order is the fixed one (MODULE_IDS order)
+    for (const id of TEMPLATE_ORDER) {
+      const m = templateState(id).modules;
+      expect(m, id).toEqual(MODULE_IDS.filter((x) => m.includes(x)));
+    }
+  });
+
   it("drops what it does not know and keeps the order of the module list", () => {
     const s = parseState("#studio&m=sleep.bogus.hr.hr&th=neon&brand=xyz&accent=%23ABCDEF&pf=pager&cc=atlantis&tab=x", COUNTRY_IDS);
-    expect(s.modules).toEqual(["hr", "sleep"]);
+    expect(s.modules).toEqual(["sleep", "hr"]);
     expect(s.theme).toBe("clear");
     expect(s.brand).toBeNull();
     expect(s.accent).toBe("abcdef");
@@ -192,17 +211,54 @@ describe("countries and compliance", () => {
 describe("studio strings", () => {
   it("are lowercase and filled in all four languages", () => {
     // capitals only in MOQ1 and the acronyms JSON and KB
-    for (const [lang, table] of Object.entries(STUDIO_TABLES)) {
-      for (const [key, text] of Object.entries(table)) {
-        expect(text.trim(), `${lang}.${key}`).not.toBe("");
-        const plain = text.replace(/\b(MOQ1|JSON|KB)\b/g, (w) => w.toLocaleLowerCase());
-        expect(plain, `${lang}.${key}`).toBe(plain.toLocaleLowerCase());
+    const all: [string, Record<string, Record<string, string>>][] = [
+      ["studio", STUDIO_TABLES],
+      ["build", BUILD_TABLES],
+    ];
+    for (const [name, tables] of all) {
+      for (const [lang, table] of Object.entries(tables)) {
+        for (const [key, text] of Object.entries(table)) {
+          expect(text.trim(), `${name} ${lang}.${key}`).not.toBe("");
+          const plain = text.replace(/\b(MOQ1|JSON|KB)\b/g, (w) => w.toLocaleLowerCase());
+          expect(plain, `${name} ${lang}.${key}`).toBe(plain.toLocaleLowerCase());
+        }
       }
     }
   });
 
+  it("the two tables share no key, and the studio's no longer holds the privacy block or the view switch", () => {
+    const studio = Object.keys(STUDIO_TABLES.en);
+    for (const key of Object.keys(BUILD_TABLES.en)) expect(studio, key).not.toContain(key);
+    for (const key of studio) expect(key, key).not.toMatch(/^compliance|^tabStudio$|^tabAppView$|^appTabsAria$/);
+    for (const lang of ["en", "pt", "es", "fr"] as const) {
+      expect(Object.keys(STUDIO_TABLES[lang]).sort(), lang).toEqual(studio.sort());
+      expect(Object.keys(BUILD_TABLES[lang]).sort(), lang).toEqual(Object.keys(BUILD_TABLES.en).sort());
+    }
+  });
+
+  it("the corner labels differ in every language: sharp, slightly rounded, very rounded", () => {
+    for (const lang of ["en", "pt", "es", "fr"] as const) {
+      const t = STUDIO_TABLES[lang];
+      expect(new Set([t.corners_sharp, t.corners_rounded, t.corners_round]).size, lang).toBe(3);
+      expect(t.corners_round, lang).not.toContain(t.corners_rounded);
+    }
+    expect(STUDIO_TABLES.en.corners_rounded).toBe("slightly rounded");
+    expect(STUDIO_TABLES.pt.corners_round).toBe("bem arredondados");
+    expect(STUDIO_TABLES.es.corners_sharp).toBe("rectas");
+    expect(STUDIO_TABLES.fr.corners_round).toBe("très arrondis");
+  });
+
+  it("every move and order string says the module's name, in four languages", () => {
+    for (const lang of ["en", "pt", "es", "fr"] as const) {
+      const t = STUDIO_TABLES[lang];
+      for (const key of ["moveUp", "moveDown", "moved"] as const) expect(t[key], `${lang}.${key}`).toContain("{name}");
+      expect(t.moved, lang).toContain("{n}");
+      expect(t.moved, lang).toContain("{total}");
+    }
+  });
+
   it("french has a no-break space before a colon or a semicolon", () => {
-    for (const text of Object.values(STUDIO_TABLES.fr)) expect(text).not.toMatch(/ [:;]/);
+    for (const text of [...Object.values(STUDIO_TABLES.fr), ...Object.values(BUILD_TABLES.fr)]) expect(text).not.toMatch(/ [:;]/);
   });
 });
 

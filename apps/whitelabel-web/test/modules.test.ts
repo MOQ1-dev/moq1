@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CAPABILITY_IDS, DEVICE_IDS, PLATFORM_IDS, type CapabilityId } from "@moq1/sdk";
 import { describe, expect, it } from "vitest";
 import { capabilityMap, describeTarget, resolveDevice, targetOf } from "../src/device";
@@ -32,6 +35,17 @@ describe("module gating", () => {
     expect(byId.workouts).toMatch(/not in this brand/);
   });
 
+  it("shows the enabled modules in the order of the brand's features, first occurrence wins", () => {
+    const order = ["history", "live", "sleep", "history", "workouts"];
+    const { enabled } = gateModules(ALL_MODULES, order, caps());
+    expect(enabled.map((m) => m.id)).toEqual(["history", "live", "sleep", "workouts"]);
+  });
+
+  it("keeps the registry order for the default feature list", () => {
+    const { enabled } = gateModules(ALL_MODULES, ALL_FEATURES, caps());
+    expect(enabled.map((m) => m.id)).toEqual(ALL_FEATURES);
+  });
+
   it("hides modules whose capability is missing but keeps ones that need none", () => {
     const everything = caps(CAPABILITY_IDS.slice());
     const { enabled } = gateModules(ALL_MODULES, ALL_FEATURES, everything);
@@ -43,6 +57,18 @@ describe("module gating", () => {
     expect(target).toEqual({ deviceId: device, platform: expect.any(String) });
     const { enabled } = gateModules(ALL_MODULES, ALL_FEATURES, capabilityMap(target as NonNullable<typeof target>));
     expect(enabled.map((m) => m.id)).toEqual(expect.arrayContaining(["live", "workouts", "history"]));
+  });
+});
+
+describe("accent colour", () => {
+  it("the workout start button uses the brand's accent with its on-accent text", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const css = readFileSync(path.join(here, "../src/style.css"), "utf8");
+    const rule = /button\.primary\.accent\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("background: var(--moq-color-accent)");
+    expect(rule).toContain("color: var(--moq-color-on-accent)");
+    const source = readFileSync(path.join(here, "../src/modules/workouts/index.ts"), "utf8");
+    expect(source).toMatch(/class: "primary accent", "data-testid": "workout-start"/);
   });
 });
 

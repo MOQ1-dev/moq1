@@ -191,7 +191,8 @@ export function fromConfig(json: unknown, knownDevices: readonly string[]): From
   const hex = (c: string | null | undefined, fallback: string | null) => (c === undefined ? fallback : c === null ? null : c.slice(1));
   const state: StudioState = {
     ...base,
-    modules: modules ? MODULE_IDS.filter((m) => modules.includes(m)) : base.modules,
+    // the file's order is the screen order; a file that leaves modules out takes the template's
+    modules: modules ? ([...modules] as StudioState["modules"]) : base.modules,
     theme: (style.theme as StudioState["theme"] | undefined) ?? base.theme,
     brand: hex(style.brand, base.brand),
     accent: hex(style.accent, base.accent),
@@ -205,33 +206,121 @@ export function fromConfig(json: unknown, knownDevices: readonly string[]): From
   return { ok: true, state, device };
 }
 
-const LANGUAGE_NAME: Record<Lang, string> = { en: "English", pt: "Brazilian Portuguese", es: "Spanish", fr: "French" };
-
-/** The command that turns the config into an app (run in a clone of the repo). */
-export function cliCommand(platform: string): string {
-  return `uvx --from . moq1 app new --from ${CONFIG_FILE} --platform ${platform}`;
+/**
+ * The command that turns the config into an app (run in the root of a clone of the repo). It always
+ * says `--platform web`: android and ios are planned, and the command for them builds nothing. The
+ * config file keeps the builder's platform.
+ */
+export function cliCommand(): string {
+  return `uvx --from . moq1 app new --from ${CONFIG_FILE} --platform web`;
 }
 
-/** The prompt for the builder's agent: plain English (agent material), the config in a fenced block. */
+const VALIDATE = `uvx --from . moq1 app validate ${CONFIG_FILE}`;
+const REPO = "https://github.com/MOQ1-dev/moq1";
+
+interface PromptWords {
+  /** the first line */
+  intro: string;
+  /** the numbered steps; the fifth carries the planned-platform sentence when there is one */
+  steps: (cli: string) => string[];
+  /** said after step 5 when the config's platform is android or ios */
+  planned: string;
+  /** the last sentence: answer in the builder's own language */
+  answer: string;
+}
+
+// The prompt is written in the page's language, all lowercase (house style): MOQ1, AGENTS.md, file names
+// and commands stay as typed. It asks the agent to answer in the language the builder writes in.
+const PROMPTS: Record<Lang, PromptWords> = {
+  en: {
+    intro: "you are helping me build a wellness app on MOQ1.",
+    steps: (cli) => [
+      `clone ${REPO} (or use your clone) and work in the root of the clone. read AGENTS.md and follow its rules.`,
+      "read docs/agents/studio.md before building.",
+      `save the config below as ${CONFIG_FILE} in the root of the clone.`,
+      `validate it: ${VALIDATE}`,
+      `build and run it: ${cli} (it starts the twin and the app; if you cannot keep a server running in the foreground, add --no-run and run the commands it prints). use npm 10: if \`npm --version\` says 11, install with npx --yes npm@10 ci.`,
+      "tell me which modules are preview only (the command lists them) and what is simulated.",
+      "check the confidence of every field you rely on.",
+      "before the app stores or sends health data, run the compliance checklist for my countries (the countries list in the config; an empty list means the strictest defaults).",
+      "wellness only: no medical claims.",
+    ],
+    planned: "(phone apps are planned: build the web app now and tell me so.)",
+    answer: "answer me in my language (the language i write to you in).",
+  },
+  pt: {
+    intro: "você está me ajudando a construir um app de bem-estar no MOQ1.",
+    steps: (cli) => [
+      `clone ${REPO} (ou use o seu clone) e trabalhe na raiz do clone. leia o AGENTS.md e siga as regras dele.`,
+      "leia docs/agents/studio.md antes de construir.",
+      `salve a config abaixo como ${CONFIG_FILE} na raiz do clone.`,
+      `valide: ${VALIDATE}`,
+      `construa e rode: ${cli} (ele sobe o gêmeo e o app; se você não consegue manter um servidor rodando em primeiro plano, acrescente --no-run e rode os comandos que ele imprime). use o npm 10: se \`npm --version\` disser 11, instale com npx --yes npm@10 ci.`,
+      "diga quais módulos são só prévia (o comando lista) e o que é simulado.",
+      "confira a confiança de cada campo em que você se apoiar.",
+      "antes de o app guardar ou enviar dados de saúde, rode o checklist de conformidade para os meus países (a lista countries da config; lista vazia quer dizer os padrões mais rígidos).",
+      "só bem-estar: nada de alegações médicas.",
+    ],
+    planned: "(apps de celular estão planejados: construa o app web agora e me avise.)",
+    answer: "responda na minha língua (a língua em que eu escrevo para você).",
+  },
+  es: {
+    intro: "me estás ayudando a construir una app de bienestar en MOQ1.",
+    steps: (cli) => [
+      `clona ${REPO} (o usa tu clon) y trabaja en la raíz del clon. lee AGENTS.md y sigue sus reglas.`,
+      "lee docs/agents/studio.md antes de construir.",
+      `guarda la config de abajo como ${CONFIG_FILE} en la raíz del clon.`,
+      `valídala: ${VALIDATE}`,
+      `constrúyela y ejecútala: ${cli} (arranca el gemelo y la app; si no puedes mantener un servidor en primer plano, añade --no-run y ejecuta los comandos que imprime). usa npm 10: si \`npm --version\` dice 11, instala con npx --yes npm@10 ci.`,
+      "dime qué módulos son solo vista previa (el comando los lista) y qué está simulado.",
+      "comprueba la confianza de cada campo en el que te apoyes.",
+      "antes de que la app guarde o envíe datos de salud, ejecuta la lista de cumplimiento para mis países (la lista countries de la config; una lista vacía significa los valores más estrictos).",
+      "solo bienestar: sin afirmaciones médicas.",
+    ],
+    planned: "(las apps de móvil están planificadas: construye ahora la app web y dímelo.)",
+    answer: "respóndeme en mi idioma (el idioma en el que te escribo).",
+  },
+  fr: {
+    intro: "tu m'aides à construire une app de bien-être sur MOQ1.",
+    steps: (cli) => [
+      `clone ${REPO} (ou utilise ton clone) et travaille à la racine du clone. lis AGENTS.md et suis ses règles.`,
+      "lis docs/agents/studio.md avant de construire.",
+      `enregistre la config ci-dessous sous le nom ${CONFIG_FILE} à la racine du clone.`,
+      `valide-la : ${VALIDATE}`,
+      `construis-la et lance-la : ${cli} (elle démarre le jumeau et l'app ; si tu ne peux pas garder un serveur au premier plan, ajoute --no-run et lance les commandes qu'elle affiche). utilise npm 10 : si \`npm --version\` indique 11, installe avec npx --yes npm@10 ci.`,
+      "dis-moi quels modules sont en aperçu seulement (la commande les liste) et ce qui est simulé.",
+      "vérifie la confiance de chaque champ sur lequel tu t'appuies.",
+      "avant que l'app enregistre ou envoie des données de santé, lance la liste de conformité pour mes pays (la liste countries de la config ; une liste vide veut dire les réglages les plus stricts).",
+      "bien-être uniquement : aucune allégation médicale.",
+    ],
+    planned: "(les apps pour téléphone sont prévues : construis l'app web maintenant et dis-le-moi.)",
+    answer: "réponds-moi dans ma langue (celle dans laquelle je t'écris).",
+  },
+};
+
+// french puts a no-break space before ":" and ";" (only the prose: the config's JSON is left alone)
+const spaced = (lang: Lang, s: string): string => (lang === "fr" ? s.replace(/ ([:;])/g, " $1") : s);
+
+/** The sentence the prompt adds for android and ios (the tests look for it). */
+export const plannedWords = (lang: Lang): string => spaced(lang, PROMPTS[lang].planned);
+
+/**
+ * The prompt for the builder's agent: written in the page's language, all lowercase, nine steps in
+ * order, an instruction to answer in the builder's own language, then the config in a fenced block.
+ */
 export function agentPrompt(config: AppConfig, lang: Lang): string {
-  const planned =
-    config.platform === "web"
-      ? ""
-      : `\n   (For ${config.platform} the CLI says it is planned: build the web app instead and tell me what is planned.)`;
+  const w = PROMPTS[lang];
+  const prose = (s: string) => spaced(lang, s);
+  const steps = w.steps(cliCommand()).map((s, i) => {
+    const extra = i === 4 && config.platform !== "web" ? `\n   ${w.planned}` : "";
+    return prose(`${i + 1}. ${s}${extra}`);
+  });
   return [
-    "You are helping me build a wellness app on MOQ1.",
+    prose(w.intro),
     "",
-    "1. Clone https://github.com/MOQ1-dev/moq1 (or use your clone) and read AGENTS.md first. Follow its rules.",
-    `2. Save the config below as ${CONFIG_FILE} in the root of the clone.`,
-    `3. Validate it: uvx --from . moq1 app validate ${CONFIG_FILE}`,
-    `4. Build it: ${cliCommand(config.platform)}${planned}`,
-    "5. Run the app against the twin and show me.",
-    "6. Read docs/agents/studio.md.",
-    "7. Check the confidence of every field you rely on and tell me what is simulated.",
-    "8. Before the app stores or sends any health data, run the compliance checklist for my countries (the countries list in the config; empty means the strictest defaults).",
-    "9. Wellness only: no medical claims.",
+    ...steps,
     "",
-    `Answer me in ${LANGUAGE_NAME[lang]}.`,
+    prose(w.answer),
     "",
     `${CONFIG_FILE}:`,
     "```json",
