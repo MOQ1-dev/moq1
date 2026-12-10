@@ -5,7 +5,8 @@ second device, then ordering. everything runs on your machine against the **twin
 bluetooth and no internet, except the front door in segment 1 (and it has a local copy).
 
 run the [checklist](checklist.md) the night before and 30 minutes before. the 60 to 90 second
-backup video is planned in [backup-video.md](backup-video.md).
+backup video is planned in [backup-video.md](backup-video.md). the 3-minute script for the
+"send in your agent" stand, both tracks, is [stand.md](stand.md).
 
 start the demo twins in one terminal and leave it open (the command prints the steps below with
 your real urls):
@@ -128,8 +129,9 @@ one small file and this link. your agent takes it from here."
 
 copy the **agent prompt**, not the "or run it yourself" command: the prompt is written in the
 page's language and tells the agent everything (the steps, npm 10, preview-only modules, the
-privacy checklist, and to answer in your own language). the phone apps are planned, so for
-android and ios both the prompt and the command build the web app and say so. if the agent should
+privacy checklist, and to answer in your own language). for android the prompt and the command
+build the native android app (see [stand.md](stand.md) for that track); ios is planned, so for ios
+both build the web app and say so. if the agent should
 build live, use segment 3's time box (90 seconds); otherwise just show the prompt and move on.
 
 optional, if there is time: the **country** picker in the footer (brazil:
