@@ -1,0 +1,2453 @@
+[
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "alerts"
+      ],
+      "name": "my wellness app",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "alerts"
+      ],
+      "name": "meu app de bem-estar",
+      "region": "br",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "alerts"
+      ],
+      "name": "my wellness app",
+      "region": "us-ca",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "alerts"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "alerts"
+      ],
+      "name": "my wellness app",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "my wellness app",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "starter"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "my wellness app",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": null,
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "breathing"
+      ],
+      "name": "breathe",
+      "region": "unknown",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "breathing"
+      ],
+      "name": "respira",
+      "region": "br",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "breathing"
+      ],
+      "name": "breathe",
+      "region": "us-ca",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "breathing"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "breathing"
+      ],
+      "name": "breathe",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "gradient",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "breathe",
+      "region": "unknown",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "calm"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "breathe",
+      "region": "unknown",
+      "style": {
+        "accent": "#a78bfa",
+        "background": "gradient",
+        "brand": "#0d9488",
+        "corners": "round",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "family"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "alerts",
+        "checkin",
+        "device"
+      ],
+      "name": "stay in touch",
+      "region": "unknown",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "family"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "alerts",
+        "checkin",
+        "device"
+      ],
+      "name": "sempre perto",
+      "region": "br",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "family"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "alerts",
+        "checkin",
+        "device"
+      ],
+      "name": "stay in touch",
+      "region": "us-ca",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "family"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "alerts",
+        "checkin",
+        "device"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "family"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "alerts",
+        "checkin",
+        "device"
+      ],
+      "name": "stay in touch",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "family"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "stay in touch",
+      "region": "unknown",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "family"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "stay in touch",
+      "region": "unknown",
+      "style": {
+        "accent": "#16a34a",
+        "background": "plain",
+        "brand": "#0e7490",
+        "corners": "round",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "workouts"
+      ],
+      "language": "en",
+      "maxHr": 190,
+      "modules": [
+        "hr",
+        "workouts",
+        "zones",
+        "clients"
+      ],
+      "name": "peak club",
+      "region": "unknown",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "workouts"
+      ],
+      "language": "pt",
+      "maxHr": 190,
+      "modules": [
+        "hr",
+        "workouts",
+        "zones",
+        "clients"
+      ],
+      "name": "clube pico",
+      "region": "br",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "workouts"
+      ],
+      "language": "en",
+      "maxHr": 190,
+      "modules": [
+        "hr",
+        "workouts",
+        "zones",
+        "clients"
+      ],
+      "name": "peak club",
+      "region": "us-ca",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "workouts"
+      ],
+      "language": "es",
+      "maxHr": 190,
+      "modules": [
+        "hr",
+        "workouts",
+        "zones",
+        "clients"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "workouts"
+      ],
+      "language": "en",
+      "maxHr": 190,
+      "modules": [
+        "hr",
+        "workouts",
+        "zones",
+        "clients"
+      ],
+      "name": "peak club",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "gradient",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": 190,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "peak club",
+      "region": "unknown",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "gym"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": 190,
+      "modules": [],
+      "name": "peak club",
+      "region": "unknown",
+      "style": {
+        "accent": "#facc15",
+        "background": "gradient",
+        "brand": "#ea580c",
+        "corners": "sharp",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "streak"
+      ],
+      "name": "daily pulse",
+      "region": "unknown",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep",
+        "history"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "streak"
+      ],
+      "name": "pulso do dia",
+      "region": "br",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "streak"
+      ],
+      "name": "daily pulse",
+      "region": "us-ca",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep",
+        "history"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "streak"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "steps",
+        "sleep",
+        "goals",
+        "streak"
+      ],
+      "name": "daily pulse",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "tinted",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "daily pulse",
+      "region": "unknown",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "personal"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "daily pulse",
+      "region": "unknown",
+      "style": {
+        "accent": "#0f9d8a",
+        "background": "tinted",
+        "brand": "#2563eb",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "research"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "integrations"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "consent",
+        "sessions",
+        "export"
+      ],
+      "name": "study companion",
+      "region": "unknown",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "research"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "integrations"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "consent",
+        "sessions",
+        "export"
+      ],
+      "name": "companheiro do estudo",
+      "region": "br",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "research"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "integrations"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "consent",
+        "sessions",
+        "export"
+      ],
+      "name": "study companion",
+      "region": "us-ca",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "research"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "integrations"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "consent",
+        "sessions",
+        "export"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "research"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "integrations"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "hr",
+        "consent",
+        "sessions",
+        "export"
+      ],
+      "name": "study companion",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "research"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "study companion",
+      "region": "unknown",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "research"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "study companion",
+      "region": "unknown",
+      "style": {
+        "accent": "#0284c7",
+        "background": "plain",
+        "brand": "#334155",
+        "corners": "sharp",
+        "font": "system",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "school"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "minutes",
+        "class"
+      ],
+      "name": "class move",
+      "region": "unknown",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "school"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "minutes",
+        "class"
+      ],
+      "name": "turma em movimento",
+      "region": "br",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "school"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "minutes",
+        "class"
+      ],
+      "name": "class move",
+      "region": "us-ca",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "school"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "minutes",
+        "class"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "school"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "minutes",
+        "class"
+      ],
+      "name": "class move",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "plain",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "school"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "class move",
+      "region": "unknown",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "school"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "class move",
+      "region": "unknown",
+      "style": {
+        "accent": "#f59e0b",
+        "background": "plain",
+        "brand": "#7c3aed",
+        "corners": "round",
+        "font": "system",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "sleep",
+        "history",
+        "routine",
+        "weekly"
+      ],
+      "name": "good nights",
+      "region": "unknown",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "sleep",
+        "history"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "sleep",
+        "history",
+        "routine",
+        "weekly"
+      ],
+      "name": "boas noites",
+      "region": "br",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "sleep",
+        "history",
+        "routine",
+        "weekly"
+      ],
+      "name": "good nights",
+      "region": "us-ca",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "sleep",
+        "history"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "sleep",
+        "history",
+        "routine",
+        "weekly"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "sleep",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "sleep",
+        "history",
+        "routine",
+        "weekly"
+      ],
+      "name": "good nights",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "gradient",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "good nights",
+      "region": "unknown",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "sleep"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "good nights",
+      "region": "unknown",
+      "style": {
+        "accent": "#22d3ee",
+        "background": "gradient",
+        "brand": "#6366f1",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "night"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "team"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "goals",
+        "streak",
+        "team"
+      ],
+      "name": "step up",
+      "region": "unknown",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "team"
+    },
+    "expected": {
+      "countries": [
+        "br"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "history"
+      ],
+      "language": "pt",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "goals",
+        "streak",
+        "team"
+      ],
+      "name": "bora andar",
+      "region": "br",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "team"
+    },
+    "expected": {
+      "countries": [
+        "us-ca",
+        "fr"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "goals",
+        "streak",
+        "team"
+      ],
+      "name": "step up",
+      "region": "us-ca",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "imperial"
+    }
+  },
+  {
+    "config": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "name": "  my own name ",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "team"
+    },
+    "expected": {
+      "countries": [
+        "mx"
+      ],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "history"
+      ],
+      "language": "es",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "goals",
+        "streak",
+        "team"
+      ],
+      "name": "my own name",
+      "region": "unknown",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "accent": null,
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono"
+      },
+      "template": "team"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live",
+        "history"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "steps",
+        "goals",
+        "streak",
+        "team"
+      ],
+      "name": "step up",
+      "region": "unknown",
+      "style": {
+        "accent": null,
+        "background": "tinted",
+        "brand": "#112233",
+        "corners": "round",
+        "font": "mono",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "style": {
+        "theme": "friendly"
+      },
+      "template": "team"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "integrations",
+        "sleep",
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [
+        "export",
+        "sleep",
+        "hr",
+        "steps"
+      ],
+      "name": "step up",
+      "region": "unknown",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "friendly"
+      },
+      "units": "metric"
+    }
+  },
+  {
+    "config": {
+      "device": "band-qc-01",
+      "modules": [],
+      "platform": "android",
+      "schema": "moq1.app.v1",
+      "template": "team"
+    },
+    "expected": {
+      "countries": [],
+      "device": "band-qc-01",
+      "features": [
+        "live"
+      ],
+      "language": "en",
+      "maxHr": null,
+      "modules": [],
+      "name": "step up",
+      "region": "unknown",
+      "style": {
+        "accent": "#f97316",
+        "background": "tinted",
+        "brand": "#16a34a",
+        "corners": "rounded",
+        "font": "inter",
+        "theme": "clear"
+      },
+      "units": "metric"
+    }
+  }
+]

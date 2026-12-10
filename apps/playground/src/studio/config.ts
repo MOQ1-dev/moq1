@@ -207,12 +207,12 @@ export function fromConfig(json: unknown, knownDevices: readonly string[]): From
 }
 
 /**
- * The command that turns the config into an app (run in the root of a clone of the repo). It always
- * says `--platform web`: android and ios are planned, and the command for them builds nothing. The
- * config file keeps the builder's platform.
+ * The command that turns the config into an app (run in the root of a clone of the repo). Web and
+ * android are built; ios is planned and the command for it builds nothing, so it gets the web
+ * command. The config file keeps the builder's platform.
  */
-export function cliCommand(): string {
-  return `uvx --from . moq1 app new --from ${CONFIG_FILE} --platform web`;
+export function cliCommand(platform = "web"): string {
+  return `uvx --from . moq1 app new --from ${CONFIG_FILE} --platform ${platform === "android" ? "android" : "web"}`;
 }
 
 const VALIDATE = `uvx --from . moq1 app validate ${CONFIG_FILE}`;
@@ -223,8 +223,12 @@ interface PromptWords {
   intro: string;
   /** the numbered steps; the fifth carries the planned-platform sentence when there is one */
   steps: (cli: string) => string[];
-  /** said after step 5 when the config's platform is android or ios */
+  /** said after step 5 when the config's platform is ios */
   planned: string;
+  /** android: step 2 (reading) and step 5 (generate, then the human's part) */
+  androidRead: string;
+  androidBuild: (cli: string) => string;
+  androidHuman: string;
   /** the last sentence: answer in the builder's own language */
   answer: string;
 }
@@ -245,7 +249,12 @@ const PROMPTS: Record<Lang, PromptWords> = {
       "before the app stores or sends health data, run the compliance checklist for my countries (the countries list in the config; an empty list means the strictest defaults).",
       "wellness only: no medical claims.",
     ],
-    planned: "(phone apps are planned: build the web app now and tell me so.)",
+    planned: "(the ios app is planned: build the web app now and tell me so.)",
+    androidRead: "read docs/agents/studio.md and docs/agents/android.md before building.",
+    androidBuild: (cli) =>
+      `generate the android app: ${cli} (it only writes apps/<name> and prints the next steps; it starts nothing). add --json to read the steps and the commands. do not wait for a server.`,
+    androidHuman:
+      "then tell me, one by one, what only i can do: install android studio, turn on USB debugging on my phone and accept its prompt, allow bluetooth (nearby devices) in the app, and pick my phone in android studio.",
     answer: "answer me in my language (the language i write to you in).",
   },
   pt: {
@@ -261,7 +270,12 @@ const PROMPTS: Record<Lang, PromptWords> = {
       "antes de o app guardar ou enviar dados de saúde, rode o checklist de conformidade para os meus países (a lista countries da config; lista vazia quer dizer os padrões mais rígidos).",
       "só bem-estar: nada de alegações médicas.",
     ],
-    planned: "(apps de celular estão planejados: construa o app web agora e me avise.)",
+    planned: "(o app ios está planejado: construa o app web agora e me avise.)",
+    androidRead: "leia docs/agents/studio.md e docs/agents/android.md antes de construir.",
+    androidBuild: (cli) =>
+      `gere o app android: ${cli} (ele só escreve apps/<name> e imprime os próximos passos; não inicia nada). acrescente --json para ler os passos e os comandos. não espere por um servidor.`,
+    androidHuman:
+      "depois me diga, um por um, o que só eu posso fazer: instalar o android studio, ligar a depuração USB no meu celular e aceitar o aviso, permitir o bluetooth (dispositivos próximos) no app e escolher o meu celular no android studio.",
     answer: "responda na minha língua (a língua em que eu escrevo para você).",
   },
   es: {
@@ -277,7 +291,12 @@ const PROMPTS: Record<Lang, PromptWords> = {
       "antes de que la app guarde o envíe datos de salud, ejecuta la lista de cumplimiento para mis países (la lista countries de la config; una lista vacía significa los valores más estrictos).",
       "solo bienestar: sin afirmaciones médicas.",
     ],
-    planned: "(las apps de móvil están planificadas: construye ahora la app web y dímelo.)",
+    planned: "(la app ios está planificada: construye ahora la app web y dímelo.)",
+    androidRead: "lee docs/agents/studio.md y docs/agents/android.md antes de construir.",
+    androidBuild: (cli) =>
+      `genera la app android: ${cli} (solo escribe apps/<name> e imprime los siguientes pasos; no arranca nada). añade --json para leer los pasos y los comandos. no esperes a un servidor.`,
+    androidHuman:
+      "después dime, uno por uno, lo que solo yo puedo hacer: instalar android studio, activar la depuración USB en mi móvil y aceptar su aviso, permitir el bluetooth (dispositivos cercanos) en la app y elegir mi móvil en android studio.",
     answer: "respóndeme en mi idioma (el idioma en el que te escribo).",
   },
   fr: {
@@ -293,7 +312,12 @@ const PROMPTS: Record<Lang, PromptWords> = {
       "avant que l'app enregistre ou envoie des données de santé, lance la liste de conformité pour mes pays (la liste countries de la config ; une liste vide veut dire les réglages les plus stricts).",
       "bien-être uniquement : aucune allégation médicale.",
     ],
-    planned: "(les apps pour téléphone sont prévues : construis l'app web maintenant et dis-le-moi.)",
+    planned: "(l'app ios est prévue : construis l'app web maintenant et dis-le-moi.)",
+    androidRead: "lis docs/agents/studio.md et docs/agents/android.md avant de construire.",
+    androidBuild: (cli) =>
+      `génère l'app android : ${cli} (elle écrit seulement apps/<name> et affiche les étapes suivantes ; elle ne démarre rien). ajoute --json pour lire les étapes et les commandes. n'attends pas de serveur.`,
+    androidHuman:
+      "ensuite dis-moi, un par un, ce que seul moi peux faire : installer android studio, activer le débogage USB sur mon téléphone et accepter son message, autoriser le bluetooth (appareils à proximité) dans l'app et choisir mon téléphone dans android studio.",
     answer: "réponds-moi dans ma langue (celle dans laquelle je t'écris).",
   },
 };
@@ -301,8 +325,11 @@ const PROMPTS: Record<Lang, PromptWords> = {
 // french puts a no-break space before ":" and ";" (only the prose: the config's JSON is left alone)
 const spaced = (lang: Lang, s: string): string => (lang === "fr" ? s.replace(/ ([:;])/g, " $1") : s);
 
-/** The sentence the prompt adds for android and ios (the tests look for it). */
+/** The sentence the prompt adds for ios (the tests look for it). */
 export const plannedWords = (lang: Lang): string => spaced(lang, PROMPTS[lang].planned);
+
+/** The sentence about what only the human can do, which the android prompt adds (tests look for it). */
+export const androidHumanWords = (lang: Lang): string => spaced(lang, PROMPTS[lang].androidHuman);
 
 /**
  * The prompt for the builder's agent: written in the page's language, all lowercase, nine steps in
@@ -311,8 +338,11 @@ export const plannedWords = (lang: Lang): string => spaced(lang, PROMPTS[lang].p
 export function agentPrompt(config: AppConfig, lang: Lang): string {
   const w = PROMPTS[lang];
   const prose = (s: string) => spaced(lang, s);
-  const steps = w.steps(cliCommand()).map((s, i) => {
-    const extra = i === 4 && config.platform !== "web" ? `\n   ${w.planned}` : "";
+  const android = config.platform === "android";
+  const steps = w.steps(cliCommand(config.platform)).map((s, i) => {
+    if (android && i === 1) return prose(`${i + 1}. ${w.androidRead}`);
+    if (android && i === 4) return prose(`${i + 1}. ${w.androidBuild(cliCommand("android"))}\n   ${w.androidHuman}`);
+    const extra = i === 4 && config.platform === "ios" ? `\n   ${w.planned}` : "";
     return prose(`${i + 1}. ${s}${extra}`);
   });
   return [

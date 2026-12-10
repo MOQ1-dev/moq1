@@ -71,14 +71,22 @@ def test_prompt_in_every_language():
             "AGENTS.md",
             "starter",
             "moq1 app validate moq1.app.json",
-            "docs/integrate/android.md",
+            "docs/agents/android.md",
             *DEVICES,
         ):
             assert needle in ask, (lang, needle)
         assert "moq1 app new --from moq1.app.json --platform web" in ask, lang
+        assert "moq1 app new --from moq1.app.json --platform android" in ask, lang
         # lowercase prose: only the typed ids stay as they are
         prose = ask
-        for keep in (REPO, "AGENTS.md", "docs/agents/studio.md", "moq1.app.json", "--platform web"):
+        for keep in (
+            REPO,
+            "AGENTS.md",
+            "docs/agents/studio.md",
+            "moq1.app.json",
+            "--platform web",
+            "--platform android",
+        ):
             prose = prose.replace(keep, "")
         assert prose == prose.lower(), lang
         assert len(ask) < 1100, lang
@@ -118,7 +126,12 @@ def test_two_tracks_and_the_twin_fallback():
 def test_links_are_internal_files_or_the_org_repos():
     anchors = [a for tag, a in tags() if tag == "a"]
     hrefs = {a["href"] for a in anchors}
-    assert hrefs == {"https://github.com/MOQ1-dev", "/playground/#studio", "/legal/"}
+    assert hrefs == {
+        "https://github.com/MOQ1-dev",
+        "https://github.com/MOQ1-dev/moq1/blob/main/docs/agents/android.md",
+        "/playground/#studio",
+        "/legal/",
+    }
     for href in hrefs:
         parts = urlsplit(href)
         if parts.scheme:

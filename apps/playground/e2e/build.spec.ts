@@ -339,12 +339,18 @@ test.describe("start building", () => {
     await expect(page.getByTestId("st-message")).toContainText("prompt copié");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
 
-    // android and ios keep the web command and say what is planned; the file keeps the platform
+    // android generates the android app and reads its page; ios keeps the web command and says it is planned
     await page.getByTestId("st-platform-android").check();
-    await expect(box).toHaveValue(/--platform web/);
-    await expect(box).not.toHaveValue(/--platform android/);
-    await expect(box).toHaveValue(/prévues/);
+    await expect(box).toHaveValue(/--platform android/);
+    await expect(box).not.toHaveValue(/--platform web/);
+    await expect(box).toHaveValue(/docs\/agents\/android\.md/);
+    await expect(box).toHaveValue(/ce que seul moi peux faire/);
+    await expect(box).not.toHaveValue(/prévue/);
     await expect(box).toHaveValue(/"platform": "android"/);
+    await page.getByTestId("st-platform-ios").check();
+    await expect(box).toHaveValue(/--platform web/);
+    await expect(box).toHaveValue(/prévue/);
+    await expect(box).toHaveValue(/"platform": "ios"/);
 
     for (const [lang, line] of [
       ["en", "answer me in my language"],
@@ -357,19 +363,21 @@ test.describe("start building", () => {
     }
   });
 
-  test("the CLI line always builds the web app, with a note for the phone platforms, and copies", async ({ page }) => {
+  test("the CLI line builds the web app, or the android app, with a note for ios, and copies", async ({ page }) => {
     await ready(page, url());
     await openBuild(page);
     const cli = page.getByTestId("st-cli");
     const web = "uvx --from . moq1 app new --from moq1.app.json --platform web";
+    const android = "uvx --from . moq1 app new --from moq1.app.json --platform android";
     await expect(cli).toHaveText(web);
     expect(await cli.evaluate((e) => e.tagName)).toBe("CODE");
     await expect(page.getByTestId("st-cli-planned")).toBeHidden();
-    for (const p of ["ios", "android"]) {
-      await page.getByTestId(`st-platform-${p}`).check();
-      await expect(cli).toHaveText(web);
-      await expect(page.getByTestId("st-cli-planned")).toHaveText("phone apps are planned; this builds the web app.");
-    }
+    await page.getByTestId("st-platform-android").check();
+    await expect(cli).toHaveText(android);
+    await expect(page.getByTestId("st-cli-planned")).toBeHidden();
+    await page.getByTestId("st-platform-ios").check();
+    await expect(cli).toHaveText(web);
+    await expect(page.getByTestId("st-cli-planned")).toHaveText("the ios app is planned; this builds the web app.");
     await page.getByTestId("st-platform-web").check();
     await expect(page.getByTestId("st-cli-planned")).toBeHidden();
     await page.getByTestId("st-platform-ios").check();

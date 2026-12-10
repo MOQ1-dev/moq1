@@ -16,7 +16,8 @@ hand.
 | the protocol spec (`devices/band/band-qc-01/device.yaml`) | written from community sources and vendor documents, with a `confidence` on every field |
 | the device twin (`moq1 twin band-qc-01`) | a simulator that speaks the exact same bytes. **everything it returns is simulated.** |
 | the typescript SDK (`sdk/ts/`) | real code, generated from the spec, tested against the twin and the python codec |
-| kotlin and swift SDKs | **not shipped.** planned (see the guides) |
+| the kotlin SDK (`sdk/kotlin/`) | real code (a jvm library), generated from the spec, proven by the same golden vectors as the typescript one; not tested on a real band |
+| the swift SDK | **not shipped.** planned (see the guide) |
 | a real band | the code path exists (`moq1 device`, web bluetooth), but **nothing in the spec is verified on a real band yet** |
 
 because of that last row, the best confidence any field has is `vendor-doc` or `community`, and
@@ -31,7 +32,7 @@ from the twin.
 | a web app (typescript or javascript, a bundler such as vite) | use the typescript SDK in the browser | [web.md](web.md) | twin over websocket now; real band over web bluetooth (chrome) |
 | react native | reuse the typescript SDK with a third-party bluetooth library | [react-native-flutter.md](react-native-flutter.md) | protocol layer works; the bluetooth glue is yours |
 | flutter | port the protocol from the spec | [react-native-flutter.md](react-native-flutter.md) | port from `device.yaml`, test against the twin |
-| a native android app | kotlin SDK (planned) | [android.md](android.md) | backend route, or port from the spec |
+| a native android app | kotlin SDK (`sdk/kotlin/`) | [android.md](android.md) | protocol layer works; the bluetooth glue is yours |
 | a native ios app | swift SDK (planned) | [ios.md](ios.md) | backend route, or port from the spec |
 | python, go, rust, .net, java, anything else | port from the spec, or use python directly | [other-languages.md](other-languages.md) | python works now; elsewhere, port and test against the twin |
 | a backend only, no app change | receive the white-label app's webhook, or its CSV and JSON export | [backend.md](backend.md) | works now with the white-label web app |

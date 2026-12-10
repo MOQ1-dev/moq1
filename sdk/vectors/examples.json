@@ -1,0 +1,1671 @@
+[
+ {
+  "device": "band-qc-01",
+  "command": "set_time",
+  "section": "commands",
+  "example": "set 2026-12-08 10:30:45",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "01 26 12 08 10 30 45 01 00 00 00 00 00 00 00 C7",
+   "fields": {
+    "year": 26,
+    "month": 12,
+    "day": 8,
+    "hour": 10,
+    "minute": 30,
+    "second": 45,
+    "language": "english"
+   },
+   "warnings": [],
+   "encoded": "01 26 12 08 10 30 45 01 00 00 00 00 00 00 00 C7"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "battery",
+  "section": "commands",
+  "example": "64 percent, not charging",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03",
+   "fields": {},
+   "warnings": [],
+   "encoded": "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03"
+  },
+  "responses": [
+   {
+    "hex": "03 40 00 00 00 00 00 00 00 00 00 00 00 00 00 43",
+    "kind": "response",
+    "fields": {
+     "level": 64,
+     "charging": false
+    },
+    "warnings": [],
+    "encoded": "03 40 00 00 00 00 00 00 00 00 00 00 00 00 00 43"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "blink",
+  "section": "commands",
+  "example": "blink twice",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10",
+   "fields": {},
+   "warnings": [],
+   "encoded": "10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "reboot",
+  "section": "commands",
+  "example": "reboot",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "08 01 00 00 00 00 00 00 00 00 00 00 00 00 00 09",
+   "fields": {
+    "mode": 1
+   },
+   "warnings": [],
+   "encoded": "08 01 00 00 00 00 00 00 00 00 00 00 00 00 00 09"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start heart rate",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 01 01 00 00 00 00 00 00 00 00 00 00 00 00 6B",
+   "fields": {
+    "data_type": "heart_rate",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 01 01 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+  },
+  "responses": [
+   {
+    "hex": "69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2",
+    "kind": "response",
+    "fields": {
+     "data_type": "heart_rate",
+     "error_code": "ok",
+     "value": 72
+    },
+    "warnings": [],
+    "encoded": "69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start SpO2",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 03 01 00 00 00 00 00 00 00 00 00 00 00 00 6D",
+   "fields": {
+    "data_type": "spo2",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 03 01 00 00 00 00 00 00 00 00 00 00 00 00 6D"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start HRV",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 0A 01 00 00 00 00 00 00 00 00 00 00 00 00 74",
+   "fields": {
+    "data_type": "hrv",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 0A 01 00 00 00 00 00 00 00 00 00 00 00 00 74"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "realtime_stop",
+  "section": "commands",
+  "example": "stop heart rate",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B",
+   "fields": {
+    "data_type": "heart_rate"
+   },
+   "warnings": [],
+   "encoded": "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "realtime_keepalive",
+  "section": "commands",
+  "example": "keep alive",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "1E 03 00 00 00 00 00 00 00 00 00 00 00 00 00 21",
+   "fields": {
+    "mode": 3
+   },
+   "warnings": [],
+   "encoded": "1E 03 00 00 00 00 00 00 00 00 00 00 00 00 00 21"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "steps_history",
+  "section": "commands",
+  "example": "today",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "43 00 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B2",
+   "fields": {
+    "day_offset": 0,
+    "reserved_2": 15,
+    "first_slot": 0,
+    "last_slot": 95,
+    "reserved_5": 1
+   },
+   "warnings": [],
+   "encoded": "43 00 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B2"
+  },
+  "responses": [
+   {
+    "hex": "43 F0 05 01 00 00 00 00 00 00 00 00 00 00 00 39",
+    "kind": "header",
+    "fields": {
+     "packet_count": 5,
+     "calorie_scale_flag": true
+    },
+    "warnings": [],
+    "encoded": "43 F0 05 01 00 00 00 00 00 00 00 00 00 00 00 39"
+   },
+   {
+    "hex": "43 23 08 13 10 00 05 C8 00 30 00 1B 00 00 00 A9",
+    "kind": "slot",
+    "fields": {
+     "year": 23,
+     "month": 8,
+     "day": 13,
+     "slot": 16,
+     "packet_index": 0,
+     "packet_count": 5,
+     "calories": 200,
+     "steps": 48,
+     "distance": 27
+    },
+    "warnings": [],
+    "encoded": "43 23 08 13 10 00 05 C8 00 30 00 1B 00 00 00 A9"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "steps_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "43 01 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B3",
+   "fields": {
+    "day_offset": 1,
+    "reserved_2": 15,
+    "first_slot": 0,
+    "last_slot": 95,
+    "reserved_5": 1
+   },
+   "warnings": [],
+   "encoded": "43 01 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B3"
+  },
+  "responses": [
+   {
+    "hex": "43 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 42",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "43 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 42"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "heart_rate_history",
+  "section": "commands",
+  "example": "request 2026-12-08 (UTC+0)",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F",
+   "fields": {
+    "day_start": 1796688000
+   },
+   "warnings": [],
+   "encoded": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F"
+  },
+  "responses": [
+   {
+    "hex": "15 00 18 05 00 00 00 00 00 00 00 00 00 00 00 32",
+    "kind": "header",
+    "fields": {
+     "packet_count": 24,
+     "interval": 5
+    },
+    "warnings": [],
+    "encoded": "15 00 18 05 00 00 00 00 00 00 00 00 00 00 00 32"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "heart_rate_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F",
+   "fields": {
+    "day_start": 1796688000
+   },
+   "warnings": [],
+   "encoded": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F"
+  },
+  "responses": [
+   {
+    "hex": "15 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 14",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "15 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 14"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "heart_rate_settings",
+  "section": "commands",
+  "example": "read",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "16 01 00 00 00 00 00 00 00 00 00 00 00 00 00 17",
+   "fields": {
+    "action": "read",
+    "enabled": "unused",
+    "interval": 0
+   },
+   "warnings": [],
+   "encoded": "16 01 00 00 00 00 00 00 00 00 00 00 00 00 00 17"
+  },
+  "responses": [
+   {
+    "hex": "16 01 01 3C 00 00 00 00 00 00 00 00 00 00 00 54",
+    "kind": "response",
+    "fields": {
+     "action": 1,
+     "enabled": "on",
+     "interval": 60
+    },
+    "warnings": [],
+    "encoded": "16 01 01 3C 00 00 00 00 00 00 00 00 00 00 00 54"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "heart_rate_settings",
+  "section": "commands",
+  "example": "write on, 60 minutes",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "16 02 01 3C 00 00 00 00 00 00 00 00 00 00 00 55",
+   "fields": {
+    "action": "write",
+    "enabled": "on",
+    "interval": 60
+   },
+   "warnings": [],
+   "encoded": "16 02 01 3C 00 00 00 00 00 00 00 00 00 00 00 55"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "find_device",
+  "section": "commands",
+  "example": "find device",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "50 55 AA 00 00 00 00 00 00 00 00 00 00 00 00 4F",
+   "fields": {
+    "magic_1": 85,
+    "magic_2": 170
+   },
+   "warnings": [],
+   "encoded": "50 55 AA 00 00 00 00 00 00 00 00 00 00 00 00 4F"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "firmware_version",
+  "section": "commands",
+  "example": "firmware text",
+  "transport": "gatt-read",
+  "framing": null,
+  "framingName": null,
+  "request": null,
+  "responses": [
+   {
+    "hex": "56 31 2E 30 2E 30",
+    "kind": null,
+    "fields": {
+     "version": "V1.0.0"
+    },
+    "warnings": [],
+    "encoded": null
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "hardware_version",
+  "section": "commands",
+  "example": "hardware text",
+  "transport": "gatt-read",
+  "framing": null,
+  "framingName": null,
+  "request": null,
+  "responses": [
+   {
+    "hex": "48 31 2E 30",
+    "kind": null,
+    "fields": {
+     "version": "H1.0"
+    },
+    "warnings": [],
+    "encoded": null
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "hrv_history",
+  "section": "commands",
+  "example": "today",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+   "fields": {
+    "day_offset": 0
+   },
+   "warnings": [],
+   "encoded": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "hrv_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+   "fields": {
+    "day_offset": 0
+   },
+   "warnings": [],
+   "encoded": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+  },
+  "responses": [
+   {
+    "hex": "39 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 38",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "39 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 38"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "sleep_history",
+  "section": "commands",
+  "example": "request",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 27 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 27 01 00 FF 00 FF"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "sleep_history",
+  "section": "commands",
+  "example": "one night 23:00 to 07:00",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 27 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 27 01 00 FF 00 FF"
+  },
+  "responses": [
+   {
+    "hex": "BC 27 0F 00 DD B8 01 00 0C 64 05 A4 01 02 3C 03 5A 04 3C 05 0A",
+    "kind": "response",
+    "fields": {
+     "day_count": 1,
+     "days": [
+      {
+       "days_ago": 0,
+       "day_bytes": 12,
+       "sleep_start": 1380,
+       "sleep_end": 420,
+       "stages": [
+        {
+         "stage": "light",
+         "minutes": 60
+        },
+        {
+         "stage": "deep",
+         "minutes": 90
+        },
+        {
+         "stage": "rem",
+         "minutes": 60
+        },
+        {
+         "stage": "awake",
+         "minutes": 10
+        }
+       ]
+      }
+     ]
+    },
+    "warnings": [],
+    "encoded": "BC 27 0F 00 DD B8 01 00 0C 64 05 A4 01 02 3C 03 5A 04 3C 05 0A"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "spo2_history",
+  "section": "commands",
+  "example": "request",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 2A 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 2A 01 00 FF 00 FF"
+  },
+  "responses": []
+ },
+ {
+  "device": "band-qc-01",
+  "command": "spo2_history",
+  "section": "commands",
+  "example": "one day, steady",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 2A 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 2A 01 00 FF 00 FF"
+  },
+  "responses": [
+   {
+    "hex": "BC 2A 31 00 21 A1 01 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62",
+    "kind": "response",
+    "fields": {
+     "blocks": [
+      {
+       "days_ago": 1,
+       "hours": [
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        }
+       ]
+      }
+     ]
+    },
+    "warnings": [],
+    "encoded": "BC 2A 31 00 21 A1 01 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "device_report",
+  "section": "notifications",
+  "example": "battery 80 percent, charging",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": null,
+  "responses": [
+   {
+    "hex": "73 0C 50 01 00 00 00 00 00 00 00 00 00 00 00 D0",
+    "kind": "battery",
+    "fields": {
+     "level": 80,
+     "charging": true
+    },
+    "warnings": [],
+    "encoded": "73 0C 50 01 00 00 00 00 00 00 00 00 00 00 00 D0"
+   }
+  ]
+ },
+ {
+  "device": "band-qc-01",
+  "command": "device_report",
+  "section": "notifications",
+  "example": "live activity",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": null,
+  "responses": [
+   {
+    "hex": "73 12 00 04 D2 00 00 64 00 03 84 00 00 00 00 46",
+    "kind": "live_activity",
+    "fields": {
+     "steps": 1234,
+     "calories": 10.0,
+     "distance": 900
+    },
+    "warnings": [],
+    "encoded": "73 12 00 04 D2 00 00 64 00 03 84 00 00 00 00 46"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "set_time",
+  "section": "commands",
+  "example": "set 2026-12-08 10:30:45",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "01 26 12 08 10 30 45 01 00 00 00 00 00 00 00 C7",
+   "fields": {
+    "year": 26,
+    "month": 12,
+    "day": 8,
+    "hour": 10,
+    "minute": 30,
+    "second": 45,
+    "language": "english"
+   },
+   "warnings": [],
+   "encoded": "01 26 12 08 10 30 45 01 00 00 00 00 00 00 00 C7"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "battery",
+  "section": "commands",
+  "example": "64 percent, not charging",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03",
+   "fields": {},
+   "warnings": [],
+   "encoded": "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03"
+  },
+  "responses": [
+   {
+    "hex": "03 40 00 00 00 00 00 00 00 00 00 00 00 00 00 43",
+    "kind": "response",
+    "fields": {
+     "level": 64,
+     "charging": false
+    },
+    "warnings": [],
+    "encoded": "03 40 00 00 00 00 00 00 00 00 00 00 00 00 00 43"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "blink",
+  "section": "commands",
+  "example": "blink twice",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10",
+   "fields": {},
+   "warnings": [],
+   "encoded": "10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "reboot",
+  "section": "commands",
+  "example": "reboot",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "08 01 00 00 00 00 00 00 00 00 00 00 00 00 00 09",
+   "fields": {
+    "mode": 1
+   },
+   "warnings": [],
+   "encoded": "08 01 00 00 00 00 00 00 00 00 00 00 00 00 00 09"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start heart rate",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 01 01 00 00 00 00 00 00 00 00 00 00 00 00 6B",
+   "fields": {
+    "data_type": "heart_rate",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 01 01 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+  },
+  "responses": [
+   {
+    "hex": "69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2",
+    "kind": "response",
+    "fields": {
+     "data_type": "heart_rate",
+     "error_code": "ok",
+     "value": 72
+    },
+    "warnings": [],
+    "encoded": "69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start SpO2",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 03 01 00 00 00 00 00 00 00 00 00 00 00 00 6D",
+   "fields": {
+    "data_type": "spo2",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 03 01 00 00 00 00 00 00 00 00 00 00 00 00 6D"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start HRV",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 0A 01 00 00 00 00 00 00 00 00 00 00 00 00 74",
+   "fields": {
+    "data_type": "hrv",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 0A 01 00 00 00 00 00 00 00 00 00 00 00 00 74"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_start",
+  "section": "commands",
+  "example": "start skin temperature",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "69 0B 01 00 00 00 00 00 00 00 00 00 00 00 00 75",
+   "fields": {
+    "data_type": "skin_temperature",
+    "action": "start"
+   },
+   "warnings": [],
+   "encoded": "69 0B 01 00 00 00 00 00 00 00 00 00 00 00 00 75"
+  },
+  "responses": [
+   {
+    "hex": "69 0B 00 10 00 00 00 00 00 00 00 00 00 00 00 84",
+    "kind": "response",
+    "fields": {
+     "data_type": "skin_temperature",
+     "error_code": "ok",
+     "value": 16
+    },
+    "warnings": [],
+    "encoded": "69 0B 00 10 00 00 00 00 00 00 00 00 00 00 00 84"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_stop",
+  "section": "commands",
+  "example": "stop heart rate",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B",
+   "fields": {
+    "data_type": "heart_rate"
+   },
+   "warnings": [],
+   "encoded": "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_stop",
+  "section": "commands",
+  "example": "stop skin temperature",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "6A 0B 00 00 00 00 00 00 00 00 00 00 00 00 00 75",
+   "fields": {
+    "data_type": "skin_temperature"
+   },
+   "warnings": [],
+   "encoded": "6A 0B 00 00 00 00 00 00 00 00 00 00 00 00 00 75"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "realtime_keepalive",
+  "section": "commands",
+  "example": "keep alive",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "1E 03 00 00 00 00 00 00 00 00 00 00 00 00 00 21",
+   "fields": {
+    "mode": 3
+   },
+   "warnings": [],
+   "encoded": "1E 03 00 00 00 00 00 00 00 00 00 00 00 00 00 21"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "steps_history",
+  "section": "commands",
+  "example": "today",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "43 00 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B2",
+   "fields": {
+    "day_offset": 0,
+    "reserved_2": 15,
+    "first_slot": 0,
+    "last_slot": 95,
+    "reserved_5": 1
+   },
+   "warnings": [],
+   "encoded": "43 00 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B2"
+  },
+  "responses": [
+   {
+    "hex": "43 F0 05 01 00 00 00 00 00 00 00 00 00 00 00 39",
+    "kind": "header",
+    "fields": {
+     "packet_count": 5,
+     "calorie_scale_flag": true
+    },
+    "warnings": [],
+    "encoded": "43 F0 05 01 00 00 00 00 00 00 00 00 00 00 00 39"
+   },
+   {
+    "hex": "43 23 08 13 10 00 05 C8 00 30 00 1B 00 00 00 A9",
+    "kind": "slot",
+    "fields": {
+     "year": 23,
+     "month": 8,
+     "day": 13,
+     "slot": 16,
+     "packet_index": 0,
+     "packet_count": 5,
+     "calories": 200,
+     "steps": 48,
+     "distance": 27
+    },
+    "warnings": [],
+    "encoded": "43 23 08 13 10 00 05 C8 00 30 00 1B 00 00 00 A9"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "steps_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "43 01 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B3",
+   "fields": {
+    "day_offset": 1,
+    "reserved_2": 15,
+    "first_slot": 0,
+    "last_slot": 95,
+    "reserved_5": 1
+   },
+   "warnings": [],
+   "encoded": "43 01 0F 00 5F 01 00 00 00 00 00 00 00 00 00 B3"
+  },
+  "responses": [
+   {
+    "hex": "43 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 42",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "43 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 42"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "heart_rate_history",
+  "section": "commands",
+  "example": "request 2026-12-08 (UTC+0)",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F",
+   "fields": {
+    "day_start": 1796688000
+   },
+   "warnings": [],
+   "encoded": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F"
+  },
+  "responses": [
+   {
+    "hex": "15 00 18 05 00 00 00 00 00 00 00 00 00 00 00 32",
+    "kind": "header",
+    "fields": {
+     "packet_count": 24,
+     "interval": 5
+    },
+    "warnings": [],
+    "encoded": "15 00 18 05 00 00 00 00 00 00 00 00 00 00 00 32"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "heart_rate_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F",
+   "fields": {
+    "day_start": 1796688000
+   },
+   "warnings": [],
+   "encoded": "15 80 48 17 6B 00 00 00 00 00 00 00 00 00 00 5F"
+  },
+  "responses": [
+   {
+    "hex": "15 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 14",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "15 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 14"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "heart_rate_settings",
+  "section": "commands",
+  "example": "read",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "16 01 00 00 00 00 00 00 00 00 00 00 00 00 00 17",
+   "fields": {
+    "action": "read",
+    "enabled": "unused",
+    "interval": 0
+   },
+   "warnings": [],
+   "encoded": "16 01 00 00 00 00 00 00 00 00 00 00 00 00 00 17"
+  },
+  "responses": [
+   {
+    "hex": "16 01 01 3C 00 00 00 00 00 00 00 00 00 00 00 54",
+    "kind": "response",
+    "fields": {
+     "action": 1,
+     "enabled": "on",
+     "interval": 60
+    },
+    "warnings": [],
+    "encoded": "16 01 01 3C 00 00 00 00 00 00 00 00 00 00 00 54"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "heart_rate_settings",
+  "section": "commands",
+  "example": "write on, 60 minutes",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "16 02 01 3C 00 00 00 00 00 00 00 00 00 00 00 55",
+   "fields": {
+    "action": "write",
+    "enabled": "on",
+    "interval": 60
+   },
+   "warnings": [],
+   "encoded": "16 02 01 3C 00 00 00 00 00 00 00 00 00 00 00 55"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "find_device",
+  "section": "commands",
+  "example": "find device",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "50 55 AA 00 00 00 00 00 00 00 00 00 00 00 00 4F",
+   "fields": {
+    "magic_1": 85,
+    "magic_2": 170
+   },
+   "warnings": [],
+   "encoded": "50 55 AA 00 00 00 00 00 00 00 00 00 00 00 00 4F"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "firmware_version",
+  "section": "commands",
+  "example": "firmware text",
+  "transport": "gatt-read",
+  "framing": null,
+  "framingName": null,
+  "request": null,
+  "responses": [
+   {
+    "hex": "56 31 2E 30 2E 30",
+    "kind": null,
+    "fields": {
+     "version": "V1.0.0"
+    },
+    "warnings": [],
+    "encoded": null
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "hardware_version",
+  "section": "commands",
+  "example": "hardware text",
+  "transport": "gatt-read",
+  "framing": null,
+  "framingName": null,
+  "request": null,
+  "responses": [
+   {
+    "hex": "48 31 2E 30",
+    "kind": null,
+    "fields": {
+     "version": "H1.0"
+    },
+    "warnings": [],
+    "encoded": null
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "hrv_history",
+  "section": "commands",
+  "example": "today",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+   "fields": {
+    "day_offset": 0
+   },
+   "warnings": [],
+   "encoded": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "hrv_history",
+  "section": "commands",
+  "example": "no data",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+   "fields": {
+    "day_offset": 0
+   },
+   "warnings": [],
+   "encoded": "39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+  },
+  "responses": [
+   {
+    "hex": "39 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 38",
+    "kind": "no_data",
+    "fields": {},
+    "warnings": [],
+    "encoded": "39 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 38"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "sleep_history",
+  "section": "commands",
+  "example": "request",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 27 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 27 01 00 FF 00 FF"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "sleep_history",
+  "section": "commands",
+  "example": "one night 23:00 to 07:00",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 27 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 27 01 00 FF 00 FF"
+  },
+  "responses": [
+   {
+    "hex": "BC 27 0F 00 DD B8 01 00 0C 64 05 A4 01 02 3C 03 5A 04 3C 05 0A",
+    "kind": "response",
+    "fields": {
+     "day_count": 1,
+     "days": [
+      {
+       "days_ago": 0,
+       "day_bytes": 12,
+       "sleep_start": 1380,
+       "sleep_end": 420,
+       "stages": [
+        {
+         "stage": "light",
+         "minutes": 60
+        },
+        {
+         "stage": "deep",
+         "minutes": 90
+        },
+        {
+         "stage": "rem",
+         "minutes": 60
+        },
+        {
+         "stage": "awake",
+         "minutes": 10
+        }
+       ]
+      }
+     ]
+    },
+    "warnings": [],
+    "encoded": "BC 27 0F 00 DD B8 01 00 0C 64 05 A4 01 02 3C 03 5A 04 3C 05 0A"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "spo2_history",
+  "section": "commands",
+  "example": "request",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 2A 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 2A 01 00 FF 00 FF"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "spo2_history",
+  "section": "commands",
+  "example": "one day, steady",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 2A 01 00 FF 00 FF",
+   "fields": {
+    "payload": 255
+   },
+   "warnings": [],
+   "encoded": "BC 2A 01 00 FF 00 FF"
+  },
+  "responses": [
+   {
+    "hex": "BC 2A 31 00 21 A1 01 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62",
+    "kind": "response",
+    "fields": {
+     "blocks": [
+      {
+       "days_ago": 1,
+       "hours": [
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        },
+        {
+         "min": 95,
+         "max": 98
+        }
+       ]
+      }
+     ]
+    },
+    "warnings": [],
+    "encoded": "BC 2A 31 00 21 A1 01 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "touch_control",
+  "section": "commands",
+  "example": "read gesture",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "3B 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3D",
+   "fields": {
+    "action": "read",
+    "mode": "gesture",
+    "app_type": "off",
+    "strength": 0
+   },
+   "warnings": [],
+   "encoded": "3B 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3D"
+  },
+  "responses": [
+   {
+    "hex": "3B 00 00 01 05 00 00 00 00 00 00 00 00 00 00 41",
+    "kind": "response",
+    "fields": {
+     "reserved_1": 0,
+     "reserved_2": 0,
+     "app_type": "music",
+     "strength": 5
+    },
+    "warnings": [],
+    "encoded": "3B 00 00 01 05 00 00 00 00 00 00 00 00 00 00 41"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "touch_control",
+  "section": "commands",
+  "example": "write touch, music",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "3B 02 00 01 00 00 00 00 00 00 00 00 00 00 00 3E",
+   "fields": {
+    "action": "write",
+    "mode": "touch",
+    "app_type": "music",
+    "strength": 0
+   },
+   "warnings": [],
+   "encoded": "3B 02 00 01 00 00 00 00 00 00 00 00 00 00 00 3E"
+  },
+  "responses": []
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "device_support",
+  "section": "commands",
+  "example": "ask",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": {
+   "hex": "3C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3C",
+   "fields": {},
+   "warnings": [],
+   "encoded": "3C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3C"
+  },
+  "responses": [
+   {
+    "hex": "3C 00 81 3F 00 00 00 00 84 00 00 00 00 00 00 80",
+    "kind": "response",
+    "fields": {
+     "control_flags": [
+      "gesture",
+      "touch"
+     ],
+     "app_flags": [
+      "camera",
+      "ebook",
+      "game",
+      "music",
+      "phone_call",
+      "video"
+     ],
+     "interval_flags": [
+      "interval_spo2",
+      "interval_temperature"
+     ]
+    },
+    "warnings": [],
+    "encoded": "3C 00 81 3F 00 00 00 00 84 00 00 00 00 00 00 80"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "temperature_history",
+  "section": "commands",
+  "example": "two days ago",
+  "transport": "packet",
+  "framing": "length-prefixed",
+  "framingName": "big_data",
+  "request": {
+   "hex": "BC 25 01 00 3E 81 02",
+   "fields": {
+    "day_offset": 2
+   },
+   "warnings": [],
+   "encoded": "BC 25 01 00 3E 81 02"
+  },
+  "responses": [
+   {
+    "hex": "BC 25 05 00 BF A4 02 1E 82 0E 0F",
+    "kind": "response",
+    "fields": {
+     "day_index": 2,
+     "interval": 30,
+     "samples": "82 0E 0F"
+    },
+    "warnings": [],
+    "encoded": "BC 25 05 00 BF A4 02 1E 82 0E 0F"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "device_report",
+  "section": "notifications",
+  "example": "battery 80 percent, charging",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": null,
+  "responses": [
+   {
+    "hex": "73 0C 50 01 00 00 00 00 00 00 00 00 00 00 00 D0",
+    "kind": "battery",
+    "fields": {
+     "level": 80,
+     "charging": true
+    },
+    "warnings": [],
+    "encoded": "73 0C 50 01 00 00 00 00 00 00 00 00 00 00 00 D0"
+   }
+  ]
+ },
+ {
+  "device": "ring-qc-01",
+  "command": "device_report",
+  "section": "notifications",
+  "example": "live activity",
+  "transport": "packet",
+  "framing": "fixed",
+  "framingName": "packet16",
+  "request": null,
+  "responses": [
+   {
+    "hex": "73 12 00 04 D2 00 00 64 00 03 84 00 00 00 00 46",
+    "kind": "live_activity",
+    "fields": {
+     "steps": 1234,
+     "calories": 10.0,
+     "distance": 900
+    },
+    "warnings": [],
+    "encoded": "73 12 00 04 D2 00 00 64 00 03 84 00 00 00 00 46"
+   }
+  ]
+ }
+]

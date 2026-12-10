@@ -111,10 +111,12 @@ for a visitor with a laptop, android studio installed, an android phone in devel
 debugging on, and the cable. the agent builds a native kotlin app that talks to the device over
 BLE.
 
-today's route for a native android app is [docs/integrate/android.md](../integrate/android.md).
-a `moq1 app new --platform android` guide (docs/agents/android.md) is coming in the next update.
-until it lands, do not improvise commands: follow docs/integrate/android.md, and if the visitor's
-setup takes more than 15 minutes, switch them to the web track.
+the route is [docs/agents/android.md](../agents/android.md): the visitor's agent runs
+`moq1 app new --from moq1.app.json --platform android`, and the visitor does the steps marked
+"only the human can do this" (android studio, usb debugging, the bluetooth permission, picking
+the phone). do not improvise commands. an existing android app that only wants the protocol layer
+uses [docs/integrate/android.md](../integrate/android.md). if the visitor's setup takes more than
+15 minutes, switch them to the web track.
 
 ## the 30-second pitch
 

@@ -1,0 +1,122 @@
+{
+  "app_features": [
+    "live",
+    "workouts",
+    "sleep",
+    "history",
+    "integrations"
+  ],
+  "countries": {
+    "au": [
+      "en",
+      "au"
+    ],
+    "br": [
+      "pt",
+      "br"
+    ],
+    "ca": [
+      "en",
+      "ca"
+    ],
+    "cn": [
+      "en",
+      "cn"
+    ],
+    "de": [
+      "en",
+      "eu"
+    ],
+    "es": [
+      "es",
+      "eu"
+    ],
+    "fr": [
+      "fr",
+      "eu"
+    ],
+    "gb": [
+      "en",
+      "uk"
+    ],
+    "mx": [
+      "es",
+      "unknown"
+    ],
+    "pt": [
+      "pt",
+      "eu"
+    ],
+    "us": [
+      "en",
+      "us"
+    ],
+    "us-ca": [
+      "en",
+      "us-ca"
+    ],
+    "us-wa": [
+      "en",
+      "us-wa"
+    ]
+  },
+  "feature_of": {
+    "alerts": null,
+    "breathing": null,
+    "checkin": null,
+    "class": "live",
+    "clients": "workouts",
+    "consent": null,
+    "device": null,
+    "export": "integrations",
+    "goals": "live",
+    "history": "history",
+    "hr": "live",
+    "integrations": "integrations",
+    "minutes": "live",
+    "routine": "sleep",
+    "sessions": "integrations",
+    "sleep": "sleep",
+    "steps": "live",
+    "streak": "history",
+    "team": "live",
+    "weekly": "history",
+    "workouts": "workouts",
+    "zones": "workouts"
+  },
+  "imperial_countries": [
+    "us",
+    "us-ca",
+    "us-wa"
+  ],
+  "module_ids": [
+    "hr",
+    "steps",
+    "sleep",
+    "workouts",
+    "history",
+    "goals",
+    "alerts",
+    "integrations",
+    "streak",
+    "team",
+    "checkin",
+    "device",
+    "zones",
+    "clients",
+    "minutes",
+    "class",
+    "routine",
+    "weekly",
+    "breathing",
+    "consent",
+    "sessions",
+    "export"
+  ],
+  "name_keys": {
+    "en": "en",
+    "es": "es",
+    "fr": "fr",
+    "pt": "pt-BR"
+  }
+}

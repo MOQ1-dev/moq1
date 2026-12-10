@@ -1,7 +1,8 @@
 """``moq1 app``: validate a ``moq1.app.json`` and turn it into a runnable app.
 
 ``moq1 app validate <file>`` checks a config; ``moq1 app new --from <file>`` generates a web app
-under ``apps/<slug>`` and, unless ``--no-run`` or ``--json``, starts the twin and the dev server.
+under ``apps/<slug>`` and, unless ``--no-run`` or ``--json``, starts the twin and the dev server;
+with ``--platform android`` it generates the android project and prints the steps, starting nothing.
 JSON shapes: ``docs/cli.md``. The config format: ``schemas/moq1.app.schema.json``.
 """
 
@@ -30,9 +31,10 @@ REAL_DEVICE_HINT = (
     "on an android phone, see docs/agents/studio.md"
 )
 PLANNED = {
-    "android": "the native android app is planned next",
     "ios": "the native ios app is planned after android",
 }
+ADB_FORWARD = "adb reverse tcp:4242 tcp:4242"
+ANDROID_DOC = "docs/agents/android.md"
 
 
 def add_arguments(sub) -> None:
@@ -60,7 +62,10 @@ def add_arguments(sub) -> None:
             "Validate the file, then for the web platform copy the white-label app to apps/<name>"
             " with the config's brand, install it, start the twin and the dev server and wait. "
             "with --no-run or --json it only generates the app and prints the commands to run "
-            "it. android and ios are planned: the command says so and writes nothing."
+            "it. for android it copies the white-label android app to apps/<name> (name, "
+            "application id and config set, gradle wrapper made when gradle is installed) and "
+            "prints the steps for you and for your agent; it never starts anything (see "
+            f"{ANDROID_DOC}). ios is planned: the command says so and writes nothing."
         ),
     )
     new.add_argument("--from", dest="source", required=True, metavar="FILE", help="the config file")
@@ -73,13 +78,17 @@ def add_arguments(sub) -> None:
         action="store_true",
         help=(
             "rebuild an app that moq1 made before: replaces everything in it except "
-            "node_modules and a public/logo.svg you changed"
+            "node_modules and a public/logo.svg you changed (web), or .gradle, .idea, .kotlin "
+            "and local.properties (android)"
         ),
     )
     new.add_argument(
         "--no-run",
         action="store_true",
-        help="only generate the app and print the commands to run it; install and run nothing",
+        help=(
+            "web: only generate the app and print the commands to run it; install and run "
+            "nothing (android never runs anything)"
+        ),
     )
     new.add_argument(
         "--json",
@@ -272,6 +281,113 @@ def launch(out: Path, device: str, lang: str, major: Any = _ASK) -> int:
     return 0
 
 
+def _android_steps(rel: str, device: str, wrapper: str) -> list[dict[str, str]]:
+    tool = f"{rel}/gradlew" if wrapper == "gradlew" else "gradle"
+    build = f"{tool} -p {rel} installDebug"
+    return [
+        {
+            "who": "human",
+            "text": "install android studio (https://developer.android.com/studio): about "
+            "15 to 30 minutes of download. only you can do this",
+        },
+        {
+            "who": "human",
+            "text": "on the phone (android 12 or newer): turn on developer options and USB "
+            "debugging, plug it into the computer and accept the USB debugging prompt. or "
+            f"start an emulator instead ({ANDROID_DOC} and docs/android-emulator.md)",
+        },
+        {
+            "who": "human",
+            "text": f"in android studio: file > open, choose the folder {rel}, and wait for "
+            "the gradle sync to finish",
+        },
+        {
+            "who": "human",
+            "text": "pick the phone (or the emulator) in the device list and press run; allow "
+            'bluetooth ("nearby devices") when the app asks',
+        },
+        {
+            "who": "agent",
+            "text": "to try the app on the twin inside the emulator, start the twin as a "
+            "bluetooth peripheral",
+            "command": f"uv run --extra android moq1 twin {device} --android",
+        },
+        {
+            "who": "agent",
+            "text": "to try it on a phone with no real device, start the twin and forward its "
+            "port over USB",
+            "command": f"uv run moq1 twin {device}",
+        },
+        {"who": "agent", "text": "forward the twin's port to the phone", "command": ADB_FORWARD},
+        {
+            "who": "agent",
+            "text": "command line alternative to the run button (a connected phone or emulator)",
+            "command": build,
+        },
+    ]
+
+
+def _new_android(
+    args: argparse.Namespace,
+    prog: str,
+    config: dict[str, Any],
+    resolved: dict[str, Any],
+    link: str,
+) -> int:
+    """Generate the android app. Never launches anything: the rest needs a person and a phone."""
+    try:
+        repo = find_root().resolve()
+        root = appconfig.app_root()
+        out = Path(args.out).resolve() if args.out else root / "apps" / appconfig.slug_of(config)
+        summary = appconfig.generate_android_app(
+            config,
+            root=root,
+            source=repo / "apps" / "whitelabel-android",
+            out=out,
+            force=args.force,
+        )
+    except (AppConfigError, SpecError, OSError) as e:
+        return fail(args, prog, str(e), EXIT_USAGE)
+    out = Path(summary["out"])
+    try:
+        rel = out.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        rel = str(out)
+    device = resolved["device"]
+    steps = _android_steps(rel, device, summary["wrapper"])
+    run = [c["command"] for c in steps if c["who"] == "agent" and "command" in c]
+    payload = {
+        "platform": "android",
+        "out": summary["out"],
+        "application_id": summary["application_id"],
+        "name": summary["name"],
+        "preview_only": summary["preview_only"],
+        "studio_link": link,
+        "wrapper": summary["wrapper"],
+        "wrapper_note": summary["wrapper_note"],
+        "steps": steps,
+        "run": run,
+    }
+    lines = [f"wrote {out} ({summary['application_id']}); it starts nothing"]
+    if summary["preview_only"]:
+        lines.append("preview only (not in the app): " + ", ".join(summary["preview_only"]))
+    wrapper_line = f"gradle wrapper: {summary['wrapper']}"
+    if summary["wrapper_note"]:
+        wrapper_line += f" ({summary['wrapper_note']})"
+    lines.append(wrapper_line)
+    lines.append("what to do next:")
+    for i, s in enumerate(steps, 1):
+        who = "you" if s["who"] == "human" else "agent"
+        lines.append(f"  {i}. [{who}] {s['text']}")
+        if "command" in s:
+            lines.append(f"       {s['command']}")
+    lines.append(f"details and troubleshooting: {ANDROID_DOC}")
+    lines.append("everything the app shows on the twin is simulated; nothing is verified on a real")
+    lines.append("device yet (to be checked on the real device)")
+    emit(args, payload, "\n".join(lines))
+    return 0
+
+
 def _new(args: argparse.Namespace) -> int:
     prog = "moq1 app new"
     config, code = _check(args, prog, args.source)
@@ -280,10 +396,12 @@ def _new(args: argparse.Namespace) -> int:
     platform = args.platform or config["platform"]
     resolved = appconfig.resolve(config)
     link = appconfig.studio_link(config)
+    if platform == "android":
+        return _new_android(args, prog, config, resolved, link)
     if platform != "web":
         note = (
-            f"{PLANNED[platform]}, on the same design tokens. today use --platform web, or "
-            "look at the app in the studio preview: " + link
+            f"{PLANNED[platform]}, on the same design tokens. today use --platform web or "
+            "--platform android, or look at the app in the studio preview: " + link
         )
         emit(
             args,

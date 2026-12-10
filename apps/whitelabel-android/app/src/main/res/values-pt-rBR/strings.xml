@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_real">dispositivo real</string>
+    <string name="link_twin">gêmeo</string>
+    <string name="link_simulated">simulado</string>
+    <string name="link_scanning">procurando um dispositivo…</string>
+    <string name="link_connecting">conectando…</string>
+    <string name="link_idle">não conectado</string>
+    <string name="action_connect_real">conectar dispositivo real</string>
+    <string name="action_back_to_twin">voltar ao gêmeo</string>
+
+    <string name="status_scanning">procurando sua pulseira ou anel…</string>
+    <string name="status_no_device">nenhuma pulseira ou anel encontrado: mostrando o gêmeo.</string>
+    <string name="status_bluetooth_off">o bluetooth está desligado: mostrando o gêmeo.</string>
+    <string name="status_permission_denied">a permissão de bluetooth não foi concedida: mostrando o gêmeo.</string>
+    <string name="permission_settings_hint">o android não vai perguntar de novo. para conectar um dispositivo real, permita dispositivos próximos para este app nas configurações do sistema.</string>
+    <string name="permission_settings_button">abrir configurações</string>
+    <string name="status_twin_unreachable">o gêmeo não está acessível: mostrando valores simulados.</string>
+    <string name="howto_twin">inicie o gêmeo no seu computador com: uv run moq1 twin %1$s. num celular, rode também: adb reverse tcp:4242 tcp:4242.</string>
+    <string name="simulated_banner">valores simulados: são inventados, não vêm de um dispositivo.</string>
+    <string name="unchecked_note">a conferir no dispositivo real: nada na especificação foi verificado em hardware ainda.</string>
+
+    <string name="notice_title">conectar uma pulseira ou anel real</string>
+    <string name="notice_reads">este app lê valores de bem-estar da sua pulseira ou anel: %1$s.</string>
+    <string name="notice_stays">tudo fica neste celular: nada é enviado a lugar nenhum e não há contas.</string>
+    <string name="notice_system">o android pedirá em seguida a permissão para encontrar dispositivos próximos. o app não usa a sua localização.</string>
+    <string name="notice_not_medical">são números de bem-estar, não um dispositivo médico.</string>
+    <string name="notice_without">sem a permissão o app mostra o gêmeo, um simulador.</string>
+    <string name="notice_continue">continuar</string>
+    <string name="notice_cancel">agora não</string>
+    <string name="reads_base">nível da bateria e versão do firmware</string>
+    <string name="reads_live">frequência cardíaca e passos ao vivo, e SpO2 ou HRV</string>
+    <string name="reads_workouts">frequência cardíaca durante os treinos</string>
+    <string name="reads_sleep">registros de sono</string>
+    <string name="reads_history">histórico guardado</string>
+
+    <string name="module_live">ao vivo</string>
+    <string name="module_workouts">treinos</string>
+    <string name="module_sleep">sono</string>
+    <string name="module_history">histórico</string>
+    <string name="module_integrations">integrações</string>
+    <string name="hidden_heading">não exibido neste dispositivo</string>
+    <string name="hidden_item">%1$s: precisa de %2$s</string>
+
+    <string name="live_heart_rate">frequência cardíaca</string>
+    <string name="live_bpm">bpm</string>
+    <string name="live_waiting">aguardando uma leitura</string>
+    <string name="live_steps">passos hoje</string>
+    <string name="live_distance">distância</string>
+    <string name="live_battery">bateria</string>
+    <string name="live_charging">carregando</string>
+    <string name="live_spo2">SpO2</string>
+    <string name="live_hrv">HRV</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="battery_value">%1$d %%</string>
+
+    <string name="workout_start">iniciar treino</string>
+    <string name="workout_stop">parar treino</string>
+    <string name="workout_elapsed">tempo: %1$s</string>
+    <string name="workout_zone">zona %1$d</string>
+    <string name="workout_below">abaixo da zona 1</string>
+    <string name="workout_zones">tempo nas zonas</string>
+    <string name="workout_zone_row">zona %1$d, de %2$d a %3$d bpm</string>
+    <string name="workout_max">as zonas usam uma frequência cardíaca máxima de %1$d bpm: uma suposição, não um conselho médico.</string>
+    <string name="workout_idle">inicie um treino para ver a sua zona.</string>
+
+    <string name="sleep_last_night">noite passada</string>
+    <string name="sleep_total">total: %1$s</string>
+    <string name="sleep_deep">profundo</string>
+    <string name="sleep_light">leve</string>
+    <string name="sleep_rem">REM</string>
+    <string name="sleep_awake">acordado</string>
+    <string name="sleep_none">ainda não há sono registrado.</string>
+    <string name="sleep_refresh">atualizar</string>
+
+    <string name="history_steps">passos, últimos dias</string>
+    <string name="history_hr">frequência cardíaca média, últimos dias</string>
+    <string name="history_today">hoje</string>
+    <string name="history_yesterday">ontem</string>
+    <string name="history_days_ago">há %1$d dias</string>
+    <string name="history_empty">não há histórico neste dispositivo.</string>
+
+    <string name="export_hint">compartilha as leituras atuais como um arquivo JSON pela folha de compartilhamento do android. este app não envia nada sozinho.</string>
+    <string name="export_button">exportar leituras</string>
+    <string name="export_chooser">exportar leituras</string>
+
+    <string name="about_title">sobre e privacidade</string>
+    <string name="about_wellness">só bem-estar: este app não é um dispositivo médico e não diagnostica, trata nem previne nenhuma condição.</string>
+    <string name="about_privacy">nada sai do seu celular: não há contas, nem análises, nem chamadas de rede, exceto ao gêmeo no seu próprio computador.</string>
+    <string name="about_device">dispositivo: %1$s</string>
+</resources>

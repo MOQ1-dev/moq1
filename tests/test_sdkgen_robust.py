@@ -104,7 +104,8 @@ def test_a_good_made_up_command_generates(tmp_root: Path):
 @pytest.mark.parametrize("hex_text", [BAD_HEX, BAD_CHECKSUM])
 def test_cli_reports_a_bad_spec_as_json_and_exits_2(tmp_root: Path, hex_text, capsys):
     add_ring(tmp_root, hex_text=hex_text)
-    code = main(["sdk", "--root", str(tmp_root), "--out", str(tmp_root / "out"), "--json"])
+    out = str(tmp_root / "out")
+    code = main(["sdk", "--target", "ts", "--root", str(tmp_root), "--out", out, "--json"])
     captured = capsys.readouterr()
     assert code == 2
     payload = json.loads(captured.out)

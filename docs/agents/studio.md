@@ -37,7 +37,7 @@ examples: [examples/studio/](../../examples/studio/README.md).
 | `schema` | yes | always `moq1.app.v1` |
 | `template` | yes | `starter` or a template in `apps/templates/` ([docs/templates/](../templates/README.md)): `personal`, `gym`, `school`, `family`, `sleep`, `team`, `calm`, `research` |
 | `device` | yes | a device id of [CATALOG.md](../../CATALOG.md), e.g. `band-qc-01`, `ring-qc-01` |
-| `platform` | yes | `web` (built today), `android` or `ios` (planned) |
+| `platform` | yes | `web` or `android` (both built), `ios` (planned) |
 | `name` | no | the app's name, at most 32 characters; empty: the template's app name |
 | `modules` | no | studio module ids (table below), **in screen order** (first = top); `[]` means none; left out: the template's modules in the studio's fixed order |
 | `style` | no | `theme` (clear, night, friendly), `brand` and `accent` (`#rrggbb` or `null` for the theme's own), `background` (plain, tinted, gradient), `font` (inter, system, mono), `corners` (sharp, rounded, round) |
@@ -119,9 +119,11 @@ with another npm major, the `run` list and the generated README print
 run it from the root of the clone: the repo is found from the working folder, and an `--out`
 outside `<repo>/apps/` is refused with the repo root it took in the message.
 
-the studio's CLI line always shows `--platform web`, because android and ios are planned (the file
-keeps its `platform`, and the line says that phone apps are planned). the agent prompt the studio
-copies is written in the page's language and asks the agent to answer in the builder's language.
+the studio's CLI line shows `--platform android` when the builder picked the android phone, and
+`--platform web` otherwise (ios is planned: the line stays on web and says so; the file keeps its
+`platform`). the agent prompt the studio copies is written in the page's language and asks the
+agent to answer in the builder's language; for android it sends the agent to
+[android.md](android.md) and asks it to say what only the human can do.
 
 the accent colour (`style.accent`, `--moq-color-accent`) shows in two places of the generated app:
 the start button of the workouts module (text in `--moq-color-on-accent`) and the bar of the
@@ -129,9 +131,12 @@ heart-rate zone the wearer is in now. the rest of the app uses the brand colour.
 `#rgb` or `#rrggbb` accent the app picks black or white text on it by contrast; without one it
 uses the theme's accent and text.
 
-`--platform android` and `--platform ios` print what is planned (android next, then ios, on the
-same design tokens) and exit 0 without writing anything. tell the builder that,
-and build the web app in the meantime if they want one. the full options and JSON shapes are in
+`--platform android` copies the white-label android app ([apps/whitelabel-android/](../../apps/whitelabel-android/README.md))
+to `apps/<slug>/`, sets the app's name, its application id and the config in it, and prints the steps
+that follow. it starts nothing: the app needs android studio and a phone, which only the human
+can set up. the whole route, step by step, with who does what, is in [android.md](android.md).
+`--platform ios` prints that the ios app is planned and exit 0 without writing anything: tell the
+builder, and build the web or android app in the meantime. the full options and JSON shapes are in
 [docs/cli.md](../cli.md).
 
 ## the generated app can connect a real device

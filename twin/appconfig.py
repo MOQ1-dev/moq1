@@ -18,6 +18,8 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import tempfile
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
@@ -136,7 +138,14 @@ STARTER: dict[str, Any] = {
 }
 
 # folders of apps/ that a generated app must never overwrite
-PROTECTED = ("whitelabel-web", "playground", "shared", "templates")
+PROTECTED = (
+    "whitelabel-web",
+    "whitelabel-android",
+    "android-sample",
+    "playground",
+    "shared",
+    "templates",
+)
 # package.json scripts of the white-label app that only make sense for moq1.dev's hosted copy
 SITE_SCRIPTS = ("build:site", "e2e:site")
 _BASE_URL = re.compile(
@@ -625,6 +634,287 @@ def generate_web_app(
     }
 
 
+# ----------------------------------------------------------------------------- android app
+
+GRADLE_VERSION = "9.9.2"
+GRADLE_TIMEOUT = 180  # seconds for `gradle wrapper`
+ANDROID_APP_ID_PREFIX = "dev.moq1.app."
+# names left out of the copy of the android template, at any depth: build output, local ide and sdk
+# files, the wrapper's own files (made at run time, see _make_wrapper) and the template's emulator
+# check (it tests the template itself and needs the emulator, not a builder's app)
+ANDROID_SKIP = frozenset(
+    {
+        "build",
+        ".gradle",
+        ".kotlin",
+        ".idea",
+        "local.properties",
+        "gradlew",
+        "gradlew.bat",
+        "gradle-wrapper.jar",
+        "gradle-wrapper.properties",
+        "emulator_check.py",
+        "__pycache__",
+    }
+)
+# on a rebuild (--force) these survive: they hold the builder's local state, not generated files
+ANDROID_KEEP = frozenset({".gradle", ".idea", ".kotlin", "local.properties"})
+_JAVA_WORDS = frozenset(
+    "abstract assert boolean break byte case catch char class const continue default do double "
+    "else enum extends final finally float for goto if implements import instanceof int "
+    "interface long native new package private protected public return short static strictfp "
+    "super switch synchronized this throw throws transient try void volatile while true false "
+    "null".strip().split(" ")  # noqa: SIM905
+)
+_WRAPPER_PROPERTIES = f"""distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\\://services.gradle.org/distributions/gradle-{GRADLE_VERSION}-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+"""
+
+
+def android_application_id(config: dict[str, Any]) -> str:
+    """``dev.moq1.app.<slug>``: the slug's characters outside a-z and 0-9 become ``_``, it starts
+    with a letter (``a`` is put in front of a digit or an underscore) and is never a java word."""
+    seg = re.sub(r"[^a-z0-9]", "_", slug_of(config))
+    if not seg[:1].isalpha():
+        seg = "a" + seg
+    if seg in _JAVA_WORDS:
+        seg += "_app"
+    return ANDROID_APP_ID_PREFIX + seg
+
+
+def android_string(text: str) -> str:
+    """``text`` as the body of an android ``<string>``: xml-escaped, then aapt-escaped (a quote,
+    a backslash, and an ``@`` or ``?`` at the start are taken literally, not as syntax)."""
+    out = text.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
+    out = out.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    if out[:1] in ("@", "?"):
+        out = "\\" + out
+    return out
+
+
+def _brand_xml(name: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<resources>\n"
+        "    <!-- the app's name on the launcher; a brand name is never translated. "
+        "moq1 app new rewrites this file. -->\n"
+        f'    <string name="app_name" translatable="false" formatted="false">'
+        f"{android_string(name)}</string>\n"
+        "</resources>\n"
+    )
+
+
+def _android_ignore(source_root: str):
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        return {n for n in names if n in ANDROID_SKIP or n.endswith(".iml")}
+
+    return ignore
+
+
+def android_template_files(source: Path) -> list[str]:
+    """Posix paths (relative to ``source``) of the files a generated android app copies."""
+    found: list[str] = []
+    for p in sorted(Path(source).rglob("*")):
+        rel = p.relative_to(source)
+        if any(part in ANDROID_SKIP or part.endswith(".iml") for part in rel.parts):
+            continue
+        if p.is_file():
+            found.append(rel.as_posix())
+    return found
+
+
+def _make_wrapper(out: Path, gradle: str | None) -> tuple[str, str | None]:
+    """Write the wrapper's properties (text; android studio reads them and downloads gradle
+    itself) and, when a gradle is known, make ``gradlew`` too. Returns ``("gradlew" |
+    "properties-only", note)``.
+
+    ``gradle wrapper`` runs in an empty temporary folder and its files are copied over: in the
+    project it would configure the android build first, which needs the android sdk. A failure is
+    only a note; the properties file is there either way. The repo cannot hold the wrapper jar
+    (the vendor guard blocks every .jar), so it is made here, on the builder's machine."""
+    wdir = out / "gradle" / "wrapper"
+    wdir.mkdir(parents=True, exist_ok=True)
+    (wdir / "gradle-wrapper.properties").write_text(_WRAPPER_PROPERTIES, encoding="utf-8")
+    exe = gradle or shutil.which("gradle")
+    if not exe:
+        return "properties-only", (
+            "no gradle on the path: android studio downloads gradle "
+            f"{GRADLE_VERSION} by itself; for the terminal, install gradle {GRADLE_VERSION}"
+        )
+    with tempfile.TemporaryDirectory(prefix="moq1-wrapper-") as tmp:
+        # gradle 9 refuses a folder with no settings file; an empty one is enough for `wrapper`
+        (Path(tmp) / "settings.gradle").write_text("", encoding="utf-8")
+        try:
+            done = subprocess.run(
+                [exe, "wrapper", "--gradle-version", GRADLE_VERSION, "-p", tmp],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                timeout=GRADLE_TIMEOUT,
+            )
+        except (OSError, subprocess.SubprocessError) as e:
+            return "properties-only", f"gradle wrapper did not run ({type(e).__name__}): {e}"
+        made = Path(tmp)
+        needed = [made / "gradlew", made / "gradle" / "wrapper" / "gradle-wrapper.jar"]
+        if done.returncode != 0 or not all(p.is_file() for p in needed):
+            tail = (done.stderr or done.stdout or "").strip().splitlines()[-1:] or [""]
+            return "properties-only", f"gradle wrapper failed (exit {done.returncode}): {tail[0]}"
+        shutil.copy2(made / "gradlew", out / "gradlew")
+        if (made / "gradlew.bat").is_file():
+            shutil.copy2(made / "gradlew.bat", out / "gradlew.bat")
+        shutil.copy2(needed[1], wdir / "gradle-wrapper.jar")
+    return "gradlew", None
+
+
+def _android_readme(resolved: dict[str, Any], rel: str, only: list[str], wrapper: str) -> str:
+    device, region = resolved["device"], resolved["region"]
+    name = resolved["name"].replace("`", "'")
+    preview = (
+        "these studio modules are only in the studio preview and are not in this app: "
+        + ", ".join(f"`{m}`" for m in only)
+        + "."
+        if only
+        else "every module of the config is in this app."
+    )
+    gradle = f"{rel}/gradlew" if wrapper == "gradlew" else "gradle"
+    return f"""# `{name}`
+
+an android app made in the MOQ1 studio from the `{resolved["template"]}` template, for `{device}`.
+it is a copy of the white-label android app (`apps/whitelabel-android`) with this app's name and
+application id; the studio's choices are in [moq1.app.json](moq1.app.json). wellness only: it is
+not a medical app.
+
+## run it
+
+1. open the folder `{rel}` in android studio (file > open) and wait for the gradle sync. studio
+   reads `gradle/wrapper/gradle-wrapper.properties` and downloads gradle {GRADLE_VERSION} by itself.
+2. connect an android 12 or newer phone with USB debugging on, or start an emulator
+   (`docs/android-emulator.md`), pick it in the device list and press run.
+3. when the app asks for bluetooth ("nearby devices"), allow it to look for a real `{device}`.
+
+from a terminal, in the root of the clone: `{gradle} -p {rel} installDebug`. it needs the android
+platform 37 and build tools 36.0.0 (see `apps/whitelabel-android/README.md`).
+
+## against the twin
+
+the twin is a simulator that speaks the same protocol as the real device.
+
+```sh
+uv run moq1 twin {device}
+adb reverse tcp:4242 tcp:4242
+```
+
+in the android emulator the twin can also be a bluetooth peripheral:
+`uv run --extra android moq1 twin {device} --android` (see `docs/android-emulator.md`).
+
+## what is simulated
+
+the twin and the app's offline demo make up every heart rate, step count and night of sleep. nothing
+in the device specs is verified on a real band or ring yet, so every field this app reads has a
+confidence below `verified`: to be checked on the real device.
+
+{preview}
+
+## before you store or send health data
+
+the privacy region is `{region}`. read `docs/compliance/` or run `uv run moq1 compliance {region}`
+before this app stores or sends anyone's health data. the checklist is not legal advice.
+
+## make it yours
+
+- the app name is `app/src/main/res/values/brand.xml`, the application id is `moq1.applicationId`
+  in `gradle.properties`, and the config the app reads is `app/src/main/assets/moq1.app.json`.
+- keep `moq1.app.json` in step: it is the file `moq1 app new --from` reads.
+"""
+
+
+def generate_android_app(
+    config: dict[str, Any],
+    *,
+    root: Path,
+    source: Path,
+    out: Path,
+    force: bool = False,
+    gradle: str | None = None,
+) -> dict[str, Any]:
+    """Copy the white-label android app to ``out`` and write what depends on the config: the
+    config itself (``app/src/main/assets/moq1.app.json`` and ``moq1.app.json`` at the root), the
+    app name (``res/values/brand.xml``), ``moq1.applicationId`` in ``gradle.properties``, the
+    gradle wrapper files and a README. ``config`` must validate. Returns a summary.
+
+    ``out`` must be ``<root>/apps/<name>``: ``settings.gradle.kts`` includes the SDK as
+    ``../../sdk/kotlin``. Never writes into the repo's own apps (``PROTECTED``). ``gradle`` is the
+    gradle executable (default: the one on the path, if any); see ``_make_wrapper``."""
+    root, source, out = Path(root).resolve(), Path(source).resolve(), Path(out).resolve()
+    if out.parent.name != "apps" or out.parent.parent != root:
+        raise AppConfigError(
+            f"{out}: an app must be at <repo>/apps/<name>, because its gradle build includes the "
+            "SDK as ../../sdk/kotlin "
+            f"(the repo root taken is: {root}; run this from the root of the clone)"
+        )
+    if out.name in PROTECTED or out == source:
+        raise AppConfigError(f"{out}: this folder belongs to the repo ({', '.join(PROTECTED)})")
+    for needed in ("settings.gradle.kts", "gradle.properties", "app/build.gradle.kts"):
+        if not (source / needed).is_file():
+            raise AppConfigError(f"{source}: not the white-label android app (no {needed})")
+    existing = out.exists() and (not out.is_dir() or any(out.iterdir()))
+    if existing:
+        if not out.is_dir():
+            raise AppConfigError(f"{out}: exists and is not a folder")
+        if not force:
+            raise AppConfigError(f"{out}: not empty; use --force to rebuild an app made by moq1")
+        if not (out / "moq1.app.json").is_file():
+            raise AppConfigError(f"{out}: not an app made by moq1 (no moq1.app.json); not touched")
+        for child in out.iterdir():
+            if child.name in ANDROID_KEEP:
+                continue  # local sdk path, ide and gradle caches: a rebuild keeps them
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        source, out, ignore=_android_ignore(str(source)), dirs_exist_ok=True, symlinks=True
+    )
+
+    resolved = resolve(config)
+    only = preview_only(resolved)
+    rel = f"apps/{out.name}"
+    app_id = android_application_id(config)
+
+    props = out / "gradle.properties"
+    text = props.read_text(encoding="utf-8")
+    text, n = re.subn(r"(?m)^moq1\.applicationId=.*$", f"moq1.applicationId={app_id}", text)
+    if n != 1:
+        raise AppConfigError(f"{props}: expected one moq1.applicationId line, found {n}")
+    props.write_text(text, encoding="utf-8")
+    brand = out / "app" / "src" / "main" / "res" / "values" / "brand.xml"
+    brand.parent.mkdir(parents=True, exist_ok=True)
+    brand.write_text(_brand_xml(resolved["name"]), encoding="utf-8")
+    _write_json(out / "app" / "src" / "main" / "assets" / "moq1.app.json", config)
+    _write_json(out / "moq1.app.json", config)
+    (out / ".gitignore").write_text(
+        "build/\n.gradle/\n.kotlin/\n.idea/\n*.iml\nlocal.properties\n", encoding="utf-8"
+    )
+    wrapper, wrapper_note = _make_wrapper(out, gradle)
+    (out / "README.md").write_text(_android_readme(resolved, rel, only, wrapper), encoding="utf-8")
+    return {
+        "out": str(out),
+        "slug": out.name,
+        "application_id": app_id,
+        "name": resolved["name"],
+        "preview_only": only,
+        "language": resolved["language"],
+        "wrapper": wrapper,
+        "wrapper_note": wrapper_note,
+    }
+
+
 def _write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -636,6 +926,10 @@ __all__ = [
     "DEFAULT_BASE",
     "app_root",
     "check_base_url",
+    "android_application_id",
+    "android_string",
+    "android_template_files",
+    "generate_android_app",
     "generate_web_app",
     "install_line",
     "load",

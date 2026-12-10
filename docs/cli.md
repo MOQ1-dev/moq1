@@ -10,7 +10,7 @@ moq1 decode   HEX...                     decode one packet with the device spec
 moq1 device   scan|connect|send|record|verify   real band over bluetooth (or --sim)
 moq1 mcp      [DEVICE] --target twin|real        MCP server on stdio
 moq1 docs     [--check]                  regenerate (or check) the protocol docs
-moq1 sdk      [--target ts] [--check]    regenerate (or check) the device SDK
+moq1 sdk      [--target T] [--check]     regenerate (or check) the device SDK (ts, kotlin, vectors)
 moq1 validate [PATH...]                  check platform and device specs
 moq1 compliance REGION | --list          privacy checklist per region (not legal advice)
 moq1 app      validate|new               check a moq1.app.json, make an app from it
@@ -84,21 +84,28 @@ all four keys are always present. `stale` lists only files whose content differs
 and `extra` list the others. with `--check` nothing is written and exit is 1 when any of the
 three is non-empty. without it, `written` lists the files written (the other three are empty).
 
-### `moq1 sdk [--target ts] [--root DIR] [--out DIR] [--check]`
+### `moq1 sdk [--target ts|kotlin|vectors] [--root DIR] [--out DIR] [--check]`
 
 generates the device SDK from every platform and device spec (see [sdk/README.md](../sdk/README.md)).
+without `--target` it handles every target: `ts`, `kotlin` and `vectors` (the golden vectors file
+`sdk/vectors/examples.json` that both runtimes test against).
 
 ```json
-{"ok": true, "target": "ts", "out": "sdk/ts", "stale": [], "missing": [], "extra": [], "written": []}
+{"ok": true, "target": "all", "out": "sdk", "stale": [], "missing": [], "extra": [], "written": []}
 ```
 
 same rules as `moq1 docs`: all keys always present; `stale`, `missing` and `extra` are paths
 relative to `out`; with `--check` nothing is written and exit is 1 when any of the three is
-non-empty. without it, `written` lists what was created, changed or deleted. only the target's
-generated folder (`src/generated/` for `ts`) is checked and cleaned; hand-written files next to it
-are never touched. `--root` is the folder holding `platforms/` and `devices/` (default: this
-repo); `--out` defaults to the target's folder under the root (`sdk/ts`). exit 2 for an unknown
-target or a root without specs.
+non-empty. without it, `written` lists what was created, changed or deleted. with one `--target`
+the payload has that target's name and its own folder (`"target": "ts"`, `"out": "sdk/ts"`); for
+all targets `out` is their common parent `sdk` and every path starts with the target folder
+(`ts/src/generated/specs.ts`, `kotlin/src/main/resources/dev/moq1/sdk/specs.json`,
+`vectors/examples.json`). only the generated folders of a target are checked and cleaned
+(`src/generated/` for `ts`; the resources and `generated/` folders of `kotlin`; `vectors/`);
+hand-written files next to them are never touched. `--root` is the folder holding `platforms/` and
+`devices/` (default: this repo); `--out` needs `--target` and defaults to the target's folder under
+the root (`sdk/ts`). exit 2 for an unknown target, `--out` without `--target`, or a root without
+specs.
 
 ### `moq1 twin DEVICE [--host H] [--port P] [--seed N] [--recordings DIR] [--android] [--netsim SPEC]`
 
@@ -256,8 +263,8 @@ install goes through `npx --yes npm@10`, and the `run` list and the app's README
 starts the twin (or reuses one on
 `127.0.0.1:4242`) and the dev server, prints the address and waits; Ctrl-C stops both and exits
 130 without a traceback. `--json` and `--no-run` only generate the app and print the commands to
-run it (`run` in the result): they install and start nothing. `android` and `ios` are planned:
-the command says so, writes nothing and exits 0. an invalid file exits 2.
+run it (`run` in the result): they install and start nothing. `android` is built (below); `ios`
+is planned: the command says so, writes nothing and exits 0. an invalid file exits 2.
 
 ```json
 {
@@ -274,8 +281,45 @@ the command says so, writes nothing and exits 0. an invalid file exits 2.
 
 in `run`, the install line is `npx --yes npm@10 ci --prefix apps/peak-club` when the local npm is
 not npm 10. `preview_only` lists the studio modules the generated web app does not have as such (it has live,
-workouts, sleep, history and integrations). for `android` and `ios` the result is `{"ok": true,
-"platform": "android", "status": "planned", "note": "...", "studio_link": "..."}`.
+workouts, sleep, history and integrations). for `ios` the result is `{"ok": true,
+"platform": "ios", "status": "planned", "note": "...", "studio_link": "..."}`.
+
+`--platform android` copies the white-label android app (`apps/whitelabel-android`) to
+`apps/<name>` with the same location and `--force` rules as web (the project includes the SDK as
+`../../sdk/kotlin`; a rebuild keeps `.gradle`, `.idea`, `.kotlin` and `local.properties`). it
+changes exactly three things in the copy: `app/src/main/assets/moq1.app.json` (the config),
+`app/src/main/res/values/brand.xml` (the app's name) and the `moq1.applicationId` line of
+`gradle.properties` (`dev.moq1.app.<slug>`, letters, digits and `_`, starting with a letter). it
+also writes `moq1.app.json` at the project root, a README and `gradle/wrapper/gradle-wrapper.properties`
+(gradle 9.9.2, which android studio downloads by itself). when a `gradle` is on the path it also
+makes `gradlew` (and the wrapper jar, which the repo never holds and `.gitignore` keeps out of
+commits); a gradle that fails is only a note. the command never starts, installs or builds
+anything, with or without `--json`: the rest needs a person and a phone, so it prints the steps
+(`[you]` and `[agent]`). the guide is [agents/android.md](agents/android.md).
+
+```json
+{
+  "ok": true,
+  "platform": "android",
+  "out": "/path/to/repo/apps/peak-club",
+  "application_id": "dev.moq1.app.peak_club",
+  "name": "peak club",
+  "preview_only": ["zones", "clients"],
+  "studio_link": "https://moq1.dev/playground/?device=band-qc-01#studio&t=gym&...",
+  "wrapper": "gradlew",
+  "wrapper_note": null,
+  "steps": [
+    {"who": "human", "text": "install android studio (...): about 15 to 30 minutes of download. only you can do this"},
+    {"who": "agent", "text": "to try it on a phone with no real device, ...", "command": "uv run moq1 twin band-qc-01"}
+  ],
+  "run": ["uv run --extra android moq1 twin band-qc-01 --android", "uv run moq1 twin band-qc-01",
+          "adb reverse tcp:4242 tcp:4242", "apps/peak-club/gradlew -p apps/peak-club installDebug"]
+}
+```
+
+`wrapper` is `"gradlew"` or `"properties-only"` (then `wrapper_note` says why, and the last `run`
+line is `gradle -p apps/peak-club installDebug`). each step has `who` (`human` or `agent`), `text`
+and, for an agent's step, `command`; `run` lists those commands.
 
 ### `moq1 device ...`
 

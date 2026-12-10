@@ -152,8 +152,8 @@ export class BuildPanel {
     const state = this.host.state();
     const config = toConfig(state, this.host.deviceId());
     this.promptText.value = agentPrompt(config, this.host.lang());
-    this.cli.textContent = cliCommand();
-    this.cliPlanned.hidden = state.platform === "web";
+    this.cli.textContent = cliCommand(state.platform);
+    this.cliPlanned.hidden = state.platform !== "ios";
     if (!this.nameDirty) this.nameInput.value = this.host.defaultName().slice(0, SAVED_NAME_MAX);
     this.drawSaved();
   }

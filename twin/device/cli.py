@@ -313,8 +313,9 @@ async def _verify(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> 
             vr.write_verified_block(device_file, proven, report["date"], report_rel, root)
             docs.write(root)
             # the generated SDK embeds confidence too; keep `moq1 sdk --check` green
-            if sdkgen.core.default_out(root, "ts").is_dir():
-                sdkgen.generate(root, "ts")
+            for target in sdkgen.TARGETS:
+                if sdkgen.core.default_out(root, target).is_dir():
+                    sdkgen.generate(root, target)
         except (vr.VerifyWriteError, docs.DocsError, SpecError, sdkgen.SdkError) as e:
             return fail(args, prog, str(e), EXIT_USAGE)
     payload: dict[str, Any] = {

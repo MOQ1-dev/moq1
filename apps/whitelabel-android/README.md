@@ -1,0 +1,106 @@
+# white-label android app
+
+a native android app (kotlin and jetpack compose, android 12 and up) for a band or ring, made from
+the same `moq1.app.json` the studio writes. it has the same feature modules, screen order and
+brand model as the web app in [apps/whitelabel-web](../whitelabel-web/README.md), turned on or off
+by what the device can do. wellness only: it is not a medical app and it shows no diagnosis.
+
+## run it in android studio
+
+1. open this folder (`apps/whitelabel-android`) in android studio. it picks gradle 9.9.2 from
+   `gradle/wrapper/gradle-wrapper.properties`; there is no wrapper jar in the repo, so use the
+   gradle that studio installs, or any gradle 9.9.2 on your path.
+2. pick a phone (android 12 or newer, with usb debugging) or the emulator and press run.
+3. the app opens on the twin and shows a notice about bluetooth. press continue and allow the
+   "nearby devices" permission to look for a real band or ring.
+
+from a terminal: `gradle -p apps/whitelabel-android assembleDebug testDebugUnitTest`. you need the
+android platform 37 and build tools 36.0.0 (`sdkmanager "platforms;android-37.0" "build-tools;36.0.0"`).
+
+## against the twin
+
+the twin is a simulator that speaks the same protocol as the real device.
+
+```sh
+uv run moq1 twin band-qc-01
+adb reverse tcp:4242 tcp:4242
+```
+
+the app tries `ws://127.0.0.1:4242/ble` (a phone with `adb reverse`) and then `ws://10.0.2.2:4242/ble`
+(the emulator reaching your computer). inside the android emulator the twin can also show up as a
+real BLE peripheral: see [docs/android-emulator.md](../../docs/android-emulator.md) and
+`uv run --extra android moq1 twin band-qc-01 --android`. `emulator_check.py` is the end-to-end
+check for that (it needs the emulator running; see "what is simulated, what is unknown").
+
+if nothing answers, the app shows an offline demo with simulated values and says how to start the
+twin.
+
+## how it connects
+
+1. with the bluetooth permission and bluetooth on, it scans for the platform's scan service for about
+   10 seconds. a device found is the real device.
+2. without the permission, with bluetooth off or with no device found, it uses the twin.
+3. if the twin is not reachable either, it shows simulated values, marked "simulated".
+
+the top bar shows which of the three you are on, and a button to switch ("connect real device" or
+"back to the twin"). the band or ring is told apart by the config's device id: the specs have no
+name rules yet (a note: to be checked on the real device).
+
+## what is in the folder
+
+- `app/src/main/assets/moq1.app.json`: the studio config, read at start and resolved in kotlin with the
+  same rules as `twin/appconfig.py`. `moq1 app new --platform android` rewrites this file, the
+  `moq1.applicationId` line of `gradle.properties` and `res/values/brand.xml` (the app name). nothing
+  else in the folder depends on the config.
+- `assets/templates.json`, `assets/rules.json`, `theme/Tokens.kt` and
+  `src/test/resources/resolve-cases.json`: generated from the repo's own sources by
+  `uv run python tools/android_assets.py`. a test fails when one is out of date.
+- `settings.gradle.kts` includes the kotlin SDK (`includeBuild("../../sdk/kotlin")`, used as
+  `dev.moq1:sdk`): it carries the specs of every device, the codec and the capability table. keep that
+  relative path: the app generator copies this folder to `apps/<name>/`, next to its siblings.
+- `device/`: the `DeviceClient` interface (what the screens need); the `Link` interface (bytes) with
+  `BleLink` and `TwinSocketLink`; `SdkDeviceClient`, the protocol client built on the SDK's codec;
+  `LinkSpec` (scan service and notify characteristics, asked from the SDK); the fake client; and
+  `DeviceClientFactory.kt`, which gives a link the protocol client and no link the simulated demo.
+- `AppViewModel.kt` and `ui/Screens.kt`: state and the one screen.
+- `res/values*/strings.xml`: english, brazilian portuguese, spanish and french, all lowercase. the
+  config's language wins over the phone's.
+
+## what is simulated, what is unknown
+
+- the offline demo (no link at all) is simulated: every heart rate, step count and night of sleep is
+  made up. the app says "simulated" wherever it shows them.
+- on a real band or ring and on the twin, `SdkDeviceClient` reads the values from the device through
+  the SDK's codec: the live heart rate, battery, time sync, find device, the sleep log (big-data
+  channel, reassembled), and steps and heart rate histories (several packets, assembled). the twin
+  is a simulator, so its values are made up by the twin, but they arrive as the protocol's packets.
+  requests go one at a time; an answer that does not come in time is reported, and the other
+  features carry on. on exit the live measurement is stopped (the same command with the stop action).
+- `emulator_check.py` is the end-to-end proof: with the emulator running it starts the twin as a BLE
+  peripheral, installs the app, and waits until a heart rate set on the twin shows in the app's log.
+  it fails if the app reports simulated values.
+- nothing in the specs is verified on a real band yet: every value the app reads has a confidence
+  below `verified`. the app says "to be checked on the real device" next to them on a real device.
+- the histories use the spec's day rules as written (a day is asked for by offset or by local
+  midnight); which of the sources' variants the real band needs is an open question (see the notes
+  of `day_start` in `devices/band/band-qc-01/protocol.md`).
+- fonts: no font file is bundled. `inter` and `system` use the system sans, `mono` uses the system
+  monospace.
+- units: distances are in miles for the countries us, us-ca and us-wa, in kilometres elsewhere.
+
+## known limits
+
+- the scan connects to the first device that advertises the platform's scan service, after you pressed
+  "connect real device" or allowed the permission. there is no picker yet and no bonding: with several
+  bands around, it may pick the wrong one. a picker is the next step.
+- the twin links and the cleartext addresses are meant for development. a build you ship to users
+  without a twin should drop `TwinSocketLink` from `AndroidLinkFactory` and the entries in
+  `res/xml/network_security_config.xml`.
+- heart rates and other readings go to logcat (tag `MOQ1App`) in debuggable builds only.
+
+## privacy
+
+nothing leaves the phone: no accounts, no analytics, no telemetry. the only network use is the twin on
+your own computer (`127.0.0.1` and `10.0.2.2`, the only cleartext addresses the app allows). the
+export button shares a json file through the android share sheet and sends nothing itself. before
+you store or send anyone's health data, run `uv run moq1 compliance <region>`.

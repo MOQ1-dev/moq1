@@ -71,9 +71,10 @@ model, are in [docs/agents/README.md](docs/agents/README.md).
 | hardware | `devices/<category>/<id>/hardware.md` | sensors, battery, radio; unknowns marked as unknown. |
 | catalog | `CATALOG.md` | generated from device metadata (category, platform, sensors, status). |
 | twin, CLI, bridge, MCP | `twin/` (python package `moq1`) | `moq1 --help` |
-| device SDK | `sdk/ts/` (see `sdk/README.md`) | typescript SDK generated from the specs by `uv run moq1 sdk`. never edit by hand. |
+| device SDK | `sdk/ts/`, `sdk/kotlin/`, `sdk/vectors/` (see `sdk/README.md`) | typescript and kotlin (jvm library) SDKs generated from the specs by `uv run moq1 sdk`, with golden vectors both run. never edit generated files by hand. |
 | white-label app | `apps/whitelabel-web/` | one web app (typescript + vite) for all devices: it detects the device and turns features (live, workouts, sleep, history, integrations) on or off from its capabilities and `brand.json`. simulated or real band (web bluetooth in chrome). |
 | android emulator | `docs/android-emulator.md`, `apps/android-sample/` | the twin as a BLE peripheral inside the android emulator (bumble on netsim: `uv run --extra android moq1 twin band-qc-01 --android`); a minimal kotlin sample and `emulator_check.py`, its end-to-end check. |
+| android app for a builder | `docs/agents/android.md`, `apps/whitelabel-android/` | from a `moq1.app.json` to the app on a phone: `uv run moq1 app new --from moq1.app.json --platform android`, then android studio. which steps only the human can do, simulated vs unverified, troubleshooting. |
 | fork and build guide | `docs/white-label/fork-and-build.md` | how a builder, with their agent, forks, rebrands, adds a feature and adds a device. |
 | agent prompts | `prompts/` | ready-to-paste prompts for the common jobs (build an app, fork and rebrand, add a feature, integrate, add a device, verify a real unit, record sessions, translate). index: `prompts/README.md`. |
 | integrate into an existing app | `docs/integrate/README.md` | routes per stack (web, react native, flutter, android, ios, other languages, backend-only), a copy-paste agent prompt (`agent-prompt.md`), the normalized wellness data schema (`wellness-data.schema.json`) and the apple healthkit and health connect mapping. a throwaway app to practise on is `examples/existing-app-web/`. |
@@ -127,8 +128,11 @@ layout as one file, `moq1.app.json`
 1. `uvx --from . moq1 app validate moq1.app.json` (exit 0 valid, 2 not).
 2. `uvx --from . moq1 app new --from moq1.app.json --platform web` makes a branded copy of the
    white-label app in `apps/<name>/` and runs it against the twin (`--json` only generates it and
-   prints the commands to run; with npm 11, install with `npx --yes npm@10 ci`). android and ios
-   are planned: the command says so and exits.
+   prints the commands to run; with npm 11, install with `npx --yes npm@10 ci`).
+   `--platform android` makes the android project in `apps/<name>/` and starts nothing: it prints
+   the steps, and the ones marked for the human (android studio, usb debugging, bluetooth
+   permission, picking the phone) are theirs; follow [docs/agents/android.md](docs/agents/android.md).
+   ios is planned: the command says so and exits.
 3. tell the builder which modules are preview only (the command lists them), what is simulated,
    and run the compliance checklist for the config's countries before storing health data.
 4. to show a config you wrote in code, call the MCP tool `studio_config`: it validates the

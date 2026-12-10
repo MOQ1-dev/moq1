@@ -129,18 +129,21 @@ def test_cli_check_passes_on_the_repo(capsys):
     assert code == 0
     assert payload == {
         "ok": True,
-        "target": "ts",
-        "out": "sdk/ts",
+        "target": "all",
+        "out": "sdk",
         "stale": [],
         "missing": [],
         "extra": [],
         "written": [],
     }
+    code, out = _run(capsys, "sdk", "--target", "ts", "--check", "--json")
+    assert code == 0
+    assert json.loads(out)["out"] == "sdk/ts"
 
 
 def test_cli_check_fails_on_a_modified_file(tmp_root: Path, tmp_path: Path, capsys):
     out_dir = tmp_path / "out"
-    base = ["sdk", "--root", str(tmp_root), "--out", str(out_dir)]
+    base = ["sdk", "--target", "ts", "--root", str(tmp_root), "--out", str(out_dir)]
     code, out = _run(capsys, *base, "--json")
     assert code == 0 and json.loads(out)["written"]
 
@@ -161,6 +164,8 @@ def test_cli_bad_usage_exits_2(tmp_path: Path, capsys):
     code, _ = _run(capsys, "sdk", "--root", str(tmp_path), "--json")  # no platforms/ and devices/
     assert code == 2
     code, _ = _run(capsys, "sdk", "--target", "cobol", "--json")
+    assert code == 2
+    code, _ = _run(capsys, "sdk", "--out", str(tmp_path / "x"), "--json")  # --out needs --target
     assert code == 2
 
 

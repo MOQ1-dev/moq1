@@ -675,22 +675,15 @@ def test_app_without_an_action_is_a_usage_error(capsys):
     assert code == 2 and json.loads(out)["ok"] is False
 
 
-@pytest.mark.parametrize(
-    "platform, planned", [("android", "planned next"), ("ios", "planned after android")]
-)
-def test_app_new_native_platforms_are_planned_and_write_nothing(
-    tmp_path, monkeypatch, capsys, platform, planned
-):
+def test_app_new_ios_is_planned_and_writes_nothing(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv(appconfig.APP_ROOT_ENV, str(make_root(tmp_path)))
     monkeypatch.setattr(appcli, "launch", lambda *a, **k: pytest.fail("must not run"))
-    code, out, _ = run_cli(capsys, "app", "new", "--from", str(GYM), "--platform", platform)
-    assert code == 0 and planned in out and "--platform web" in out
-    code, out, _ = run_cli(
-        capsys, "app", "new", "--from", str(GYM), "--platform", platform, "--json"
-    )
+    code, out, _ = run_cli(capsys, "app", "new", "--from", str(GYM), "--platform", "ios")
+    assert code == 0 and "planned after android" in out and "--platform web" in out
+    code, out, _ = run_cli(capsys, "app", "new", "--from", str(GYM), "--platform", "ios", "--json")
     data = json.loads(out)
     assert code == 0 and data["ok"] is True and data["status"] == "planned"
-    assert data["platform"] == platform and data["studio_link"] and "out" not in data
+    assert data["platform"] == "ios" and data["studio_link"] and "out" not in data
     assert list((tmp_path / "apps").iterdir()) == []
 
 

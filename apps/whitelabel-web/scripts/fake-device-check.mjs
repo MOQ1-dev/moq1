@@ -60,7 +60,7 @@ try {
   writeFileSync(path.join(ring, "device.yaml"), FAKE_DEVICE, "utf8");
 
   const out = path.join(tmp, "sdk");
-  run("uv", ["run", "moq1", "sdk", "--root", tmp, "--out", out], { cwd: repo });
+  run("uv", ["run", "moq1", "sdk", "--root", tmp, "--target", "ts", "--out", out], { cwd: repo });
 
   run(process.execPath, [path.join(app, "node_modules", "vitest", "vitest.mjs"), "run"], {
     cwd: app,

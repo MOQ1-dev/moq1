@@ -54,6 +54,28 @@ apps/android-sample/local.properties
 apps/android-sample/.idea/
 apps/android-sample/*.iml
 
+# Kotlin SDK build output and local files
+sdk/kotlin/build/
+sdk/kotlin/.gradle/
+sdk/kotlin/.kotlin/
+sdk/kotlin/local.properties
+
+# white-label android app build output and local files
+apps/whitelabel-android/build/
+apps/whitelabel-android/app/build/
+apps/whitelabel-android/.gradle/
+apps/whitelabel-android/.kotlin/
+apps/whitelabel-android/local.properties
+apps/whitelabel-android/.idea/
+apps/whitelabel-android/*.iml
+apps/whitelabel-android/gradle/wrapper/gradle-wrapper.jar
+apps/whitelabel-android/gradlew
+apps/whitelabel-android/gradlew.bat
+
+# android apps made by `moq1 app new --platform android`: the gradle wrapper jar is made on the
+# builder's machine and must never reach a commit (the vendor guard blocks every .jar)
+apps/*/gradle/wrapper/gradle-wrapper.jar
+
 # --- OS / editors ----------------------------------------------------------
 .DS_Store
 .idea/

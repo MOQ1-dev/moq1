@@ -1,0 +1,349 @@
+{
+  "calm": {
+    "app_name": {
+      "en": "breathe",
+      "es": "respira",
+      "fr": "respire",
+      "pt-BR": "respira"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "calm",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "hr",
+      "breathing"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "resting",
+        "speed": 1
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 1
+      }
+    },
+    "style": {
+      "accent": "#a78bfa",
+      "background": "gradient",
+      "brand": "#0d9488",
+      "corners": "round",
+      "font": "inter",
+      "theme": "friendly"
+    },
+    "title_en": "meditation and breathing"
+  },
+  "family": {
+    "app_name": {
+      "en": "stay in touch",
+      "es": "siempre cerca",
+      "fr": "toujours proches",
+      "pt-BR": "sempre perto"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "family",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "steps",
+      "alerts",
+      "checkin",
+      "device"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#16a34a",
+      "background": "plain",
+      "brand": "#0e7490",
+      "corners": "round",
+      "font": "system",
+      "theme": "clear"
+    },
+    "title_en": "family check-in"
+  },
+  "gym": {
+    "app_name": {
+      "en": "peak club",
+      "es": "club cima",
+      "fr": "club sommet",
+      "pt-BR": "clube pico"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "gym",
+    "max_hr": 190,
+    "minors": false,
+    "modules": [
+      "hr",
+      "workouts",
+      "zones",
+      "clients"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "workout",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#facc15",
+      "background": "gradient",
+      "brand": "#ea580c",
+      "corners": "sharp",
+      "font": "inter",
+      "theme": "night"
+    },
+    "title_en": "gym and personal trainer"
+  },
+  "personal": {
+    "app_name": {
+      "en": "daily pulse",
+      "es": "pulso diario",
+      "fr": "pouls du jour",
+      "pt-BR": "pulso do dia"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "personal",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "hr",
+      "steps",
+      "sleep",
+      "goals",
+      "streak"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#0f9d8a",
+      "background": "tinted",
+      "brand": "#2563eb",
+      "corners": "rounded",
+      "font": "inter",
+      "theme": "clear"
+    },
+    "title_en": "personal wellness"
+  },
+  "research": {
+    "app_name": {
+      "en": "study companion",
+      "es": "compañero del estudio",
+      "fr": "compagnon d'étude",
+      "pt-BR": "companheiro do estudo"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "research",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "hr",
+      "consent",
+      "sessions",
+      "export"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "workout",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#0284c7",
+      "background": "plain",
+      "brand": "#334155",
+      "corners": "sharp",
+      "font": "system",
+      "theme": "clear"
+    },
+    "title_en": "research study kit"
+  },
+  "school": {
+    "app_name": {
+      "en": "class move",
+      "es": "clase en movimiento",
+      "fr": "classe en mouvement",
+      "pt-BR": "turma em movimento"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "school",
+    "max_hr": null,
+    "minors": true,
+    "modules": [
+      "steps",
+      "minutes",
+      "class"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "workout",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#f59e0b",
+      "background": "plain",
+      "brand": "#7c3aed",
+      "corners": "round",
+      "font": "system",
+      "theme": "friendly"
+    },
+    "title_en": "school PE class"
+  },
+  "sleep": {
+    "app_name": {
+      "en": "good nights",
+      "es": "buenas noches",
+      "fr": "bonnes nuits",
+      "pt-BR": "boas noites"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "sleep",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "sleep",
+      "history",
+      "routine",
+      "weekly"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "sleep-night",
+        "speed": 60
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#22d3ee",
+      "background": "gradient",
+      "brand": "#6366f1",
+      "corners": "rounded",
+      "font": "inter",
+      "theme": "night"
+    },
+    "title_en": "sleep coach"
+  },
+  "starter": {
+    "app_name": {
+      "en": "my wellness app",
+      "es": "mi app de bienestar",
+      "fr": "mon app bien-être",
+      "pt-BR": "meu app de bem-estar"
+    },
+    "devices": null,
+    "id": "starter",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "hr",
+      "steps",
+      "sleep",
+      "goals",
+      "alerts"
+    ],
+    "samples": {},
+    "style": {
+      "accent": null,
+      "background": "plain",
+      "brand": null,
+      "corners": "rounded",
+      "font": "inter",
+      "theme": "clear"
+    },
+    "title_en": "starter"
+  },
+  "team": {
+    "app_name": {
+      "en": "step up",
+      "es": "a caminar",
+      "fr": "en marche",
+      "pt-BR": "bora andar"
+    },
+    "devices": [
+      "band-qc-01",
+      "ring-qc-01"
+    ],
+    "id": "team",
+    "max_hr": null,
+    "minors": false,
+    "modules": [
+      "steps",
+      "goals",
+      "streak",
+      "team"
+    ],
+    "samples": {
+      "band-qc-01": {
+        "recording": "workout",
+        "speed": 10
+      },
+      "ring-qc-01": {
+        "recording": "resting",
+        "speed": 10
+      }
+    },
+    "style": {
+      "accent": "#f97316",
+      "background": "tinted",
+      "brand": "#16a34a",
+      "corners": "rounded",
+      "font": "inter",
+      "theme": "clear"
+    },
+    "title_en": "team challenge"
+  }
+}

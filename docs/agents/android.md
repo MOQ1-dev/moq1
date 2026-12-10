@@ -1,0 +1,190 @@
+# the android app, for agents and the people they work with
+
+how to get from a fresh clone to your own native android app on a phone, with one agent doing
+the commands and one human doing what only a human can. the app is made from a `moq1.app.json`
+(the studio's file, see [studio.md](studio.md)) and talks to a band or ring over BLE, or to the
+twin when no device is free. wellness only: it is a wellness app, not a medical one.
+
+**for the agent:** every step below says who does it. steps marked **only the human can do this**
+need a person at the keyboard or holding the phone: say so plainly, tell the human what to do,
+and wait. do not try to script them and do not pretend they are done. answer the human in their
+language.
+
+## what you get, and what is only simulated
+
+- a project in `apps/<slug>/`: kotlin and jetpack compose, android 12 and newer, the screens and
+  modules the config asks for (the same module model as the web app).
+- the app starts on the twin, a simulator that speaks the same protocol as the real device. every
+  heart rate, step count and night of sleep it shows there is made up. the app marks simulated
+  values as such.
+- with a real band or ring, the values are real but **nothing in the specs is verified on hardware
+  yet**: every field the app reads has a confidence below `verified`. tell the human: "to be
+  checked on the real device".
+- modules the android app does not have yet are **preview only**: `moq1 app new` lists them.
+
+## the steps
+
+| # | who | step | time |
+|---|---|---|---|
+| 1 | agent | clone and set up | 2 min |
+| 2 | agent | design or get `moq1.app.json` | 2 to 10 min |
+| 3 | agent | generate the android project | under 1 min |
+| 4 | **only the human can do this** | install android studio | 15 to 30 min (download) |
+| 5 | **only the human can do this** | turn on developer options and USB debugging on the phone | 2 min |
+| 6 | **only the human can do this** | accept the USB debugging prompt | 10 s |
+| 7 | **only the human can do this** | open the project and pick the phone in android studio | 5 to 10 min (first gradle sync downloads a lot) |
+| 8 | **only the human can do this** | allow bluetooth ("nearby devices") when the app asks | 10 s |
+| 9 | agent and human | connect to a real device, or stay on the twin | 2 min |
+
+the whole route is about 30 to 60 minutes, almost all of it the first download. if the human has
+android studio and a phone ready, it is about 15.
+
+### 1. clone and set up (agent, about 2 min)
+
+```sh
+git clone https://github.com/MOQ1-dev/moq1 && cd moq1
+uv sync
+```
+
+read [AGENTS.md](../../AGENTS.md) and follow its rules. node and npm are **not** needed for the
+android route (the web app needs them, this one does not).
+
+### 2. design or get `moq1.app.json` (agent, 2 to 10 min)
+
+the human designs the app in the studio (the "app config" side of
+[/playground/](https://moq1.dev/playground/), pick "android phone" as the platform, press `S`,
+download `moq1.app.json`) and gives you the file. without one, ask what they want, write a config
+with the template `starter` and their choices, and check it:
+
+```sh
+uv run moq1 app validate moq1.app.json
+```
+
+exit 0 means valid, 2 means not (the errors say what to fix). the schema is
+[schemas/moq1.app.schema.json](../../schemas/moq1.app.schema.json).
+
+### 3. generate the android project (agent, under 1 min)
+
+```sh
+uv run moq1 app new --from moq1.app.json --platform android
+```
+
+add `--json` to read the result (the shape is in [docs/cli.md](../cli.md): `application_id`,
+`preview_only`, `wrapper`, `steps`, `run`). it copies `apps/whitelabel-android` to
+`apps/<slug>/`, sets the app's name, its application id (`dev.moq1.app.<slug>`) and the config in
+it, writes a README, and makes the gradle wrapper files. **it starts and installs nothing.** the
+folder must be `<repo>/apps/<name>` because the project includes the SDK from `../../sdk/kotlin`.
+a second run needs `--force`, which only rebuilds a folder that `moq1 app new` made (it keeps
+`.gradle`, `.idea`, `.kotlin` and `local.properties`).
+
+tell the human which modules are preview only (`preview_only`), and that everything is simulated
+until a real device is connected.
+
+### 4. install android studio (only the human can do this, 15 to 30 min)
+
+download it from https://developer.android.com/studio and install it. the first start downloads
+the android sdk; accept the licences. the project needs platform 37 and build tools 36.0.0, and
+studio offers them when it syncs. nothing here can be done by the agent.
+
+### 5. developer options and USB debugging on the phone (only the human can do this, 2 min)
+
+on the phone (android 12 or newer):
+
+1. settings > about phone > tap "build number" seven times. the phone says developer mode is on.
+2. settings > system > developer options > turn on "USB debugging".
+3. plug the phone into the computer with a data cable (a charge-only cable does not work).
+
+(menus differ by maker; the steps are the same.)
+
+### 6. accept the USB debugging prompt (only the human can do this, 10 s)
+
+the phone asks "allow USB debugging?" with the computer's key. tick "always allow from this
+computer" and accept. the agent can check that it worked: `adb devices` must list the phone as
+`device` (not `unauthorized`). `adb` is in the android sdk's `platform-tools`.
+
+### 7. open the project and pick the phone (only the human can do this, 5 to 10 min)
+
+in android studio: file > open, choose the folder `apps/<slug>` (the exact path is in the
+command's output), and wait for the gradle sync to finish (the first one downloads gradle
+9.9.2 and the android libraries). pick the phone in the device list at the top and press run.
+no phone? create or start an emulator in the device manager and pick that: see
+[docs/android-emulator.md](../android-emulator.md).
+
+an agent that has `adb` and a connected phone can build and install without the run button:
+
+```sh
+apps/<slug>/gradlew -p apps/<slug> installDebug
+```
+
+(`gradle -p apps/<slug> installDebug` when the command reported `wrapper: properties-only`.)
+the first run of this still needs the android sdk, which step 4 installs.
+
+### 8. allow bluetooth (only the human can do this, 10 s)
+
+the app opens with a short notice about bluetooth. pressing continue shows android's own
+"nearby devices" permission: allow it, or the app cannot look for a band or ring and stays on the
+twin. only the person holding the phone can answer that prompt.
+
+### 9. connect to a real device, or stay on the twin (agent and human, about 2 min)
+
+at the stand there are four devices: band 1, band 2, ring 1 and ring 2. the name is on the
+sticker. **one app per device at a time**: ask the crew which one is free, and build for the
+device in the config (`device` in `moq1.app.json`: a band app for a band, a ring app for a ring).
+with the permission given and bluetooth on, the app scans for about 10 seconds and uses a device
+it finds. the top bar shows which link is in use (real device, twin, or simulated demo) and has a
+button to switch.
+
+no device free, bluetooth fails, or no phone at all? use the twin, the same protocol in software:
+
+- **in the emulator:** the twin shows up as a BLE peripheral inside it:
+
+  ```sh
+  uv run --extra android moq1 twin band-qc-01 --android
+  ```
+
+  (use `ring-qc-01` for a ring; details and the emulator command are in
+  [docs/android-emulator.md](../android-emulator.md)).
+- **on a phone:** run the twin on the computer and forward its port over USB:
+
+  ```sh
+  uv run moq1 twin band-qc-01
+  adb reverse tcp:4242 tcp:4242
+  ```
+
+  the app tries `ws://127.0.0.1:4242/ble` first. the twin accepts only loopback names, which is why
+  `adb reverse` is used and not the emulator's `10.0.2.2` address.
+- with neither, the app shows an offline demo with simulated values and says how to start the twin.
+
+## troubleshooting
+
+| problem | try |
+|---|---|
+| gradle sync fails with "sdk location not found" | open the project once in android studio, which writes `local.properties`; or set `ANDROID_HOME` to the sdk folder. |
+| sync says it cannot find platform 37 or build tools 36.0.0 | accept studio's offer to install them, or `sdkmanager "platforms;android-37.0" "build-tools;36.0.0"`. |
+| sync fails on the SDK (`includeBuild`, `../../sdk/kotlin`) | the project must sit at `<repo>/apps/<name>` inside a full clone: check that `sdk/kotlin` exists two folders up. do not move the folder. |
+| `gradlew: no such file` | the command said `wrapper: properties-only` (no gradle was installed). android studio does not need it. in a terminal, install gradle 9.9.2 and use `gradle -p apps/<slug> installDebug`. |
+| no device found, `adb devices` is empty | a data cable, USB debugging on, the prompt accepted (step 6), another USB port. then `adb kill-server`. if it still fails, use the emulator or the twin: the app works without a phone. |
+| device shows `unauthorized` | unplug, replug, accept the prompt on the phone. |
+| permission denied for bluetooth | settings > apps > the app > permissions > nearby devices > allow. without it the app stays on the twin. |
+| the app shows "simulated" or the twin | expected when no real device was found. check that the device is on, free (one app at a time) and close; press "connect real device" again. |
+| `app new` says "not empty" or "not an app made by moq1" | use `--force` for a folder that `moq1 app new` made. it refuses any other folder, on purpose. |
+| `app new` says the app must be at `<repo>/apps/<name>` | run it from the root of the clone, and give `--out` only as `apps/<name>`. |
+| npm errors | the android route does not use npm. ignore them; they come from the web app's commands. |
+
+## before the app stores or sends health data
+
+run the compliance checklist for the countries in the config, before the app stores or sends
+anyone's health data: `uv run moq1 compliance <region> --json` (the region is in
+`moq1 app validate --json`, `resolved.region`) or the MCP tool `compliance_checklist`; the notes
+are in [docs/compliance/](../compliance/README.md). with no countries in the config, use the
+strictest defaults and write the assumption down. the checklist is not legal advice. the generated
+app sends nothing anywhere itself: no accounts, no analytics, no telemetry; the only network use
+is the twin on your own computer.
+
+## see also
+
+- [studio.md](studio.md): the file and the studio.
+- [docs/cli.md](../cli.md): the `--json` contract of `moq1 app new`.
+- [apps/whitelabel-android/README.md](../../apps/whitelabel-android/README.md): how the app is built.
+- [docs/integrate/android.md](../integrate/android.md): adding the kotlin SDK to an app you already have.
+- [docs/android-emulator.md](../android-emulator.md): the twin inside the emulator.

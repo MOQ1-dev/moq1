@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the app's name on the launcher; a brand name is never translated. moq1 app new rewrites this file. -->
+    <string name="app_name" translatable="false">my wellness app</string>
+</resources>

@@ -30,7 +30,7 @@
 - [docs/agent-eval/README.md](docs/agent-eval/README.md): onboarding eval: a fresh agent, a clean clone, one request ("build me a sleep summary app for this band using the twin"), and the recorded runs
 
 ## build on it
-- [sdk/README.md](sdk/README.md): typescript device SDK in `sdk/ts/`, generated from the specs by `moq1 sdk`
+- [sdk/README.md](sdk/README.md): typescript and kotlin device SDKs in `sdk/ts/` and `sdk/kotlin/`, generated from the specs by `moq1 sdk`
 - [apps/whitelabel-web/](apps/whitelabel-web/): one white-label web app for all devices; features switch on or off from the device's capabilities and `brand.json`
 - [docs/white-label/fork-and-build.md](docs/white-label/fork-and-build.md): fork, rebrand, add a feature, add a device
 - [docs/integrate/README.md](docs/integrate/README.md): add the band to an app you already have: routes per stack, a copy-paste agent prompt ([agent-prompt.md](docs/integrate/agent-prompt.md)), the normalized data schema ([wellness-data.schema.json](docs/integrate/wellness-data.schema.json)) and the apple healthkit and health connect mapping ([health-platforms.md](docs/integrate/health-platforms.md))

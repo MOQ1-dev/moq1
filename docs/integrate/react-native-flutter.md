@@ -63,7 +63,7 @@ in short:
    your encoder with `uv run moq1 device send <command> --sim --json`.
 
 if a dart port is worth sharing, it is a good candidate for a new SDK target in the generator
-([sdk/README.md](../../sdk/README.md), "add a kotlin or swift target" describes the shape).
+([sdk/README.md](../../sdk/README.md), "add another target" describes the shape).
 
 ## fast alternative for both
 

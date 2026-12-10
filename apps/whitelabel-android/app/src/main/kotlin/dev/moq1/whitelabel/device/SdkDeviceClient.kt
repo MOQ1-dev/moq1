@@ -1,0 +1,402 @@
+package dev.moq1.whitelabel.device
+
+import dev.moq1.sdk.AssemblyError
+import dev.moq1.sdk.Assembled
+import dev.moq1.sdk.Assembler
+import dev.moq1.sdk.CodecError
+import dev.moq1.sdk.Decoded
+import dev.moq1.sdk.Direction
+import dev.moq1.sdk.LengthPrefixedFraming
+import dev.moq1.sdk.Moq1Sdk
+import dev.moq1.sdk.Reassembler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * the names the client uses from the spec: commands, packet kinds, fields and enum values. only
+ * names; every byte behind them comes from the SDK's codec (the same names as the web app's
+ * `names.ts`).
+ */
+private object Spec {
+    const val SET_TIME = "set_time"
+    const val BATTERY = "battery"
+    const val FIND_DEVICE = "find_device"
+    const val FIRMWARE = "firmware_version"
+    const val LIVE_START = "realtime_start"
+    const val LIVE_KEEPALIVE = "realtime_keepalive"
+    const val SLEEP_HISTORY = "sleep_history"
+    const val STEPS_HISTORY = "steps_history"
+    const val HEART_RATE_HISTORY = "heart_rate_history"
+    const val REPORT = "device_report"
+    const val REPORT_BATTERY = "battery"
+    const val REPORT_ACTIVITY = "live_activity"
+    const val HEART_RATE = "heart_rate"
+    const val SPO2 = "spo2"
+    const val HRV = "hrv"
+    const val ACTION_START = "start"
+    const val ACTION_STOP = "stop"
+    const val NOT_WORN = "not_worn"
+    const val STEPS_SLOT = "slot"
+}
+
+/** the answer to one request: the decoded packet, and the assembled answer of a multi-packet one. */
+private class Answer(val decoded: Decoded, val assembled: Assembled?)
+
+/** one request waiting for its answer; the protocol allows one at a time. */
+private class Pending(val command: String, private val assembler: Assembler?) {
+    val result = CompletableDeferred<Answer>()
+
+    fun offer(raw: ByteArray, decoded: Decoded) {
+        if (assembler == null) {
+            result.complete(Answer(decoded, null))
+            return
+        }
+        try {
+            if (assembler.feed(raw)) result.complete(Answer(decoded, assembler.result()))
+        } catch (e: AssemblyError) {
+            result.completeExceptionally(e)
+        }
+    }
+}
+
+/**
+ * the [DeviceClient] that talks the device's protocol over a [Link], through the SDK's codec for
+ * [deviceId]: requests are written to the characteristic the codec names, notifications of every
+ * notify characteristic are decoded (big-data messages are reassembled first) and matched to the
+ * request waiting for them, one request at a time. the values are read from the device (the real
+ * one, or the twin), never made up: `simulated` is false. every field this reads is below
+ * `verified` in the spec, so the values are to be checked on the real device.
+ */
+class SdkDeviceClient(
+    deviceId: String,
+    private val link: Link,
+    private val scope: CoroutineScope,
+    /** how long a single answer may take. */
+    private val answerMs: Long = 4_000,
+    /** how long a history answer (several packets) may take. */
+    private val historyMs: Long = 8_000,
+    /** time between the keep-alives of the live measurement. */
+    private val keepaliveMs: Long = 10_000,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** the phone's local time, sent to the device and used to name days. */
+    private val now: () -> LocalDateTime = { LocalDateTime.now() },
+    /** where progress lines go; never values (readings are health data). */
+    private val log: (String) -> Unit = {},
+) : DeviceClient {
+    private val codec = Moq1Sdk.codec(deviceId)
+
+    private val _state = MutableStateFlow(LinkState())
+    private val _readings = MutableStateFlow(Readings(simulated = false))
+    override val state: StateFlow<LinkState> = _state.asStateFlow()
+    override val readings: StateFlow<Readings> = _readings.asStateFlow()
+
+    private val gate = Mutex()
+
+    @Volatile
+    private var pending: Pending? = null
+    private val reassemblers = ConcurrentHashMap<String, Reassembler>()
+    private var collector: Job? = null
+    private var keepalive: Job? = null
+    private var reconnectWatcher: Job? = null
+
+    /** the live heart rate was started and not stopped: it must be started again after a reconnect. */
+    @Volatile
+    private var liveOn = false
+
+    // --- connect and disconnect
+
+    override suspend fun connect(target: Target) {
+        val source = when (target) {
+            is Target.Real -> Source.REAL_DEVICE
+            is Target.Twin -> Source.TWIN
+            Target.Offline -> Source.SIMULATED
+        }
+        collector?.cancel()
+        // undispatched: listening has started before the first request is written
+        collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            link.notifications().collect { (characteristic, bytes) ->
+                try {
+                    onNotify(characteristic, bytes)
+                } catch (e: Exception) {
+                    log("a notification could not be handled: ${e.message}")
+                }
+            }
+        }
+        // a link that came back by itself: the band does not resume the live measurement, so start it again
+        reconnectWatcher?.cancel()
+        reconnectWatcher = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            link.reconnects.collect {
+                reassemblers.clear() // half a message from before the drop is no use
+                if (liveOn) {
+                    try {
+                        startLiveHeartRate()
+                        log("link came back: live heart rate started again")
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("live heart rate not restarted after the reconnect: ${e.message}")
+                    }
+                }
+            }
+        }
+        _state.value = LinkState(Phase.CONNECTED, source)
+        readFirmware()
+    }
+
+    override suspend fun disconnect() {
+        stopLiveHeartRate()
+        reconnectWatcher?.cancel()
+        reconnectWatcher = null
+        collector?.cancel()
+        collector = null
+        _state.value = LinkState(Phase.IDLE)
+    }
+
+    private suspend fun readFirmware() {
+        if (!codec.commands.containsKey(Spec.FIRMWARE)) return
+        try {
+            val bytes = withTimeout(answerMs) { link.read(UUID.fromString(codec.characteristicOf(Spec.FIRMWARE).uuid)) }
+            val text = codec.decodeRead(Spec.FIRMWARE, bytes).fields["version"] as? String
+            if (!text.isNullOrBlank()) _readings.update { it.copy(firmware = text) }
+        } catch (e: Exception) {
+            log("firmware version not read: ${e.message}")
+        }
+    }
+
+    // --- the live heart rate
+
+    override suspend fun startLiveHeartRate() {
+        send(Spec.LIVE_START, mapOf("data_type" to Spec.HEART_RATE, "action" to Spec.ACTION_START))
+        liveOn = true
+        if (!codec.commands.containsKey(Spec.LIVE_KEEPALIVE)) return
+        keepalive?.cancel()
+        keepalive = scope.launch {
+            while (true) {
+                delay(keepaliveMs)
+                try {
+                    send(Spec.LIVE_KEEPALIVE)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log("keep-alive failed: ${e.message}")
+                }
+            }
+        }
+    }
+
+    override suspend fun stopLiveHeartRate() {
+        liveOn = false
+        keepalive?.cancel()
+        keepalive = null
+        // the stop action of the same command that started it; best effort, a lost link is fine
+        try {
+            withTimeout(STOP_MS) {
+                send(Spec.LIVE_START, mapOf("data_type" to Spec.HEART_RATE, "action" to Spec.ACTION_STOP))
+            }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive() // our own timeout is fine, a cancelled caller is not
+            log("stop not sent: ${e.message}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("stop not sent: ${e.message}")
+        }
+        _readings.update { it.copy(heartRate = null) }
+    }
+
+    // --- requests with one answer
+
+    override suspend fun syncTime() {
+        val t = now()
+        ask(
+            Spec.SET_TIME,
+            mapOf(
+                "year" to t.year - 2000,
+                "month" to t.monthValue,
+                "day" to t.dayOfMonth,
+                "hour" to t.hour,
+                "minute" to t.minute,
+                "second" to t.second,
+            ),
+            answerMs,
+        )
+    }
+
+    override suspend fun readBattery() {
+        ask(Spec.BATTERY, emptyMap(), answerMs) // the answer is applied to the readings on arrival
+    }
+
+    override suspend fun findDevice() {
+        send(Spec.FIND_DEVICE)
+    }
+
+    // --- histories
+
+    override suspend fun sleepHistory(dayOffset: Int): SleepSummary? {
+        val d = ask(Spec.SLEEP_HISTORY, emptyMap(), historyMs).decoded
+        val days = d.fields["days"] as? List<*> ?: return null
+        for (raw in days) {
+            val day = raw as? Map<*, *> ?: continue
+            if (whole(day["days_ago"]) != dayOffset) continue
+            val minutes = HashMap<String, Int>()
+            for (s in day["stages"] as? List<*> ?: emptyList<Any?>()) {
+                val stage = s as? Map<*, *> ?: continue
+                // a stage the spec does not name arrives as a number and is not counted
+                val name = stage["stage"] as? String ?: continue
+                minutes[name] = (minutes[name] ?: 0) + (whole(stage["minutes"]) ?: 0)
+            }
+            val deep = minutes["deep"] ?: 0
+            val light = minutes["light"] ?: 0
+            val rem = minutes["rem"] ?: 0
+            return SleepSummary(dayOffset, deep + light + rem, deep, light, rem, minutes["awake"] ?: 0, simulated = false)
+        }
+        return null
+    }
+
+    override suspend fun stepsHistory(days: Int): List<DayValue> = history(days) { offset ->
+        val answer = ask(Spec.STEPS_HISTORY, mapOf("day_offset" to offset), historyMs).assembled
+        if (answer == null || answer.noData) {
+            null
+        } else {
+            answer.byKind[Spec.STEPS_SLOT].orEmpty().sumOf { whole(it["steps"]) ?: 0 }
+        }
+    }
+
+    override suspend fun heartRateHistory(days: Int): List<DayValue> = history(days) { offset ->
+        // the spec's day_start: local time written as if it were UTC (see the field's notes)
+        val midnight = LocalDate.from(now()).minusDays(offset.toLong()).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+        val answer = ask(Spec.HEART_RATE_HISTORY, mapOf("day_start" to midnight), historyMs).assembled
+        if (answer == null || answer.noData) {
+            null
+        } else {
+            val samples = (answer.merged["values"] as? List<*>).orEmpty().mapNotNull { whole(it) }.filter { it > 0 }
+            if (samples.isEmpty()) null else Math.round(samples.average()).toInt()
+        }
+    }
+
+    /** one request per day, newest first; days with nothing are left out; a timeout stops the walk and keeps what came. */
+    private suspend fun history(days: Int, one: suspend (Int) -> Int?): List<DayValue> {
+        val out = ArrayList<DayValue>()
+        for (offset in 0 until days.coerceIn(0, MAX_HISTORY_DAYS)) {
+            val value = try {
+                one(offset)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                log("history stopped at day $offset: ${e.message}")
+                break
+            }
+            if (value != null) out.add(DayValue(offset, value))
+        }
+        return out
+    }
+
+    // --- sending and waiting
+
+    private fun writeOf(command: String, fields: Map<String, Any?>): Pair<UUID, ByteArray> {
+        val characteristic = codec.writeCharacteristic(codec.framingOf(command))
+        return UUID.fromString(characteristic.uuid) to codec.encodeRequest(command, fields)
+    }
+
+    /** writes a request that has no answer to wait for (or a stream). */
+    private suspend fun send(command: String, fields: Map<String, Any?> = emptyMap()) {
+        val (characteristic, bytes) = writeOf(command, fields)
+        gate.withLock { link.write(characteristic, bytes, true) }
+    }
+
+    /** writes a request and waits for its answer: one packet, or all packets of a multi-packet answer. */
+    private suspend fun ask(command: String, fields: Map<String, Any?>, timeoutMs: Long): Answer {
+        val (characteristic, bytes) = writeOf(command, fields)
+        return gate.withLock {
+            val framing = codec.framingOf(command).name
+            val multi = codec.command(command).response?.multiPacket != null
+            val waiting = Pending(command, if (multi) codec.assembler(command, framing) else null)
+            pending = waiting
+            try {
+                link.write(characteristic, bytes, true)
+                withTimeoutOrNull(timeoutMs) { waiting.result.await() } ?: run {
+                    reassemblers.clear() // half a message may be held back
+                    throw LinkException("no answer to $command within $timeoutMs ms")
+                }
+            } finally {
+                pending = null
+            }
+        }
+    }
+
+    // --- notifications
+
+    private fun onNotify(characteristic: UUID, bytes: ByteArray) {
+        val ch = codec.charByUuid(characteristic.toString()) ?: return
+        val framing = codec.framingForNotify(ch.ref) ?: return
+        val messages = if (framing is LengthPrefixedFraming) {
+            reassemblers.getOrPut(framing.name) { codec.reassembler(framing.name) }.feed(bytes)
+        } else {
+            listOf(bytes)
+        }
+        for (message in messages) onMessage(message, framing.name)
+    }
+
+    private fun onMessage(raw: ByteArray, framing: String) {
+        val decoded = try {
+            codec.decode(raw, Direction.RESPONSE, framing)
+        } catch (e: CodecError) {
+            log("ignored a packet that does not decode: ${e.message}")
+            return
+        }
+        apply(decoded)
+        val waiting = pending
+        if (waiting != null && waiting.command == decoded.command) waiting.offer(raw, decoded)
+    }
+
+    /** what one decoded packet says about the device. */
+    private fun apply(d: Decoded) {
+        val f = d.fields
+        val isBattery = d.command == Spec.BATTERY || (d.command == Spec.REPORT && d.kind == Spec.REPORT_BATTERY)
+        if (isBattery) {
+            val level = whole(f["level"]) ?: return
+            _readings.update { it.copy(battery = level, charging = f["charging"] == true) }
+        } else if (d.command == Spec.LIVE_START) {
+            val value = whole(f["value"])
+            val usable = f["error_code"] != Spec.NOT_WORN && value != null && value > 0
+            when (f["data_type"]) {
+                Spec.HEART_RATE -> _readings.update {
+                    if (usable) it.copy(heartRate = value, updatedAtMs = clock()) else it.copy(heartRate = null)
+                }
+                Spec.SPO2 -> if (usable) _readings.update { it.copy(spo2 = value) }
+                Spec.HRV -> if (usable) _readings.update { it.copy(hrv = value) }
+            }
+        } else if (d.command == Spec.REPORT && d.kind == Spec.REPORT_ACTIVITY) {
+            _readings.update { it.copy(steps = whole(f["steps"]) ?: it.steps, distanceM = whole(f["distance"]) ?: it.distanceM) }
+        }
+    }
+
+    private fun whole(v: Any?): Int? = (v as? Number)?.toInt()
+
+    companion object {
+        private const val STOP_MS = 1_000L
+
+        /** the spec allows the last 30 days for the steps history. */
+        private const val MAX_HISTORY_DAYS = 30
+    }
+}

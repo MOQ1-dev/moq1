@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_real">real device</string>
+    <string name="link_twin">twin</string>
+    <string name="link_simulated">simulated</string>
+    <string name="link_scanning">looking for a device…</string>
+    <string name="link_connecting">connecting…</string>
+    <string name="link_idle">not connected</string>
+    <string name="action_connect_real">connect real device</string>
+    <string name="action_back_to_twin">back to the twin</string>
+
+    <string name="status_scanning">looking for your band or ring…</string>
+    <string name="status_no_device">no band or ring found: showing the twin.</string>
+    <string name="status_bluetooth_off">bluetooth is off: showing the twin.</string>
+    <string name="status_permission_denied">bluetooth permission was not given: showing the twin.</string>
+    <string name="permission_settings_hint">android will not ask again. to connect a real device, allow nearby devices for this app in the system settings.</string>
+    <string name="permission_settings_button">open settings</string>
+    <string name="status_twin_unreachable">the twin is not reachable: showing simulated values.</string>
+    <string name="howto_twin">start the twin on your computer with: uv run moq1 twin %1$s. on a phone, also run: adb reverse tcp:4242 tcp:4242.</string>
+    <string name="simulated_banner">simulated values: they are made up, not read from a device.</string>
+    <string name="unchecked_note">to be checked on the real device: nothing in the spec is verified on hardware yet.</string>
+
+    <string name="notice_title">connect a real band or ring</string>
+    <string name="notice_reads">this app reads wellness values from your band or ring: %1$s.</string>
+    <string name="notice_stays">everything stays on this phone: nothing is sent anywhere and there are no accounts.</string>
+    <string name="notice_system">android asks next for permission to find nearby devices. the app does not use your location.</string>
+    <string name="notice_not_medical">these are wellness numbers, not a medical device.</string>
+    <string name="notice_without">without the permission the app shows the twin, a simulator.</string>
+    <string name="notice_continue">continue</string>
+    <string name="notice_cancel">not now</string>
+    <string name="reads_base">battery level and firmware version</string>
+    <string name="reads_live">live heart rate and steps, and SpO2 or HRV</string>
+    <string name="reads_workouts">heart rate during workouts</string>
+    <string name="reads_sleep">sleep records</string>
+    <string name="reads_history">stored history</string>
+
+    <string name="module_live">live</string>
+    <string name="module_workouts">workouts</string>
+    <string name="module_sleep">sleep</string>
+    <string name="module_history">history</string>
+    <string name="module_integrations">integrations</string>
+    <string name="hidden_heading">not shown on this device</string>
+    <string name="hidden_item">%1$s: needs %2$s</string>
+
+    <string name="live_heart_rate">heart rate</string>
+    <string name="live_bpm">bpm</string>
+    <string name="live_waiting">waiting for a reading</string>
+    <string name="live_steps">steps today</string>
+    <string name="live_distance">distance</string>
+    <string name="live_battery">battery</string>
+    <string name="live_charging">charging</string>
+    <string name="live_spo2">SpO2</string>
+    <string name="live_hrv">HRV</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="battery_value">%1$d %%</string>
+
+    <string name="workout_start">start workout</string>
+    <string name="workout_stop">stop workout</string>
+    <string name="workout_elapsed">elapsed: %1$s</string>
+    <string name="workout_zone">zone %1$d</string>
+    <string name="workout_below">below zone 1</string>
+    <string name="workout_zones">time in zones</string>
+    <string name="workout_zone_row">zone %1$d, %2$d to %3$d bpm</string>
+    <string name="workout_max">the zones use a maximum heart rate of %1$d bpm: an assumption, not medical advice.</string>
+    <string name="workout_idle">start a workout to see your zone.</string>
+
+    <string name="sleep_last_night">last night</string>
+    <string name="sleep_total">total: %1$s</string>
+    <string name="sleep_deep">deep</string>
+    <string name="sleep_light">light</string>
+    <string name="sleep_rem">REM</string>
+    <string name="sleep_awake">awake</string>
+    <string name="sleep_none">no sleep recorded yet.</string>
+    <string name="sleep_refresh">refresh</string>
+
+    <string name="history_steps">steps, last days</string>
+    <string name="history_hr">average heart rate, last days</string>
+    <string name="history_today">today</string>
+    <string name="history_yesterday">yesterday</string>
+    <string name="history_days_ago">%1$d days ago</string>
+    <string name="history_empty">no history on this device.</string>
+
+    <string name="export_hint">shares the current readings as a JSON file through the android share sheet. this app sends nothing itself.</string>
+    <string name="export_button">export readings</string>
+    <string name="export_chooser">export readings</string>
+
+    <string name="about_title">about and privacy</string>
+    <string name="about_wellness">wellness only: this app is not a medical device and does not diagnose, treat or prevent any condition.</string>
+    <string name="about_privacy">nothing leaves your phone: there are no accounts, no analytics and no network calls except to the twin on your own computer.</string>
+    <string name="about_device">device: %1$s</string>
+</resources>

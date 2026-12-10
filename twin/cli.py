@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -146,10 +147,14 @@ def _add_sdk(sub) -> None:
         ),
     )
     sdk.add_argument(
-        "--target", choices=sorted(TARGETS), default="ts", help="language (default ts)"
+        "--target",
+        choices=sorted(TARGETS),
+        help="one target (default: every target, in the folder sdk/)",
     )
     sdk.add_argument("--root", help="folder holding platforms/ and devices/ (default: this repo)")
-    sdk.add_argument("--out", help="output folder (default: the target's folder in the repo)")
+    sdk.add_argument(
+        "--out", help="output folder (needs --target; default: the target's folder in the repo)"
+    )
     sdk.add_argument("--check", action="store_true", help="do not write; fail if out of date")
     add_json_flag(sdk)
 
@@ -158,6 +163,9 @@ def _sdk(args: argparse.Namespace) -> int:
     from moq1 import sdkgen
 
     prog = "moq1 sdk"
+    if args.out and not args.target:
+        return fail(args, prog, "--out needs --target (one target, one folder)", EXIT_USAGE)
+    names = [args.target] if args.target else list(sdkgen.TARGETS)
     try:
         if args.root:
             root = Path(args.root)
@@ -166,47 +174,62 @@ def _sdk(args: argparse.Namespace) -> int:
         else:
             root = find_root()
         root = root.resolve()
-        out = Path(args.out).resolve() if args.out else sdkgen.core.default_out(root, args.target)
-        if args.check:
-            report = sdkgen.check(root, args.target, out)
-            written: list[str] = []
-        else:
-            report = sdkgen.Report()
-            written = sdkgen.generate(root, args.target, out)
+        outs = {
+            n: Path(args.out).resolve() if args.out else sdkgen.core.default_out(root, n)
+            for n in names
+        }
+        # one target: paths are relative to its folder; all targets: relative to their common
+        # parent (sdk/), so every path says which target it belongs to
+        base = Path(os.path.commonpath([str(o) for o in outs.values()]))
+        if args.target:
+            base = outs[args.target]
+        stale: list[str] = []
+        missing: list[str] = []
+        extra: list[str] = []
+        written: list[str] = []
+        for n in names:
+            prefix = outs[n].relative_to(base).as_posix()
+            prefix = "" if prefix == "." else prefix + "/"
+            if args.check:
+                report = sdkgen.check(root, n, outs[n])
+                stale += [prefix + r for r in report.stale]
+                missing += [prefix + r for r in report.missing]
+                extra += [prefix + r for r in report.extra]
+            else:
+                written += [prefix + r for r in sdkgen.generate(root, n, outs[n])]
     except (SpecError, sdkgen.SdkError) as e:
         return fail(args, prog, str(e), EXIT_USAGE)
 
-    shown = _display(out, root)
+    ok = not (stale or missing or extra)
+    label = args.target or "all"
+    shown = _display(base, root)
     payload = {
-        "ok": report.ok,
-        "target": args.target,
+        "ok": ok,
+        "target": label,
         "out": shown,
-        "stale": sorted(report.stale),
-        "missing": sorted(report.missing),
-        "extra": sorted(report.extra),
+        "stale": sorted(stale),
+        "missing": sorted(missing),
+        "extra": sorted(extra),
         "written": sorted(written),
     }
     if args.check:
         lines = [
-            f"{label}: {shown}/{rel}"
-            for label, items in (
-                ("stale", report.stale),
-                ("missing", report.missing),
-                ("extra", report.extra),
-            )
+            f"{kind}: {shown}/{rel}"
+            for kind, items in (("stale", stale), ("missing", missing), ("extra", extra))
             for rel in sorted(items)
         ]
-        bad = len(report.stale) + len(report.missing) + len(report.extra)
+        bad = len(stale) + len(missing) + len(extra)
+        again = f"moq1 sdk --target {args.target}" if args.target else "moq1 sdk"
         lines.append(
-            f"generated SDK ({args.target}) is up to date"
-            if report.ok
-            else f"{bad} generated file(s) out of date; run: moq1 sdk --target {args.target}"
+            f"generated SDK ({label}) is up to date"
+            if ok
+            else f"{bad} generated file(s) out of date; run: {again}"
         )
     else:
         lines = [f"wrote {shown}/{rel}" for rel in sorted(written)]
         lines.append(f"{len(written)} file(s) written")
     emit(args, payload, "\n".join(lines))
-    return 0 if report.ok else 1
+    return 0 if ok else 1
 
 
 def _add_decode(sub) -> None:

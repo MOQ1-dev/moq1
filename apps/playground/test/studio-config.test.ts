@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEVICE_IDS } from "../../../sdk/ts/src/generated/devices.ts";
-import { agentPrompt, cliCommand, configText, fromConfig, plannedWords, toConfig } from "../src/studio/config.ts";
+import { agentPrompt, androidHumanWords, cliCommand, configText, fromConfig, plannedWords, toConfig } from "../src/studio/config.ts";
 import { COUNTRY_IDS } from "../src/studio/countries.ts";
 import {
   BACKGROUNDS,
@@ -227,20 +227,37 @@ describe("the agent prompt and the command", () => {
     }
   });
 
-  it("android and ios keep the web command and add a sentence: phone apps are planned", () => {
+  it("ios keeps the web command and adds a sentence: the ios app is planned", () => {
     for (const lang of LANGS) {
-      for (const platform of ["android", "ios"]) {
-        const p = agentPrompt({ ...config, platform }, lang);
-        expect(p, `${lang} ${platform}`).toContain(plannedWords(lang));
-        expect(p, `${lang} ${platform}`).toContain("--platform web");
-        expect(p, `${lang} ${platform}`).not.toContain(`--platform ${platform}`);
-        expect(p, `${lang} ${platform}`).toContain(`"platform": "${platform}"`); // the file keeps its platform
-      }
+      const p = agentPrompt({ ...config, platform: "ios" }, lang);
+      expect(p, lang).toContain(plannedWords(lang));
+      expect(p, lang).toContain("--platform web");
+      expect(p, lang).not.toContain("--platform ios");
+      expect(p, lang).not.toContain("docs/agents/android.md");
+      expect(p, lang).toContain('"platform": "ios"'); // the file keeps its platform
     }
   });
 
-  it("the command always builds the web app", () => {
+  it("android: generates with --platform android, reads android.md and says what only the human can do", () => {
+    for (const lang of LANGS) {
+      const p = agentPrompt({ ...config, platform: "android" }, lang);
+      const at = (s: string) => p.indexOf(s);
+      expect(p, lang).toContain("--platform android");
+      expect(p, lang).not.toContain("--platform web");
+      expect(p, lang).not.toContain(plannedWords(lang));
+      expect(p, lang).not.toContain("npm --version"); // no npm in the android route
+      expect(at("docs/agents/android.md"), lang).toBeGreaterThan(at("docs/agents/studio.md"));
+      expect(at("--platform android"), lang).toBeGreaterThan(at("app validate"));
+      expect(p, lang).toContain(androidHumanWords(lang));
+      expect(p, lang).toContain(`"platform": "android"`);
+      expect(p.match(/^\d\. /gm), lang).toHaveLength(9);
+    }
+  });
+
+  it("the command builds the web app, or the android app for an android config", () => {
     expect(cliCommand()).toBe("uvx --from . moq1 app new --from moq1.app.json --platform web");
+    expect(cliCommand("ios")).toBe(cliCommand());
+    expect(cliCommand("android")).toBe("uvx --from . moq1 app new --from moq1.app.json --platform android");
   });
 });
 

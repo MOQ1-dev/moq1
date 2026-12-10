@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_real">appareil réel</string>
+    <string name="link_twin">jumeau</string>
+    <string name="link_simulated">simulé</string>
+    <string name="link_scanning">recherche d’un appareil…</string>
+    <string name="link_connecting">connexion…</string>
+    <string name="link_idle">non connecté</string>
+    <string name="action_connect_real">connecter un appareil réel</string>
+    <string name="action_back_to_twin">retour au jumeau</string>
+
+    <string name="status_scanning">recherche de votre bracelet ou anneau…</string>
+    <string name="status_no_device">aucun bracelet ni anneau trouvé : le jumeau est affiché.</string>
+    <string name="status_bluetooth_off">le bluetooth est désactivé : le jumeau est affiché.</string>
+    <string name="status_permission_denied">la permission bluetooth n’a pas été donnée : le jumeau est affiché.</string>
+    <string name="permission_settings_hint">android ne demandera plus. pour connecter un appareil réel, autorisez les appareils à proximité pour cette appli dans les réglages du système.</string>
+    <string name="permission_settings_button">ouvrir les réglages</string>
+    <string name="status_twin_unreachable">le jumeau est injoignable : des valeurs simulées sont affichées.</string>
+    <string name="howto_twin">lancez le jumeau sur votre ordinateur avec : uv run moq1 twin %1$s. sur un téléphone, lancez aussi : adb reverse tcp:4242 tcp:4242.</string>
+    <string name="simulated_banner">valeurs simulées : elles sont inventées, pas lues sur un appareil.</string>
+    <string name="unchecked_note">à vérifier sur l’appareil réel : rien dans la spécification n’est encore vérifié sur du matériel.</string>
+
+    <string name="notice_title">connecter un bracelet ou un anneau réel</string>
+    <string name="notice_reads">cette appli lit des valeurs de bien-être de votre bracelet ou anneau : %1$s.</string>
+    <string name="notice_stays">tout reste sur ce téléphone : rien n’est envoyé ailleurs et il n’y a pas de compte.</string>
+    <string name="notice_system">android demandera ensuite la permission de trouver les appareils proches. l’appli n’utilise pas votre position.</string>
+    <string name="notice_not_medical">ce sont des chiffres de bien-être, pas un appareil médical.</string>
+    <string name="notice_without">sans la permission, l’appli affiche le jumeau, un simulateur.</string>
+    <string name="notice_continue">continuer</string>
+    <string name="notice_cancel">pas maintenant</string>
+    <string name="reads_base">niveau de batterie et version du firmware</string>
+    <string name="reads_live">fréquence cardiaque et pas en direct, et SpO2 ou HRV</string>
+    <string name="reads_workouts">fréquence cardiaque pendant les séances</string>
+    <string name="reads_sleep">relevés de sommeil</string>
+    <string name="reads_history">historique enregistré</string>
+
+    <string name="module_live">en direct</string>
+    <string name="module_workouts">séances</string>
+    <string name="module_sleep">sommeil</string>
+    <string name="module_history">historique</string>
+    <string name="module_integrations">intégrations</string>
+    <string name="hidden_heading">non affiché sur cet appareil</string>
+    <string name="hidden_item">%1$s : nécessite %2$s</string>
+
+    <string name="live_heart_rate">fréquence cardiaque</string>
+    <string name="live_bpm">bpm</string>
+    <string name="live_waiting">en attente d’une mesure</string>
+    <string name="live_steps">pas aujourd’hui</string>
+    <string name="live_distance">distance</string>
+    <string name="live_battery">batterie</string>
+    <string name="live_charging">en charge</string>
+    <string name="live_spo2">SpO2</string>
+    <string name="live_hrv">HRV</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="battery_value">%1$d %%</string>
+
+    <string name="workout_start">démarrer la séance</string>
+    <string name="workout_stop">arrêter la séance</string>
+    <string name="workout_elapsed">durée : %1$s</string>
+    <string name="workout_zone">zone %1$d</string>
+    <string name="workout_below">sous la zone 1</string>
+    <string name="workout_zones">temps par zone</string>
+    <string name="workout_zone_row">zone %1$d, de %2$d à %3$d bpm</string>
+    <string name="workout_max">les zones utilisent une fréquence cardiaque maximale de %1$d bpm : une hypothèse, pas un avis médical.</string>
+    <string name="workout_idle">démarrez une séance pour voir votre zone.</string>
+
+    <string name="sleep_last_night">la nuit dernière</string>
+    <string name="sleep_total">total : %1$s</string>
+    <string name="sleep_deep">profond</string>
+    <string name="sleep_light">léger</string>
+    <string name="sleep_rem">REM</string>
+    <string name="sleep_awake">éveillé</string>
+    <string name="sleep_none">aucun sommeil enregistré pour l’instant.</string>
+    <string name="sleep_refresh">actualiser</string>
+
+    <string name="history_steps">pas, derniers jours</string>
+    <string name="history_hr">fréquence cardiaque moyenne, derniers jours</string>
+    <string name="history_today">aujourd’hui</string>
+    <string name="history_yesterday">hier</string>
+    <string name="history_days_ago">il y a %1$d jours</string>
+    <string name="history_empty">aucun historique sur cet appareil.</string>
+
+    <string name="export_hint">partage les mesures actuelles sous forme de fichier JSON avec le menu de partage d’android. cette appli n’envoie rien elle-même.</string>
+    <string name="export_button">exporter les mesures</string>
+    <string name="export_chooser">exporter les mesures</string>
+
+    <string name="about_title">à propos et confidentialité</string>
+    <string name="about_wellness">bien-être uniquement : cette appli n’est pas un appareil médical et ne diagnostique, ne traite ni ne prévient aucune affection.</string>
+    <string name="about_privacy">rien ne quitte votre téléphone : pas de compte, pas d’analyse, pas d’appel réseau sauf vers le jumeau sur votre propre ordinateur.</string>
+    <string name="about_device">appareil : %1$s</string>
+</resources>

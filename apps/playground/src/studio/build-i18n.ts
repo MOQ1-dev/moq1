@@ -45,7 +45,7 @@ const en = {
   cliDone: "command copied.",
   cliFail: "could not copy; select the command and copy it by hand.",
   cliNote: "run this in the root of a clone of the repo, after downloading the config.",
-  cliPlanned: "phone apps are planned; this builds the web app.",
+  cliPlanned: "the ios app is planned; this builds the web app.",
 };
 
 export type BuildKey = keyof typeof en;
@@ -90,7 +90,7 @@ const pt: Table = {
   cliDone: "comando copiado.",
   cliFail: "não deu para copiar; selecione o comando e copie à mão.",
   cliNote: "rode na raiz de uma cópia do repositório, depois de baixar a config.",
-  cliPlanned: "apps de celular estão planejados; isto gera o app web.",
+  cliPlanned: "o app ios está planejado; isto gera o app web.",
 };
 
 const es: Table = {
@@ -132,7 +132,7 @@ const es: Table = {
   cliDone: "comando copiado.",
   cliFail: "no se pudo copiar; selecciona el comando y cópialo a mano.",
   cliNote: "ejecútalo en la raíz de un clon del repositorio, después de descargar la config.",
-  cliPlanned: "las apps de móvil están planificadas; esto construye la app web.",
+  cliPlanned: "la app ios está planificada; esto construye la app web.",
 };
 
 const fr: Table = {
@@ -174,7 +174,7 @@ const fr: Table = {
   cliDone: "commande copiée.",
   cliFail: "la copie n'a pas marché ; sélectionne la commande et copie-la à la main.",
   cliNote: "lance-la à la racine d'un clone du dépôt, après avoir téléchargé la config.",
-  cliPlanned: "les apps pour téléphone sont prévues ; cela construit l'app web.",
+  cliPlanned: "l'app ios est prévue ; cela construit l'app web.",
 };
 
 const TABLES: Record<Lang, Table> = { en, pt, es, fr: frenchSpacing(fr) };
