@@ -35,4 +35,4 @@ veja a lista completa, gerada a partir dos metadados, em [CATALOG.md](CATALOG.md
 [band-qc-01](devices/band/band-qc-01/) (pulseira sem tela, só o twin) e
 [ring-qc-01](devices/ring/ring-qc-01/) (anel inteligente, só o twin). os óculos estão a caminho.
 
-legal: bem-estar, não médico · fornecido no estado em que se encontra · [aviso legal](https://github.com/MOQ1-dev/manual/blob/main/pt-BR/7%20-%20Disclaimer.md) · [privacidade](https://github.com/MOQ1-dev/manual/blob/main/pt-BR/8%20-%20Privacy.md)
+legal: bem-estar, não médico · fornecido no estado em que se encontra · [aviso legal](https://github.com/MOQ1-dev/manual/blob/main/translations/pt-br/7%20-%20disclaimer.md) · [privacidade](https://github.com/MOQ1-dev/manual/blob/main/translations/pt-br/8%20-%20privacy.md)

@@ -255,9 +255,9 @@ def _assert_legal_line(lines: list[str], folder: str, prefix: str) -> None:
     last = [line for line in lines if line.strip()][-1]
     base = "https://github.com/MOQ1-dev/manual/blob/main/" + folder
     assert last.startswith(prefix), last
-    assert f"]({base}7%20-%20Disclaimer.md)" in last
-    assert f"]({base}8%20-%20Privacy.md)" in last
-    assert sum(1 for line in lines if "Disclaimer.md" in line) == 1
+    assert f"]({base}7%20-%20disclaimer.md)" in last
+    assert f"]({base}8%20-%20privacy.md)" in last
+    assert sum(1 for line in lines if "disclaimer.md" in line) == 1
 
 
 OVERVIEW_LINKS = (
@@ -288,21 +288,22 @@ def test_overview_holds_the_moved_readme_links(rel):
     for link in OVERVIEW_LINKS:
         assert link in text, f"{rel} should keep {link}"
     assert "ordering" in text.lower() or "ORDERING.md" in text
-    assert "Disclaimer.md" in text and "provided as-is, under the" not in text
+    assert "disclaimer.md" in text and "provided as-is, under the" not in text
 
 
 @pytest.mark.parametrize(
-    ("rel", "folder", "prefix"),
+    ("rel", "lang", "prefix"),
     [
-        ("README.pt-BR.md", "pt-BR/", "legal: bem-estar, não médico · fornecido no estado em que "),
-        ("README.es.md", "es/", "legal: bienestar, no médico · proporcionado tal cual · "),
-        ("README.fr.md", "fr/", "légal : bien-être, pas médical · fourni tel quel · "),
+        ("README.pt-BR.md", "pt-BR", "legal: bem-estar, não médico · fornecido no estado em que "),
+        ("README.es.md", "es", "legal: bienestar, no médico · proporcionado tal cual · "),
+        ("README.fr.md", "fr", "légal : bien-être, pas médical · fourni tel quel · "),
     ],
 )
-def test_translated_readme_legal_line(rel, folder, prefix):
+def test_translated_readme_legal_line(rel, lang, prefix):
     lines = (ROOT / rel).read_text().splitlines()
-    _assert_legal_line(lines, folder, prefix)
-    assert "docs/" + folder.rstrip("/") + "/overview.md" in "\n".join(lines)
+    # the Manual keeps its languages under translations/, in lowercase
+    _assert_legal_line(lines, f"translations/{lang.lower()}/", prefix)
+    assert f"docs/{lang}/overview.md" in "\n".join(lines)
 
 
 @pytest.mark.parametrize("rel", ["README.md", "AGENTS.md", "llms.txt", "ORDERING.md"])

@@ -2,8 +2,9 @@
 """Check that every Manual translation was made from the current English file (stdlib only).
 
 The Manual (github.com/MOQ1-dev/manual) keeps English at the root and one folder per language
-(``pt-BR/``, ``es/``, ``fr/``, ``zh-CN/``) with the same file names. Each translation starts with
-one marker line that records the English file it was made from and that file's hash::
+under ``translations/`` (``pt-br/``, ``es/``, ``fr/``, ``zh-cn/``) with the same file names. Each
+translation starts with one marker line that records the English file it was made from and that
+file's hash::
 
     <!-- manual-i18n: source="README.md" sha256="<64 hex>" -->
 
@@ -12,7 +13,7 @@ The hash is the SHA-256 of the English file's bytes, with CRLF turned into LF fi
 Commands::
 
     check.py check  MANUAL_DIR [--json]   exit 0 all fresh, 1 something to regenerate, 2 bad input
-    check.py stamp  MANUAL_DIR LANG/FILE...  write or refresh the marker line from the English file
+    check.py stamp  MANUAL_DIR translations/LANG/FILE...  write or refresh the marker line
     check.py hashes MANUAL_DIR [--json]   print the hash of every English file
 
 ``check`` fails when a required translation is missing, has no valid marker, names the wrong
@@ -32,12 +33,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ALL = "*"
+TRANSLATIONS = "translations"  # every language folder lives here, below the Manual root
 # language folder -> English files it must translate (ALL = every English .md at the root)
 LANGUAGES: dict[str, str | tuple[str, ...]] = {
-    "pt-BR": ALL,
+    "pt-br": ALL,
     "es": ALL,
     "fr": ALL,
-    "zh-CN": ("5 - For factories.md",),
+    "zh-cn": ("5 - for factories.md",),
 }
 MARKER = re.compile(r'^<!--\s*manual-i18n:\s*source="([^"]+)"\s+sha256="([0-9a-f]{64})"\s*-->\s*$')
 
@@ -86,10 +88,10 @@ def check(root: Path) -> list[Problem]:
     hashes = {name: file_hash(root / name) for name in english}
     problems: list[Problem] = []
     for lang in LANGUAGES:
-        folder = root / lang
+        folder = root / TRANSLATIONS / lang
         needed = required(lang, english)
         for name in needed:
-            rel = f"{lang}/{name}"
+            rel = f"{TRANSLATIONS}/{lang}/{name}"
             path = folder / name
             if not path.is_file():
                 problems.append(Problem("missing", rel, name, "no translation yet"))
@@ -120,7 +122,7 @@ def check(root: Path) -> list[Problem]:
                     problems.append(
                         Problem(
                             "orphan",
-                            f"{lang}/{path.name}",
+                            f"{TRANSLATIONS}/{lang}/{path.name}",
                             None,
                             "no English file of that name needs a translation here",
                         )
@@ -133,12 +135,19 @@ def stamp(root: Path, targets: list[str]) -> list[str]:
     done = []
     for target in targets:
         parts = Path(target).parts
-        if len(parts) != 2 or parts[0] not in LANGUAGES or parts[1] not in english:
-            raise InputError(f"{target}: expected LANG/FILE with LANG in {sorted(LANGUAGES)}")
+        if (
+            len(parts) != 3
+            or parts[0] != TRANSLATIONS
+            or parts[1] not in LANGUAGES
+            or parts[2] not in english
+        ):
+            raise InputError(
+                f"{target}: expected {TRANSLATIONS}/LANG/FILE with LANG in {sorted(LANGUAGES)}"
+            )
         path = root / target
         if not path.is_file():
             raise InputError(f"{target}: file does not exist")
-        line = marker_line(parts[1], file_hash(root / parts[1]))
+        line = marker_line(parts[2], file_hash(root / parts[2]))
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         if lines and MARKER.match(lines[0].lstrip("\ufeff").rstrip("\r\n")):
             lines[0] = line + "\n"

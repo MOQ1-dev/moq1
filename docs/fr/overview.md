@@ -79,5 +79,5 @@ les fichiers de licence : le code est [Apache-2.0](../../LICENSE), avec un [NOTI
 matériel des fournisseurs n'est pas le nôtre et n'est pas dans ce dépôt. le nom MOQ1 et la marque
 MOQ1 ne sont pas sous ces licences libres : un fork peut utiliser le code et la documentation,
 mais pas la marque, et ne peut pas se présenter comme MOQ1 (voir [brand/README.md](../../brand/README.md)). l'avertissement et la page
-de confidentialité sont dans le manuel : [avertissement](https://github.com/MOQ1-dev/manual/blob/main/fr/7%20-%20Disclaimer.md) ·
-[confidentialité](https://github.com/MOQ1-dev/manual/blob/main/fr/8%20-%20Privacy.md).
+de confidentialité sont dans le manuel : [avertissement](https://github.com/MOQ1-dev/manual/blob/main/translations/fr/7%20-%20disclaimer.md) ·
+[confidentialité](https://github.com/MOQ1-dev/manual/blob/main/translations/fr/8%20-%20privacy.md).

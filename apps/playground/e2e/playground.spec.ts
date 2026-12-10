@@ -439,7 +439,7 @@ test.describe("the front door", () => {
     await expect(page.locator("#session")).toContainText("order band --qty 1");
     await expect(page.locator("#session .err").first()).toContainText("erro:");
     await expect(page.locator("#ask")).toContainText("leia https://github.com/MOQ1-dev/manual");
-    await expect(page.locator("#m-enter")).toHaveAttribute("href", /\/pt-BR\/README\.md$/);
+    await expect(page.locator("#m-enter")).toHaveAttribute("href", /\/translations\/pt-br\/README\.md$/);
     await expect(page.locator("#m-enter")).toContainText("construa você mesmo");
     await expect(page.locator("#legal-link")).toHaveAttribute("href", "/legal/?lang=pt");
     await expect(page).toHaveURL(/lang=pt/);

@@ -1,4 +1,7 @@
-"""Every front-door link into the public Manual repo must point at a path that exists there.
+"""Every link into the public Manual repo must point at a path that exists there.
+
+It reads the site, the READMEs, the overviews and the org profile (the profile is private and
+absent from the public mirror; a missing source is skipped).
 
 The Manual is a separate repository. Point MOQ1_MANUAL_DIR at a checkout of it, or keep it in a
 sibling folder named moq1-manual next to this repository. With neither, the test skips locally
@@ -19,6 +22,10 @@ SOURCES = [
     SITE / "site.js",
     *sorted((SITE / "reserve").glob("*")),
     *sorted((SITE / "legal").glob("*")),
+    *sorted(REPO.glob("README*.md")),
+    REPO / "docs" / "overview.md",
+    *sorted((REPO / "docs").glob("*/overview.md")),
+    REPO / "publish" / "org-profile" / "README.md",
 ]
 LINK = re.compile(r"https://github\.com/MOQ1-dev/manual/(?:blob|tree)/main/([^\s\"'<>)?#]+)")
 
@@ -28,7 +35,7 @@ def manual_links() -> list[tuple[str, str]]:
     for path in SOURCES:
         if path.is_file():
             for rel in LINK.findall(path.read_text(encoding="utf-8")):
-                found.append((path.name, unquote(rel).rstrip("/")))
+                found.append((path.relative_to(REPO).as_posix(), unquote(rel).rstrip("/")))
     return found
 
 
@@ -52,5 +59,6 @@ def test_front_door_links_into_the_manual_exist():
 
 def test_link_extraction_handles_encoded_paths():
     links = manual_links()
-    assert ("index.html", "7 - Disclaimer.md") in links
-    assert ("site.js", "pt-BR/README.md") in links
+    assert ("site/legal/index.html", "7 - disclaimer.md") in links
+    assert ("site/site.js", "translations/pt-br/README.md") in links
+    assert ("README.fr.md", "translations/fr/8 - privacy.md") in links

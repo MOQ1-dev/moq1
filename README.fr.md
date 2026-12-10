@@ -35,4 +35,4 @@ la liste complète, générée à partir des métadonnées, se trouve dans [CATA
 l'instant : [band-qc-01](devices/band/band-qc-01/) (bracelet sans écran, twin uniquement) et
 [ring-qc-01](devices/ring/ring-qc-01/) (anneau connecté, twin uniquement). les lunettes arrivent.
 
-légal : bien-être, pas médical · fourni tel quel · [avertissement](https://github.com/MOQ1-dev/manual/blob/main/fr/7%20-%20Disclaimer.md) · [confidentialité](https://github.com/MOQ1-dev/manual/blob/main/fr/8%20-%20Privacy.md)
+légal : bien-être, pas médical · fourni tel quel · [avertissement](https://github.com/MOQ1-dev/manual/blob/main/translations/fr/7%20-%20disclaimer.md) · [confidentialité](https://github.com/MOQ1-dev/manual/blob/main/translations/fr/8%20-%20privacy.md)

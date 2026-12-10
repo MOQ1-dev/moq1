@@ -37,4 +37,4 @@ the twin opens a panel at http://localhost:4242; the notes for the quickstart ar
 | [ring-qc-01](devices/ring/ring-qc-01/) | ring | twin-only |
 <!-- devices:end -->
 
-legal: wellness, not medical · provided as-is · [disclaimer](https://github.com/MOQ1-dev/manual/blob/main/7%20-%20Disclaimer.md) · [privacy](https://github.com/MOQ1-dev/manual/blob/main/8%20-%20Privacy.md)
+legal: wellness, not medical · provided as-is · [disclaimer](https://github.com/MOQ1-dev/manual/blob/main/7%20-%20disclaimer.md) · [privacy](https://github.com/MOQ1-dev/manual/blob/main/8%20-%20privacy.md)

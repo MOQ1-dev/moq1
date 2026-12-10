@@ -21,7 +21,7 @@ jobs:
       - name: Warn about translations older than their English source
         run: python tools/translation_check.py
 
-  # informational: checks the public Manual's pt-BR, es, fr and zh-CN files against the
+  # informational: checks the public Manual's translations/ (pt-br, es, fr, zh-cn) against the
   # English hashes they recorded. never blocks a PR and opens nothing.
   manual-translations:
     runs-on: ubuntu-latest

@@ -36,4 +36,4 @@ ahora: [band-qc-01](devices/band/band-qc-01/) (pulsera sin pantalla, solo el twi
 [ring-qc-01](devices/ring/ring-qc-01/) (anillo inteligente, solo el twin). las gafas vienen en
 camino.
 
-legal: bienestar, no médico · proporcionado tal cual · [aviso legal](https://github.com/MOQ1-dev/manual/blob/main/es/7%20-%20Disclaimer.md) · [privacidad](https://github.com/MOQ1-dev/manual/blob/main/es/8%20-%20Privacy.md)
+legal: bienestar, no médico · proporcionado tal cual · [aviso legal](https://github.com/MOQ1-dev/manual/blob/main/translations/es/7%20-%20disclaimer.md) · [privacidad](https://github.com/MOQ1-dev/manual/blob/main/translations/es/8%20-%20privacy.md)
