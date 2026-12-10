@@ -1,6 +1,6 @@
 // The left half of the Playground: the device view, live values, controls, faults, recordings and
-// the decoded packet log. Everything reads from and writes to one TwinHost, the same one the app in
-// the right half is connected to, so a change here shows in the app at once.
+// the decoded packet log. Everything reads from and writes to one TwinHost, the same one the app config
+// preview on the right talks to over the spec's bytes, so a change here shows in the preview at once.
 
 import type { HostEvent, Snapshot, TwinHost } from "@moq1/twin";
 import type { DeviceStatusProps, Lang as WidgetLang, WidgetHandle } from "@moq1/widgets";
@@ -308,7 +308,7 @@ export class DevicePanel {
       this.toggles.set(def.field, { input, held });
       toggles.append(h("label", { class: "dp-toggle" }, input, text, held));
     }
-    const heldNote = h("p", { class: "dp-note" });
+    const heldNote = h("p", { class: "dp-note dp-held-note" });
     this.lab(heldNote, "heldNote");
 
     // faults
@@ -324,7 +324,7 @@ export class DevicePanel {
       this.faultBtns.set(f.name, btn);
       faults.append(btn);
     }
-    const faultsNote = h("p", { class: "dp-note" });
+    const faultsNote = h("p", { class: "dp-note dp-faults-note" });
     this.lab(faultsNote, "faultsNote");
 
     // recording
@@ -396,19 +396,33 @@ export class DevicePanel {
     );
     this.lab(logRegion, "logRegion", "aria-label");
 
+    // the one line that says where the "in" packets come from: the app config preview (applink.ts)
+    const appNote = h("p", { class: "dp-note dp-app-note", "data-testid": "log-app-note" });
+    this.lab(appNote, "logApp");
+
+    // two columns (page.css puts them side by side when the pane is wide enough): what the device is,
+    // and what the visitor does to it
     this.root.replaceChildren(
-      this.section("device", "deviceHeading", this.viewBox, this.statusBox, this.findEl),
-      this.section("values", "valuesHeading", values),
-      this.section("controls", "controlsHeading", controls, toggles, heldNote, this.errEl),
-      this.section("faults", "faultsHeading", faults, faultsNote),
-      this.section("rec", "recHeading", recRow, this.recStatus),
-      this.section(
-        "log",
-        "logHeading",
-        note,
-        h("div", { class: "dp-btns" }, this.pauseBtn, this.clearBtn),
-        logRegion,
-        this.logEmpty,
+      h(
+        "div",
+        { class: "dp-col dp-col-look" },
+        this.section("device", "deviceHeading", this.viewBox, this.statusBox, this.findEl),
+        this.section("values", "valuesHeading", values),
+      ),
+      h(
+        "div",
+        { class: "dp-col dp-col-do" },
+        this.section("controls", "controlsHeading", controls, toggles, heldNote, this.errEl),
+        this.section("faults", "faultsHeading", faults, faultsNote),
+        this.section("rec", "recHeading", recRow, this.recStatus),
+        this.section(
+          "log",
+          "logHeading",
+          appNote,
+          h("div", { class: "dp-log-bar" }, note, h("div", { class: "dp-btns" }, this.pauseBtn, this.clearBtn)),
+          logRegion,
+          this.logEmpty,
+        ),
       ),
     );
   }

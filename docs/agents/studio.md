@@ -4,6 +4,8 @@ the studio is the app side of [/playground/](https://moq1.dev/playground/), call
 (there is no separate "build your app" view): a builder picks a template, switches modules on and
 off, orders the enabled ones with the up and down arrows (the order is the screen order), sets the
 look and the countries, and watches a preview of the app running on the twin in the same page. the
+preview is the one app on the page (no second app in a phone frame): it asks the page's twin over
+the spec's bytes through the SDK codec, and the packet log's `in` rows are its requests. the
 `S` key or the "start building" button hands that layout over as one file, `moq1.app.json`. this page is what an agent needs to take that file to a running app,
 or to go the other way: write a config in code and show it to the builder in the studio.
 

@@ -1,12 +1,14 @@
 # playground
 
-the page at `/playground/` of the site: zero install. one screen split in two. on the left the
-device twin (a 3D or 2D view, live values, sliders, faults, recordings and a decoded packet log).
-on the right one view, **app config**: the studio, with the hosted app in its phone frame next to it
-(under it when the pane is narrower). both halves use the same twin, which runs in the browser
-(`twin/ts`, package `@moq1/twin`), so a slider or a fault on the left shows in the app and in the
-studio's preview at once. below 900 px wide there are two tabs, device and app config; the hidden
-half stays loaded.
+the page at `/playground/` of the site: zero install. on a wide screen (1200 px and up) three
+columns that fit the window with no page scroll (the columns scroll inside): the device look (a 3D
+or 2D view), the device controls (live values, sliders, faults, recordings and a decoded packet
+log), and **app config**, the studio with its preview. that preview is the one app on the page:
+there is no second, hosted app in a phone frame. it is fed by the page's twin, which runs in the
+browser (`twin/ts`, package `@moq1/twin`), so a slider, a fault, a recording, a device switch or
+the real band mode shows in the preview at once. from 900 to 1199 px wide there are two panes side
+by side; below 900 px there are two tabs, device and app config, and the hidden one stays loaded.
+below 1200 px every touch target is at least 44 px.
 
 everything on it is simulated. wellness values only. both views are drawn in code: the band
 follows the maker's photos (the heart-rate LEDs in a round window on the pod's back, a status
@@ -38,7 +40,8 @@ npx --yes npm@10 ci --prefix apps/playground
 `serve:site` serves the repo's `site/` with the rules of `site/_headers` applied, so you test under
 the real content-security-policy (scripts and styles from the site only, no inline code). for
 quick work on the page alone, `npm --prefix apps/playground run dev` (http://localhost:5174/playground/);
-the app frame then shows nothing unless `site/app/` is served on the same origin.
+the page itself needs no other build. `site/app/` matters only to the tests that mount the
+white-label app (see "tests").
 
 `build` removes only the old `index.html` and `assets/` of `site/playground/`.
 CI builds it in the `playground` job of `ci.yml`.
@@ -62,13 +65,13 @@ CI builds it in the `playground` job of `ci.yml`.
   theme) with the twin's battery, charging, worn and link; it follows the page language and loads
   as its own chunk, budgeted apart from the page shell in `scripts/check-size.mjs`.
 - the app side is one view, **app config**: the studio (its own chunk, loaded at page start right
-  after the twin; if it fails to load, the hosted app still works) and, in the same view, the hosted
-  app in its phone frame with a one-line caption ("the app on the twin, over the spec's bytes").
-  that frame is the proof that the app talks to the twin over the spec's bytes; the studio's
-  preview reads the twin's state directly and sends no bytes. in a pane at least 1000 px wide the
-  phone sits next to the studio, otherwise under it (the pane is the container, not the window).
-  the app side takes three fifths of the width on screens at least 900 px wide. what the builder
-  does in the studio never reloads the frame.
+  after the twin). its preview is the one app on the page, fed by the page's twin. `src/applink.ts`
+  wraps the page's `TwinHost` in a `Link` and runs the same SDK client the real band mode uses
+  (`RealBandClient` and the SDK codec), so the preview asks the twin, over the spec's bytes, for
+  heart rate, steps, battery and link state. sleep and history it still reads straight from the
+  twin. the packet log's `in` rows are the preview's requests, and a line above the log says so:
+  they are the same requests its app sends a real band. that is the proof that the app speaks the
+  spec's bytes.
   - a left panel with two tabs. **features**: the modules that are on come first, in screen order,
     each with its switch, icon, name and two real buttons, **[↑]** and **[↓]** (labelled in the page's
     language, for example "move steps up"; disabled at the ends); then the modules that are off, in
@@ -87,8 +90,8 @@ CI builds it in the `playground` job of `ci.yml`.
     several: `cc=br.pt`); the first sets the preview, the footer says "also: ..." for the rest, and
     "any country" clears the list. the list goes into the config; the app's privacy rules (the
     strictest defaults, or the checklist of `docs/compliance/` for those countries) are applied
-    silently, and one small link, "privacy and disclaimer", opens `/legal/?lang=<lang>#app-privacy`
-    in the same tab (it follows the page language).
+    silently. there is no legal link under the preview: the page has one legal link, in the footer
+    (see below).
 - "[S] start building" (the button, or the [S] key; on a narrow screen the key selects the app
   config tab first) opens a panel under the top bar (escape closes it) with what to do with the
   layout. the panel is its own chunk, loaded the first time it opens. everything stays in the
@@ -149,28 +152,33 @@ CI builds it in the `playground` job of `ci.yml`.
   another device lets the band go; a dropped link is tried again three times. the tests put the twin
   behind a mocked `navigator.bluetooth` (`test/twin-bluetooth.ts`, `e2e/realband.spec.ts`); CI never
   touches a radio. guide and hardware-day checklist: [docs/real-band-browser.md](../../docs/real-band-browser.md).
-- the footer is one short legal line linking `/legal/?lang=<lang>`, the site's disclaimer and
-  privacy page. that page exists only on the built site (`site/legal/`, served by
-  `scripts/serve-site.mjs`), not under `npm run dev`.
+- the footer is one short legal line with the page's one legal link, "privacy and disclaimer"
+  (pt-BR "privacidade e aviso legal", es "privacidad y aviso legal", fr "confidentialité et
+  avertissement"), going to `/legal/?lang=<lang>`, the site's disclaimer and privacy page. that
+  page exists only on the built site (`site/legal/`, served by `scripts/serve-site.mjs`), not
+  under `npm run dev`.
 
-## contract with the app
+## contract with the twin
 
 1. the page creates one `TwinHost` with `createTwinHost(deviceId, { seed: 1, recordings })`,
    starts it and plays the device's `resting` recording in a loop (what `moq1 demo` does).
-2. it sets `window.moq1Playground = { host, deviceId }` before the frame loads.
-3. the frame address is `/app/?twin=parent&device=<id>&lang=<code>&embed=1`.
-4. a language change is posted: `frame.contentWindow.postMessage({ type: "moq1:lang", lang }, location.origin)`.
-5. a device switch stops the old host, creates the new one, updates `window.moq1Playground` and
-   loads the frame again.
+2. it sets `window.moq1Playground = { host, deviceId }`.
+3. `src/applink.ts` wraps that host in a `Link` for the studio's preview, which runs the SDK
+   client over it (as the real band mode does).
+4. a device switch stops the old host, creates the new one, updates `window.moq1Playground` and
+   points the preview at the new twin.
 
-`site/_headers` lets only the same origin frame `/app/*` (`frame-ancestors 'self'`); the
-playground itself can never be framed.
+the page does not host `/app/` any more. the tests that check what the white-label app sends mount
+it in a test-only frame at `/app/?twin=parent&device=<id>&lang=<code>&embed=1`, which reads
+`window.moq1Playground`. `site/_headers` lets only the same origin frame `/app/*`
+(`frame-ancestors 'self'`); the playground itself can never be framed.
 
 ## layout
 
 | path | what |
 |---|---|
-| `src/main.ts` | the page: header, language, picker, tabs, the frame, session lifecycle. |
+| `src/main.ts` | the page: header, language, picker, columns and tabs, session lifecycle. |
+| `src/applink.ts` | wraps the page's twin in a `Link` and runs the SDK client for the studio's preview. |
 | `src/panel.ts` | the left half: view, values, controls, faults, recordings, packet log. |
 | `src/session.ts` | the shared twin (loaded on demand: twin, SDK data and recordings). |
 | `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
@@ -201,16 +209,20 @@ npx --prefix apps/playground playwright install chromium   # once
 the e2e tests start `serve-site.mjs` themselves, launch chromium with software webgl
 (`--use-angle=swiftshader`), and cover: the split view, the pulsing LED against the twin's heart
 rate, locked controls, recordings, the packet log, band and ring, 3D and 2D, the language switch,
-the narrow tabs, and no CSP violation or request to another origin. the tests marked `[app]` also
-need the hosted app in `site/app/`: the app connecting to the shared twin, a slider changing the
-heart rate in the app, a fault (not worn, disconnect) showing in it, the language reaching the
-frame, the ring, tabs keeping the app connected, and `/app/` loading on its own. `e2e/studio.spec.ts`
-covers the studio: it is there at load with no fragment, the hosted app beside it and never
-reloaded by it, [S] and the narrow tab, a link and a `hashchange`, every feature and style switch,
+the narrow tabs, and no CSP violation or request to another origin. `e2e/layout.spec.ts` checks
+that nothing scrolls sideways at five sizes (1440x900, 1280x720, 1024x768, 768x1024, 390x844),
+that the key controls are in view on a desktop screen, and that touch targets are at least 44 px
+below 1200 px. the tests marked `[app]` (the wiring rows that check what the app sends to the
+device) need the white-label app in `site/app/`: they mount it at `/app/?twin=parent` in a
+test-only frame and check the app connecting to the shared twin, a fault (not worn, disconnect)
+showing in it, the language reaching it, the ring, and `/app/` loading on its own. the demo-path
+tests read the studio's preview. `e2e/studio.spec.ts`
+covers the studio: it is there at load with no fragment and no hosted app, [S] and the narrow
+tab, a link and a `hashchange`, every feature and style switch,
 the arrows (buttons, keyboard, focus, the status line, the preview and the fragment following the
 order), the twin reaching the preview, the platform frames and the badge strip, the country
-picker, the legal link, the URL round trip, the four languages, keyboard use, reduced motion, and
-no CSP violation. `e2e/templates.spec.ts`
+picker, the footer's legal link, the URL round trip, the four languages, keyboard use, reduced
+motion, and no CSP violation. `e2e/templates.spec.ts`
 loads each of the eight templates by link and from the picker, checks its sample plays on the twin
 and its key cards react, then checks them again on the ring; plus the four languages, the minors
 note of the school template (on its card in the picker), the export download and no request to

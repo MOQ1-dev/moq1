@@ -1,5 +1,5 @@
 // The studio ("app config") is the whole app side of the Playground: it is there at load with no
-// fragment in the address, the hosted app sits next to it (never reloaded by what the builder does),
+// fragment in the address, its preview is the one app on the page (no hosted app, no iframe),
 // the [S] key opens start building, a #studio link applies; every switch updates the preview at once;
 // the arrows order the screen; the footer frames and country picker work; the whole state survives a
 // round trip through the URL. (demo-path.spec.ts and wiring.spec.ts are not touched by this file.)
@@ -33,10 +33,9 @@ const shown = (page: Page) =>
 const listed = (page: Page) =>
   page.locator('[data-testid="st-switches"] > li[data-module]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.module ?? ""));
 const hashOf = (page: Page) => new URL(page.url()).hash;
-const FRAME_MARK = "kept-by-the-studio-test";
 
 test.describe("the studio", () => {
-  test("it is the app side at load, with no fragment; the hosted app is next to it and is never reloaded by it", async ({ page }) => {
+  test("no hosted app: the preview is the one app, and the page has no iframe", async ({ page }) => {
     await ready(page);
     await expect(page.getByTestId("studio")).toBeVisible();
     await expect(page.getByTestId("studio").locator("h2").first()).toHaveText("app config");
@@ -44,17 +43,16 @@ test.describe("the studio", () => {
     await expect(page.getByTestId("view-app")).toHaveCount(0);
     await expect(page.getByTestId("view-studio")).toHaveCount(0);
     expect(hashOf(page)).toBe("");
-    // the proof stays visible: the hosted app, with its caption, over the twin
-    await expect(page.getByTestId("app-live")).toBeVisible();
-    await expect(page.getByTestId("app-frame")).toBeVisible();
-    await expect(page.getByTestId("app-caption")).toContainText("over the spec's bytes");
-    await expect(page.getByTestId("app-frame")).toHaveAttribute("src", /\/app\/\?twin=parent/);
-    await expect(page.frameLocator('[data-testid="app-frame"]').getByTestId("link-status")).toHaveAttribute("data-state", "connected");
-
-    // studio actions do not reload the frame: its document keeps a mark
-    await page.evaluate((m) => {
-      (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name = m;
-    }, FRAME_MARK);
+    // the hosted app and its caption are gone: the preview is the app
+    await expect(page.getByTestId("app-live")).toHaveCount(0);
+    await expect(page.getByTestId("app-frame")).toHaveCount(0);
+    await expect(page.getByTestId("app-caption")).toHaveCount(0);
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(page.getByTestId("st-app")).toBeVisible();
+    // the preview note sits under the studio body, outside the stage
+    await expect(page.getByTestId("st-note")).toBeVisible();
+    expect(await page.getByTestId("st-app").locator('[data-testid="st-note"]').count()).toBe(0);
+    // studio actions never add a frame; the fragment is written once something changed
     await page.getByTestId("st-mod-history").check();
     await page.getByTestId("st-tab-style").click();
     await page.getByTestId("st-theme-night").check();
@@ -65,23 +63,17 @@ test.describe("the studio", () => {
     await expect(page.getByTestId("st-build")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByTestId("lang-switch").click();
-    expect(await page.evaluate(() => (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name)).toBe(FRAME_MARK);
-    // the studio only writes the fragment once something changed
+    await expect(page.locator("iframe")).toHaveCount(0);
     expect(hashOf(page)).toMatch(/^#studio&/);
   });
 
-  test("the app frame sits next to the studio on a wide pane and under it on a narrower one", async ({ page }) => {
-    await page.setViewportSize({ width: 2000, height: 1000 });
+  test("on a wide screen the page does not scroll: the columns scroll inside", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await ready(page);
-    const box = async (id: string) => (await page.getByTestId(id).boundingBox()) as { x: number; y: number; width: number; height: number };
-    const wide = { studio: await box("studio-root"), app: await box("app-live") };
-    expect(wide.app.x).toBeGreaterThan(wide.studio.x + wide.studio.width - 2); // to the right
-    expect(Math.abs(wide.app.y - wide.studio.y)).toBeLessThan(40); // at the same height
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const narrow = { studio: await box("studio-root"), app: await box("app-live") };
-    expect(narrow.app.y).toBeGreaterThan(narrow.studio.y + narrow.studio.height - 2); // under it
-    // the device side still has room for its controls at the 2/5 width
-    const device = await box("pane-device");
+    const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(room).toBeLessThanOrEqual(1);
+    // the device side still has room for its controls
+    const device = (await page.getByTestId("pane-device").boundingBox()) as { width: number };
     expect(device.width).toBeGreaterThan(420);
   });
 
@@ -326,11 +318,14 @@ test.describe("the studio", () => {
     await expect(page.getByTestId("st-formats")).toContainText("12.345,6");
   });
 
-  test("one small link to the privacy and disclaimer section of the legal page, in the page's language", async ({ page }) => {
+  test("one legal link on the page: the footer's, in the page's language, and none inside the studio", async ({ page }) => {
     await ready(page);
-    const link = page.getByTestId("st-legal-link");
+    const link = page.getByTestId("legal-link");
     await expect(link).toHaveText("privacy and disclaimer");
-    await expect(link).toHaveAttribute("href", "/legal/?lang=en#app-privacy");
+    await expect(link).toHaveAttribute("href", "/legal/?lang=en");
+    await expect(page.getByTestId("st-legal-link")).toHaveCount(0);
+    await expect(page.getByTestId("studio").locator('a[href*="/legal/"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="/legal/"]')).toHaveCount(1);
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     for (const [lang, text] of [
       ["pt", "privacidade e aviso legal"],
@@ -340,7 +335,7 @@ test.describe("the studio", () => {
     ]) {
       await page.keyboard.press("l"); // [L] cycles the page language: the link follows it
       await expect(link).toHaveText(text as string);
-      await expect(link).toHaveAttribute("href", `/legal/?lang=${lang}#app-privacy`);
+      await expect(link).toHaveAttribute("href", `/legal/?lang=${lang}`);
     }
   });
 

@@ -19,6 +19,7 @@
 </head>
 <body>
   <header class="pg-bar">
+    <div class="pg-top">
     <p class="prompt"><img class="mark" src="/mark-white.svg" alt="" aria-hidden="true" width="28" height="28"><span class="path">C:\MOQ1\PLAYGROUND&gt;</span> <span data-i18n="promptText">twin in your browser, app next to it</span><span class="caret" aria-hidden="true"></span></p>
     <nav class="menu" aria-label="playground">
       <a id="back" href="https://github.com/MOQ1-dev" data-testid="back-link"><span class="key">[B]</span> <span data-i18n="back">back to MOQ1.dev</span></a>
@@ -32,6 +33,7 @@
       <button type="button" id="real-toggle" data-testid="real-toggle" aria-pressed="false" aria-controls="real-root" hidden><span class="key">[R]</span> <span data-i18n="realToggle">real band</span></button>
       <button type="button" id="lang" data-testid="lang-switch" data-i18n-aria="langAria"><span class="key">[L]</span> <span data-i18n="langLabel">language:</span> <span id="lang-now">EN</span></button>
     </nav>
+    </div>
     <p class="banner" role="note" data-testid="sim-banner" data-i18n="simBanner">simulated: every value here comes from the twin running in your browser. nothing is measured. wellness readings only.</p>
     <p class="note" id="translation-note" data-testid="translation-note" hidden></p>
     <p class="status" id="status" role="status" aria-live="polite" data-testid="status"></p>
@@ -49,18 +51,10 @@
       <div id="device-root"></div>
     </section>
     <section class="pane pane-app" id="pane-app" role="tabpanel" aria-labelledby="tab-app" data-testid="pane-app">
-      <div class="app-split">
-        <div id="studio-root" data-testid="studio-root"></div>
-        <div id="app-live" role="region" aria-labelledby="app-caption" data-testid="app-live">
-          <p class="app-caption" id="app-caption" data-testid="app-caption" data-i18n="appCaption">the app on the twin, over the spec's bytes: the one start building makes</p>
-          <div class="phone">
-            <iframe id="app-frame" data-testid="app-frame" data-i18n-title="frameTitle" title="the app, talking to the simulated device"></iframe>
-          </div>
-        </div>
-      </div>
+      <div id="studio-root" data-testid="studio-root"></div>
     </section>
   </main>
-  <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">disclaimer and privacy</a></p></footer>
+  <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">privacy and disclaimer</a></p></footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

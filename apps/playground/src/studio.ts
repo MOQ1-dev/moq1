@@ -6,13 +6,14 @@
 // save, agent prompt, CLI command), a chunk of its own loaded the first time it opens.
 //
 // This file is its own chunk (budgeted in scripts/check-size.mjs), loaded by the page right after it
-// starts the twin, so the page shell does not carry it and the hosted app works if it never loads.
+// starts the twin, so the page shell does not carry it and the device side works if it never loads.
 // Every choice lives in the URL fragment (studio/state.ts), written once the builder changes
 // something; the logo stays in memory. Nothing is sent anywhere.
 //
-// The preview reads the twin's state directly (snapshot, sleep log, step days); it does not speak the
-// protocol. The hosted app next to it (the page's #app-live frame) is the one that talks to the twin
-// over the spec's bytes.
+// The preview is the one app on the page. Heart rate, steps, battery and link come over the spec's
+// bytes: the page's AppLink (applink.ts) asks the twin through the SDK client and setLink() lays its
+// values over the twin's snapshot (real band values, when connected, go on top of both). Sleep and
+// history it still reads from the twin's state directly.
 
 import "../../../design/generated/tokens.css";
 import "../../../design/generated/fonts/fonts.css";
@@ -80,6 +81,9 @@ export interface StudioHandle {
   /** Values from the real band laid over the twin's (heart rate, steps, battery, link...), or null
    *  to follow the twin again. Sleep, history and recordings stay the twin's. */
   setLive(live: Partial<Snapshot> | null): void;
+  /** Values the preview read from the twin over the spec's bytes (applink.ts), laid over the twin's
+   *  snapshot; the real band's (setLive) win while the preview follows a band. */
+  setLink(link: Partial<Snapshot> | null): void;
   /** Open or close the "start building" panel (the [S] key); opening puts focus on its button. */
   toggleBuild(): void;
   dispose(): void;
@@ -207,7 +211,6 @@ class Studio implements StudioHandle {
   private readonly logoRemove = h("button", { type: "button", "data-testid": "st-logo-remove", hidden: true });
   private readonly countrySelect = h("select", { id: `${this.id}-country`, "data-testid": "st-country" });
   private readonly formatsLine = h("p", { class: "st-formats", "data-testid": "st-formats" });
-  private readonly legalLink = h("a", { class: "st-legal", "data-testid": "st-legal-link" });
   private readonly frame = h("div", { class: "st-frame", "data-testid": "st-frame" });
   private readonly frameTime = h("span", { class: "st-time", "aria-hidden": "true" });
   private readonly app = h("div", { class: "st-app", role: "region", tabindex: 0, "data-testid": "st-app" });
@@ -217,6 +220,7 @@ class Studio implements StudioHandle {
   private readonly appToday = h("p", { class: "st-today", "data-testid": "st-today" });
   private readonly liveNote = h("p", { class: "st-live-note", hidden: true, "data-testid": "st-live-note" });
   private live: Partial<Snapshot> | null = null;
+  private link: Partial<Snapshot> | null = null;
   private readonly appBody = h("div", { class: "st-modules", "data-testid": "st-modules" });
   private readonly appEmpty = h("p", { class: "st-empty", "data-testid": "st-empty" });
   private readonly templateName = h("strong", { "data-testid": "st-template" });
@@ -268,6 +272,7 @@ class Studio implements StudioHandle {
     this.session?.host.unsubscribe(this.onEvent);
     this.session = session;
     this.snap = null;
+    this.link = null; // the new twin's bytes come through main.ts once its link is up
     this.workout = { state: "idle", startedAt: 0, elapsedS: 0, sum: 0, count: 0, max: null };
     if (session) {
       const caps = CAPABILITIES[session.deviceId as DeviceId];
@@ -305,10 +310,17 @@ class Studio implements StudioHandle {
     else this.tick(true);
   }
 
-  /** The twin's last state, with the real band's values over it while the preview follows the band. */
+  setLink(link: Partial<Snapshot> | null): void {
+    this.link = link;
+    this.schedule();
+  }
+
+  /** The twin's last state, with what the bytes said over it, and the real band's values over both
+   *  while the preview follows the band. */
   private view(): Snapshot | null {
     const base = this.snap ?? this.session?.host.snapshot() ?? null;
-    return base && this.live ? { ...base, ...this.live } : base;
+    if (!base) return null;
+    return { ...base, ...(this.link ?? {}), ...(this.live ?? {}) };
   }
 
   private t(key: Key, p?: Record<string, string | number>): string {
@@ -341,7 +353,6 @@ class Studio implements StudioHandle {
     for (const apply of this.relabel) apply();
     this.fillCountries();
     this.fillPicker();
-    this.legalLink.setAttribute("href", `/legal/?lang=${this.lang}#app-privacy`);
   }
 
   /** A template's own words (title, summary, app name) in a language; the starter's come from the tables. */
@@ -537,8 +548,10 @@ class Studio implements StudioHandle {
       h("span", { class: "st-island" }),
     );
     this.frame.append(chrome, this.app, badge, h("span", { class: "st-homebar", "aria-hidden": "true" }));
-    const note = this.lab(h("p", { class: "st-note" }), "previewNote");
-    const stage = h("div", { class: "st-stage" }, this.frame, note);
+    // the note is as wide as the studio, under the preview and the panel (in the narrow stage it took
+    // five lines of the preview's height)
+    const note = this.lab(h("p", { class: "st-note", "data-testid": "st-note" }), "previewNote");
+    const stage = h("div", { class: "st-stage" }, this.frame);
 
     // footer: platform and country
     const platforms = this.radioGroup("platform", "platformLabel", PLATFORMS, (v) => `pf_${v}` as Key, (v) => {
@@ -555,7 +568,6 @@ class Studio implements StudioHandle {
       { class: "st-foot", "data-testid": "st-foot" },
       platforms,
       h("div", { class: "st-country" }, countryLabel, this.countrySelect, this.formatsLine, this.alsoLine),
-      h("p", { class: "st-legal-row" }, this.lab(this.legalLink, "legalLink")),
     );
 
     return h(
@@ -569,6 +581,7 @@ class Studio implements StudioHandle {
       this.buildSlot,
       this.msg,
       h("div", { class: "st-body" }, panel, stage),
+      note,
       foot,
     );
   }
@@ -1142,7 +1155,8 @@ class Studio implements StudioHandle {
     }
 
     const props: Partial<Record<ModuleId, unknown>> = {
-      hr: { bpm: s.link_up ? s.heart_rate : null, state: s.link_up ? "measuring" : "stale" },
+      // over the bytes a 0 means "no reading" (not worn, or still measuring): show it as empty
+      hr: { bpm: s.link_up && s.worn && s.heart_rate > 0 ? s.heart_rate : null, state: s.link_up ? "measuring" : "stale" },
       steps: { steps: s.steps, goal: STEP_GOAL },
       goals: { label: this.at("goalSteps"), value: s.steps, goal: STEP_GOAL },
       alerts: { items: this.alerts(s) },

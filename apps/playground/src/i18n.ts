@@ -31,12 +31,11 @@ const en = {
   tabDevice: "device",
   tabApp: "app config",
   deviceHeading: "device twin",
-  appCaption: "the app on the twin, over the spec's bytes: the one start building makes",
+  logApp: "the in rows are the app config preview asking the twin over the spec's bytes (the SDK codec): the same requests its app sends a real band.",
   studioLoading: "opening the studio...",
   studioLoadFail: "could not open the studio in this browser.",
   realToggle: "real band",
   realLoadFail: "could not open the real band panel in this browser.",
-  frameTitle: "the app, talking to the simulated device",
   loading: "starting the twin...",
   loadFail: "could not start the twin in this browser.",
   valuesHeading: "live values",
@@ -102,7 +101,7 @@ const en = {
   findDevice: "find device: the app asked the device to signal",
   twinRefused: "the twin refused: {message}",
   legal: "wellness, not medical · provided as-is ·",
-  legalLink: "disclaimer and privacy",
+  legalLink: "privacy and disclaimer",
 };
 
 export type Key = keyof typeof en;
@@ -134,12 +133,11 @@ const pt: Table = {
   tabDevice: "dispositivo",
   tabApp: "configuração do app",
   deviceHeading: "gêmeo digital do dispositivo",
-  appCaption: "o app no gêmeo, pelos bytes da especificação: o mesmo que “começar a construir” gera",
+  logApp: "as linhas in são a prévia do app config pedindo ao gêmeo pelos bytes da especificação (o codec do SDK): os mesmos pedidos que o app configurado envia a uma pulseira real.",
   studioLoading: "abrindo o estúdio...",
   studioLoadFail: "não foi possível abrir o estúdio neste navegador.",
   realToggle: "pulseira real",
   realLoadFail: "não foi possível abrir o painel da pulseira real neste navegador.",
-  frameTitle: "o app, conversando com o dispositivo simulado",
   loading: "iniciando o gêmeo digital...",
   loadFail: "não foi possível iniciar o gêmeo digital neste navegador.",
   valuesHeading: "valores ao vivo",
@@ -205,7 +203,7 @@ const pt: Table = {
   findDevice: "encontrar dispositivo: o app pediu que o dispositivo sinalize",
   twinRefused: "o gêmeo digital recusou: {message}",
   legal: "bem-estar, não médico · fornecido no estado em que se encontra ·",
-  legalLink: "aviso legal e privacidade",
+  legalLink: "privacidade e aviso legal",
 };
 
 const es: Table = {
@@ -234,12 +232,11 @@ const es: Table = {
   tabDevice: "dispositivo",
   tabApp: "configuración de la app",
   deviceHeading: "gemelo digital del dispositivo",
-  appCaption: "la app en el gemelo, con los bytes de la especificación: la misma que genera “empezar a construir”",
+  logApp: "las filas in son la vista previa de app config pidiendo al gemelo con los bytes de la especificación (el códec del SDK): las mismas peticiones que su app envía a una pulsera real.",
   studioLoading: "abriendo el estudio...",
   studioLoadFail: "no se pudo abrir el estudio en este navegador.",
   realToggle: "pulsera real",
   realLoadFail: "no se pudo abrir el panel de la pulsera real en este navegador.",
-  frameTitle: "la app, hablando con el dispositivo simulado",
   loading: "iniciando el gemelo digital...",
   loadFail: "no se pudo iniciar el gemelo digital en este navegador.",
   valuesHeading: "valores en vivo",
@@ -305,7 +302,7 @@ const es: Table = {
   findDevice: "buscar dispositivo: la app pide que el dispositivo vibre o se ilumine",
   twinRefused: "el gemelo digital lo rechazó: {message}",
   legal: "bienestar, no médico · proporcionado tal cual ·",
-  legalLink: "aviso legal y privacidad",
+  legalLink: "privacidad y aviso legal",
 };
 
 const fr: Table = {
@@ -334,12 +331,11 @@ const fr: Table = {
   tabDevice: "appareil",
   tabApp: "configuration de l'app",
   deviceHeading: "jumeau numérique de l'appareil",
-  appCaption: "l'app sur le jumeau, avec les octets de la spécification : celle que génère « commencer à construire »",
+  logApp: "les lignes in sont l'aperçu d'app config qui interroge le jumeau avec les octets de la spécification (le codec du SDK) : les mêmes requêtes que son app envoie à un vrai bracelet.",
   studioLoading: "ouverture du studio...",
   studioLoadFail: "impossible d'ouvrir le studio dans ce navigateur.",
   realToggle: "bracelet réel",
   realLoadFail: "impossible d'ouvrir le panneau du bracelet réel dans ce navigateur.",
-  frameTitle: "l'app, en dialogue avec l'appareil simulé",
   loading: "démarrage du jumeau numérique...",
   loadFail: "impossible de démarrer le jumeau numérique dans ce navigateur.",
   valuesHeading: "valeurs en direct",
@@ -405,7 +401,7 @@ const fr: Table = {
   findDevice: "trouver l'appareil : l'app a demandé à l'appareil de se signaler",
   twinRefused: "le jumeau numérique a refusé : {message}",
   legal: "bien-être, pas médical · fourni tel quel ·",
-  legalLink: "avertissement et confidentialité",
+  legalLink: "confidentialité et avertissement",
 };
 
 export const STRINGS: Record<Lang, Table> = { en, pt, es, fr };

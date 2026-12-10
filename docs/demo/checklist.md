@@ -29,7 +29,7 @@ for the [10-minute script](script.md). everything except the front door runs loc
   (`http://127.0.0.1:8000/playground/`, whose right side is the studio) between the app and the
   ring device page.
 - [ ] local copy of the front door ready: `node apps/playground/scripts/serve-site.mjs 8000`, then
-  http://127.0.0.1:8000/playground/: the playground opens with the app in its frame (this is the
+  http://127.0.0.1:8000/playground/: the playground opens with the app config preview (this is the
   browser fallback in the [script](script.md)). a plain `python3 -m http.server -d site` shows the
   front door but not the playground or the app. the command must print
   `serve-site: http://127.0.0.1:8000/ ...`; if it exits with no line, the clone is under a linked
@@ -37,13 +37,15 @@ for the [10-minute script](script.md). everything except the front door runs loc
 - [ ] **studio segment** (4b in the [script](script.md)): open each of its links once on the
   local copy and once on https://moq1.dev/playground/ (the live site has the studio once this
   version is published). check: the plain playground link shows **app config** on the right with
-  the hosted app in its phone frame, no fragment in the address and no tab to switch;
+  its preview (the one app on the page, no hosted app in a phone frame), no fragment in the
+  address and no tab to switch on a wide window; play a recording and check that the packet log's
+  **in** rows appear (the preview asking the twin);
   `#studio&t=gym` shows "peak club" on a dark (night) app; **[↑]** on trainer view moves it up the
   screen (the preview and `m=` in the address follow); `&th=clear` turns it light; `&pf=ios`
-  shows the phone frame with the "preview" badge under the app, not over it; **[S]** opens
+  shows the studio's phone frame with the "preview" badge under the app, not over it; **[S]** opens
   **start building** -> **copy agent prompt** says "agent prompt copied" (on another address than
   `127.0.0.1` or `https://`, the browser may refuse the clipboard: the panel then shows the text to
-  copy by hand). the small **privacy and disclaimer** link under the preview opens the disclaimer
+  copy by hand). the one **privacy and disclaimer** link in the page footer opens the disclaimer
   page. press **play sample** once: the twin plays "workout" at 10x.
 - [ ] optional: `npm --prefix apps/playground run e2e` walks the browser steps of the script on the
   in-browser twin (`apps/playground/e2e/demo-path.spec.ts`) and the studio (`studio.spec.ts`,
@@ -78,5 +80,5 @@ for the [10-minute script](script.md). everything except the front door runs loc
 | **the twin crashes** | press Ctrl-C if needed and run `uv run moq1 demo` again. reload the panel and the app tab. |
 | **the MCP server is not attached** | start `uv run moq1 demo` before the agent's MCP server (it attaches to a running twin; otherwise it starts its own on 4242 and the panel will not match). restart the MCP server from the agent. |
 | **the manual does not open** | open the README from the checkout. |
-| **the studio does not load** (blank right side of the page under "app config", the phone frame still works) | reload the page with the step's link from segment 4b; if the local copy fails, use the same link on https://moq1.dev/playground/. still nothing: skip 4b, say "the studio builds this same app from a template", and go on to segment 5. |
+| **the studio does not load** (blank right side of the page under "app config"; the device side still works) | reload the page with the step's link from segment 4b; if the local copy fails, use the same link on https://moq1.dev/playground/. still nothing: skip 4b, say "the studio builds this same app from a template", and go on to segment 5. |
 | **the clipboard refuses the agent prompt** | the panel shows the prompt in a box: select it and copy by hand, or show it on screen and skip the paste. |

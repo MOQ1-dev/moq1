@@ -1,10 +1,10 @@
 /* The studio. Its controls keep the page's terminal look (page.css); the preview inside the frame
    is the app, drawn with the design tokens (--moq-*) and the shared widgets. */
 
-.st { border: 1px solid #333; padding: 10px 12px 14px; }
-.st-heading { margin-bottom: 4px; }
-.st-intro { color: #888; font-size: 0.9em; }
-.st-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 4px 0 8px; }
+.st { border: 1px solid #333; padding: 8px 12px 10px; }
+.st-heading { margin-bottom: 2px; }
+.st-intro { color: #888; font-size: 0.85em; }
+.st-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin: 2px 0 6px; }
 .st-tpl strong { color: #fff; font-weight: normal; }
 .st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-build { border: 1px solid #555; padding: 8px 10px; margin: 0 0 10px; }
@@ -46,8 +46,41 @@
 .st-hint { display: block; color: #888; font-size: 0.85em; margin: 6px 0 0; }
 .st-hint[hidden] { display: none; }
 
-.st-body { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 1279px) { .st-body { grid-template-columns: minmax(0, 1fr); } }
+/* The studio follows its own width (the root is the container): the feature panel next to the preview
+   when there is room, under it otherwise (the preview first: it is the app). From 900 px of window the
+   studio fills the height it is given (page.css) and the preview takes what is left of it; the feature
+   panel scrolls inside itself there, since 22 features never fit next to a phone frame. */
+#studio-root { container: studio / inline-size; }
+.st-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.st-body > .st-stage { order: -1; }
+@container studio (min-width: 520px) {
+  .st-body { grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); }
+  .st-body > .st-stage { order: 0; }
+}
+@media (min-width: 900px) {
+  .st { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+  .st > * { flex: none; }
+  .st > .st-body { flex: 1 1 0; min-height: 300px; align-items: stretch; }
+  .st-panel { overflow: auto; min-height: 0; }
+  .st-stage { min-height: 0; }
+  .st .st-stage .st-frame { flex: 1 1 0; min-height: 0; height: auto; max-height: 760px; }
+  .st .st-stage .st-frame:not([data-platform="web"]) { width: auto; aspect-ratio: 9 / 18; max-width: 100%; }
+}
+@media (max-width: 899px) {
+  .st .st-stage .st-frame { height: min(600px, 72vh); }
+  .st .st-stage .st-frame:not([data-platform="web"]) { height: min(720px, 76vh); width: auto; aspect-ratio: 9 / 18; max-width: 100%; }
+}
+.st-intro { margin-bottom: 4px; }
+/* a short desktop window (1280x720): the preview needs the height more than the two explaining lines,
+   which the picker's cards and the README say as well */
+@media (min-width: 1200px) and (max-height: 760px) {
+  .st-intro, .st-tpl-summary { display: none; }
+  .st-top { font-size: 0.92em; }
+  .st-top button { padding: 1px 6px; }
+  .st-panel { padding: 6px 8px; }
+  .st-tabs { margin-bottom: 6px; }
+  .st-switches li { padding: 1px 0; }
+}
 
 /* left panel */
 .st-panel { border: 1px solid #333; padding: 8px 10px; min-width: 0; }
@@ -80,7 +113,7 @@
 
 /* centre: the frame and the app in it */
 .st-stage { min-width: 0; display: flex; flex-direction: column; align-items: center; }
-.st-note { color: #888; font-size: 0.85em; margin-top: 8px; text-align: center; }
+.st-note { color: #888; font-size: 0.8em; margin: 6px 0 0; }
 .st-frame {
   position: relative; display: flex; flex-direction: column; overflow: hidden;
   background: #1a1a1a; border: 1px solid #444; width: 100%; max-width: 720px; height: 600px;
@@ -191,13 +224,13 @@
 
 /* footer: platform, country, compliance */
 .st-foot {
-  display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto); gap: 10px 18px;
-  border-top: 1px solid #333; margin-top: 12px; padding-top: 10px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 18px;
+  border-top: 1px solid #333; margin-top: 8px; padding-top: 6px; align-items: start;
 }
-@media (max-width: 1279px) { .st-foot { grid-template-columns: minmax(0, 1fr); } }
-.st-country { display: flex; flex-direction: column; gap: 4px; }
+@container studio (min-width: 520px) { .st-foot { grid-template-columns: minmax(0, auto) minmax(0, 1fr); } }
+.st-foot .st-radios { margin: 0; }
+.st-country { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 8px; }
 .st-country label { color: #55ffff; }
 .st-country select { width: 100%; max-width: 22em; }
-.st-formats { color: #aaa; font-size: 0.85em; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-.st-legal-row { margin: 0; font-size: 0.9em; }
-.st-legal { color: #55ff55; }
+.st-country .st-formats { grid-column: 1 / -1; }
+.st-formats { color: #aaa; font-size: 0.85em; margin: 0; font-variant-numeric: tabular-nums; }

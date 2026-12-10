@@ -1,12 +1,11 @@
-// The Playground page: one shared twin, the device on the left, the app in a phone frame on the
-// right. The page shell is small; the twin, the SDK and the recordings load on demand (session.ts).
+// The Playground page: one shared twin, the device on the left, the app config on the right. The app
+// config's preview is the one app on the page: it talks to the twin over the spec's bytes (applink.ts,
+// started with the session) and reacts to everything done on the device side. The page shell is small;
+// the twin, the SDK and the recordings load on demand (session.ts).
 //
-// Contract with the hosted app (see README.md):
-//   - window.moq1Playground = { host, deviceId } is set BEFORE the app frame loads;
-//   - the frame's address is /app/?twin=parent&device=<id>&lang=<code>&embed=1;
-//   - a language change is posted to the frame: { type: "moq1:lang", lang };
-//   - a device switch stops the old host, creates the new one, updates window.moq1Playground and
-//     loads the frame again.
+// window.moq1Playground = { host, deviceId } holds the shared twin (the e2e tests read it, and a
+// white-label app opened with ?twin=parent in a frame of this page would find it there); a device switch
+// stops the old host and its preview link, creates the new ones and updates it.
 
 import type { Lang as WidgetLang } from "@moq1/widgets";
 import "./page.css";
@@ -46,9 +45,9 @@ let panel: DevicePanel | null = null;
 let generation = 0;
 let wantedMode: ViewMode | "auto" = forcedMode;
 
-// The app side is one view, "app config": the studio, with the hosted app next to it. The studio is its
-// own chunk, loaded at page start right after the twin; its state lives in the URL fragment (#studio&...),
-// written once the builder changes something. If the chunk never loads, the hosted app still works.
+// The app side is one view, "app config": the studio and its preview. The studio is its own chunk,
+// loaded at page start right after the twin; its state lives in the URL fragment (#studio&...), written
+// once the builder changes something. If the chunk never loads, the device side still works.
 // (the same test as wantsStudio in studio/state.ts, repeated here so the shell does not import it)
 const wantsStudio = () => new URLSearchParams(location.hash.slice(1)).has("studio");
 let studio: StudioHandle | null = null;
@@ -75,11 +74,6 @@ function writeAddress(): void {
   url.searchParams.set("device", deviceId);
   if (forcedMode !== "auto") url.searchParams.set("view", forcedMode);
   history.replaceState(null, "", url.pathname + url.search + url.hash);
-}
-
-function appUrl(): string {
-  const q = new URLSearchParams({ twin: "parent", device: deviceId, lang, embed: "1" });
-  return `/app/?${q.toString()}`;
 }
 
 // --- language
@@ -111,12 +105,6 @@ function applyLang(): void {
 function setLang(next: Lang): void {
   lang = next;
   applyLang();
-  postLang();
-}
-
-function postLang(): void {
-  const frame = $<HTMLIFrameElement>("app-frame");
-  frame.contentWindow?.postMessage({ type: "moq1:lang", lang }, location.origin);
 }
 
 // --- device picker and view toggles
@@ -141,10 +129,15 @@ async function pickMode(mode: ViewMode): Promise<void> {
   await panel?.setMode(mode);
 }
 
-// --- the shared twin and the app frame
+// --- the shared twin and the preview's link to it
 
-function blankFrame(): void {
-  $<HTMLIFrameElement>("app-frame").setAttribute("src", "about:blank");
+let unlink: (() => void) | null = null;
+
+/** The preview follows what the bytes say (heart rate, steps, battery, link...). */
+function followLink(next: Session): void {
+  unlink?.();
+  studio?.setLink(next.appLink.current());
+  unlink = next.appLink.on((overlay) => studio?.setLink(overlay));
 }
 
 async function start(): Promise<void> {
@@ -159,7 +152,6 @@ async function start(): Promise<void> {
       return;
     }
     session = next;
-    // The app finds the twin here, so this comes before the frame gets its address.
     window.moq1Playground = { host: next.host, deviceId };
     status.textContent = "";
     panel = new DevicePanel($("device-root"), {
@@ -171,12 +163,10 @@ async function start(): Promise<void> {
       onMode: showMode,
     });
     studio?.setSession({ host: next.host, deviceId });
-    const frame = $<HTMLIFrameElement>("app-frame");
-    frame.setAttribute("src", appUrl());
+    followLink(next);
   } catch (err) {
     if (mine !== generation) return;
     console.error("Playground: the twin did not start", err);
-    blankFrame();
     status.textContent = t("loadFail");
   }
 }
@@ -186,7 +176,8 @@ async function switchDevice(id: string): Promise<void> {
   deviceId = id;
   real?.setDevice(id); // a band read with the old spec is let go
   generation += 1; // a start that is still loading gives up
-  blankFrame(); // the app lets go of the old host before it is stopped
+  unlink?.();
+  unlink = null;
   panel?.dispose();
   panel = null;
   studio?.setSession(null);
@@ -223,7 +214,7 @@ function bindTabs(): void {
   }
 }
 
-// --- the app side: the studio (the hosted app is already in the page, next to it)
+// --- the app side: the studio
 
 function loadStudio(): Promise<StudioHandle | null> {
   studioLoad ??= (async () => {
@@ -238,6 +229,7 @@ function loadStudio(): Promise<StudioHandle | null> {
       const { createStudio } = await import("./studio.ts");
       wait.remove();
       studio = createStudio(root, { lang, session: session ? { host: session.host, deviceId } : null });
+      if (session) followLink(session);
       if (realLive) studio.setLive(realLive);
       return studio;
     } catch (err) {
@@ -339,8 +331,6 @@ bindKeys();
 $("lang").addEventListener("click", () => setLang(nextLang(lang)));
 $("mode-3d").addEventListener("click", () => void pickMode("3d"));
 $("mode-2d").addEventListener("click", () => void pickMode("2d"));
-// Once the app is loaded it may not have seen an earlier language message: tell it again.
-$<HTMLIFrameElement>("app-frame").addEventListener("load", postLang);
 applyLang();
 void start();
 void loadStudio(); // right after the twin starts: the studio is the app side, not a click away

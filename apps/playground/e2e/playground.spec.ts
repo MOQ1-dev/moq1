@@ -2,14 +2,19 @@
 // site/_headers (so the real Content-Security-Policy applies). Needs `npm run build` here and
 // `npm run build:site` in apps/whitelabel-web first (see README.md).
 //
-// Tests marked "[app]" need the hosted app in site/app/ and its in-browser twin transport.
+// The page has no hosted app: the app config studio's preview is the one app, and it talks to the
+// twin over the spec's bytes. The tests marked "[app]" read that preview; the standalone white-label
+// app at /app/ (site/app/) is still checked on its own.
 // Everything runs in the browser: the twin is the page's own, there is no server to start.
 
 import { expect, test, type Page } from "@playwright/test";
 import { createDeviceCodec } from "../../../sdk/ts/src/index";
 
 const heartRate = (page: Page) => page.evaluate(() => window.moq1Playground?.host.snapshot().heart_rate);
-const app = (page: Page) => page.frameLocator('[data-testid="app-frame"]');
+/** A module of the preview, and the pieces the tests read. */
+const preview = (page: Page, id: string) => page.locator(`[data-testid="st-modules"] > [data-module="${id}"]`);
+const bpm = (page: Page) => preview(page, "hr").locator(".moq-w-big");
+const LAYOUT = "#studio&m=hr.steps.alerts.device";
 
 /** The page is ready when the twin exists and the device view has drawn. */
 async function open(page: Page, query = ""): Promise<void> {
@@ -18,23 +23,24 @@ async function open(page: Page, query = ""): Promise<void> {
   await expect.poll(() => page.evaluate(() => Boolean(window.moq1Playground))).toBe(true);
 }
 
-async function appConnected(page: Page): Promise<void> {
-  await expect(app(page).getByTestId("link-status")).toHaveAttribute("data-state", "connected");
+/** The preview's link is up: the device widget says connected and a reading came back as bytes. */
+async function previewUp(page: Page): Promise<void> {
+  await expect(preview(page, "device").locator(".moq-w-link")).toHaveClass(/moq-w-link-connected/);
+  await expect(bpm(page)).toHaveText(/^\d+$/);
 }
 
 test.describe("the page", () => {
-  test("shows the split view: the device on the left, the app in a phone frame on the right", async ({ page }) => {
+  test("shows the split view: the device on the left, the app config with its preview on the right, and no iframe", async ({ page }) => {
     await open(page, "?view=2d");
     const device = await page.getByTestId("pane-device").boundingBox();
-    const phone = await page.getByTestId("app-frame").boundingBox();
-    expect(device && phone).toBeTruthy();
-    expect(device!.x + device!.width).toBeLessThanOrEqual(phone!.x + 1);
-    await expect(page.getByTestId("app-frame")).toBeVisible();
-    // the contract: the twin is shared and the frame is told which device and which language
-    const src = await page.getByTestId("app-frame").getAttribute("src");
-    expect(src).toContain("/app/?");
-    const q = new URL(src!, "http://x").searchParams;
-    expect(Object.fromEntries(q)).toMatchObject({ twin: "parent", device: "band-qc-01", embed: "1" });
+    const config = await page.getByTestId("pane-app").boundingBox();
+    expect(device && config).toBeTruthy();
+    expect(device!.x + device!.width).toBeLessThanOrEqual(config!.x + 1);
+    await expect(page.getByTestId("studio")).toBeVisible();
+    await expect(page.getByTestId("st-app")).toBeVisible();
+    // the hosted app is gone: no frame, no frame test ids
+    await expect(page.locator("iframe")).toHaveCount(0);
+    for (const gone of ["app-frame", "app-live", "app-caption"]) await expect(page.getByTestId(gone)).toHaveCount(0);
     await expect(page.getByTestId("sim-banner")).toContainText("simulated");
     await expect(page.getByTestId("tab-device")).toBeHidden(); // the tabs are for narrow screens
   });
@@ -175,8 +181,6 @@ test.describe("the page", () => {
     await expect(page.getByTestId("view")).toHaveAttribute("data-view", "2d");
     await expect(page.locator('[data-testid="view"] svg.mq-svg')).toHaveAttribute("aria-label", "ring");
     expect(new URL(page.url()).searchParams.get("device")).toBe("ring-qc-01");
-    const src = await page.getByTestId("app-frame").getAttribute("src");
-    expect(new URL(src!, "http://x").searchParams.get("device")).toBe("ring-qc-01");
   });
 
   test("?device= picks the device at load", async ({ page }) => {
@@ -344,30 +348,47 @@ test.describe("the page", () => {
     await open(page, "?view=2d");
     await expect(page.getByTestId("legal")).toContainText("wellness, not medical · provided as-is ·");
     const link = page.getByTestId("legal-link");
-    await expect(link).toHaveText("disclaimer and privacy");
+    await expect(link).toHaveText("privacy and disclaimer");
     await expect(link).toHaveAttribute("href", "/legal/?lang=en");
     await page.getByTestId("lang-switch").click();
-    await expect(link).toHaveText("aviso legal e privacidade");
+    await expect(link).toHaveText("privacidade e aviso legal");
     await expect(link).toHaveAttribute("href", "/legal/?lang=pt");
   });
 
-  test("?lang=fr starts in French, in the page and in the frame's address", async ({ page }) => {
-    await open(page, "?view=2d&lang=fr");
-    await expect(page.getByTestId("sim-banner")).toContainText("simulé");
-    const src = await page.getByTestId("app-frame").getAttribute("src");
-    expect(new URL(src!, "http://x").searchParams.get("lang")).toBe("fr");
+  test("exactly one link to the legal page on the whole page: the footer's", async ({ page }) => {
+    await open(page, "?view=2d");
+    await expect(page.locator('a[href*="/legal/"]')).toHaveCount(1);
+    await expect(page.locator('a[href*="/legal/"]')).toHaveText("privacy and disclaimer");
+    await expect(page.locator("footer").locator('a[href*="/legal/"]')).toHaveCount(1);
+    await expect(page.getByTestId("legal-link")).toHaveText("privacy and disclaimer");
+    await expect(page.getByTestId("studio").locator('a[href*="/legal/"]')).toHaveCount(0);
   });
 
-  test("narrow screens get two tabs, and switching them does not reload the app frame", async ({ page }) => {
+  test("the page has no iframe at all", async ({ page }) => {
+    await open(page, "?view=2d");
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await page.getByTestId("device-select").selectOption("ring-qc-01");
+    await page.getByTestId("lang-switch").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+
+  test("?lang=fr starts in French, in the page and in the preview", async ({ page }) => {
+    await open(page, `?view=2d&lang=fr${LAYOUT}`);
+    await expect(page.getByTestId("sim-banner")).toContainText("simulé");
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "fr");
+    await expect(preview(page, "device").locator(".moq-w-link")).toHaveText("connecté");
+  });
+
+  test("narrow screens get two tabs, and switching them does not redraw the preview", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "?view=2d");
     await expect(page.getByTestId("tab-device")).toBeVisible();
     await expect(page.getByTestId("tab-app")).toBeVisible();
     await expect(page.getByTestId("pane-device")).toBeVisible();
     await expect(page.getByTestId("pane-app")).toBeHidden();
-    // mark the frame's document: a reload would lose the mark
+    // mark the preview's element: drawing it again would lose the mark
     await page.evaluate(() => {
-      (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name = "kept";
+      (document.querySelector('[data-testid="st-app"]') as HTMLElement & { __kept?: string }).__kept = "kept";
     });
     await page.getByTestId("tab-app").click();
     await expect(page.getByTestId("pane-app")).toBeVisible();
@@ -376,7 +397,7 @@ test.describe("the page", () => {
     await page.getByTestId("tab-device").click();
     await expect(page.getByTestId("pane-device")).toBeVisible();
     await page.getByTestId("tab-app").click();
-    expect(await page.evaluate(() => (document.getElementById("app-frame") as HTMLIFrameElement).contentWindow!.name)).toBe("kept");
+    expect(await page.evaluate(() => (document.querySelector('[data-testid="st-app"]') as HTMLElement & { __kept?: string }).__kept)).toBe("kept");
   });
 
   test("the tabs work from the keyboard", async ({ page }) => {
@@ -485,97 +506,111 @@ test.describe("the front door", () => {
   });
 });
 
-test.describe("with the hosted app [app]", () => {
-  test("[app] the app connects to the shared twin", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
-    await expect(app(page).getByTestId("device-id")).toContainText("band-qc-01");
+test.describe("with the app config preview [app]", () => {
+  test("[app] the preview connects to the shared twin over the spec's bytes", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
+    // its start-up reads are `in` rows of the twin's log
+    const commands = await page.evaluate(() =>
+      (window.moq1Playground!.host.twin.log.toDicts() as unknown as { direction: string; command: string | null }[])
+        .filter((r) => r.direction === "in")
+        .map((r) => r.command),
+    );
+    for (const name of ["set_time", "battery", "realtime_start"]) expect(commands).toContain(name);
   });
 
-  test("[app] moving the heart-rate slider changes the heart rate in the app", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
+  test("[app] moving the heart-rate slider changes the heart rate in the preview", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
     await page.getByTestId("slider-heart_rate").fill("133");
-    await expect(app(page).getByTestId("live-hr")).toHaveText("133");
+    await expect(bpm(page)).toHaveText("133");
     await page.getByTestId("slider-heart_rate").fill("61");
-    await expect(app(page).getByTestId("live-hr")).toHaveText("61");
+    await expect(bpm(page)).toHaveText("61");
   });
 
-  test("[app] the app's requests show in the packet log with their decoded names", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
-    await expect(page.getByTestId("log-row").filter({ hasText: "realtime" }).first()).toBeVisible();
+  test("[app] the preview's requests show in the packet log with their decoded names", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
+    await expect(page.getByTestId("log-app-note")).toContainText("the in rows are the app config preview");
+    const live = page.getByTestId("log-row").filter({ hasText: "realtime" });
+    await expect(live.first()).toBeVisible();
+    const dirs = await live.evaluateAll((els) => els.map((e) => e.querySelector("td.dir")?.textContent ?? ""));
+    expect(dirs).toContain("in");
   });
 
-  test("[app] a fault shows in the app: not worn", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
+  test("[app] a fault shows in the preview: not worn", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
     await page.getByTestId("fault-not_worn").click();
-    await expect(app(page).getByTestId("banner-not-worn")).toBeVisible();
+    await expect(preview(page, "alerts")).toContainText("the band is not worn");
     await page.getByTestId("fault-not_worn").click();
-    await expect(app(page).getByTestId("banner-not-worn")).toBeHidden();
+    await expect(preview(page, "alerts")).not.toContainText("the band is not worn");
   });
 
-  test("[app] a dropped link shows in the app, which reconnects", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
+  test("[app] a dropped link shows in the preview, which reopens and asks again", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
+    const setTimes = () =>
+      page.evaluate(() => (window.moq1Playground!.host.twin.log.toDicts() as unknown as { direction: string; command: string | null }[]).filter((r) => r.direction === "in" && r.command === "set_time").length);
+    const before = await setTimes();
     await page.getByTestId("fault-disconnect").click();
-    await expect(app(page).getByTestId("link-log")).toContainText("reconnecting");
-    await appConnected(page);
+    await expect(page.getByTestId("val-link")).toHaveText("up", { timeout: 15_000 });
+    await expect.poll(setTimes, { timeout: 15_000 }).toBeGreaterThan(before);
+    await previewUp(page);
   });
 
-  test("[app] the language switch also changes the app in the frame", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "en");
+  test("[app] the language switch also changes the preview, in place", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "en");
     await page.getByTestId("lang-switch").click();
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "pt-BR");
-    await appConnected(page); // changed in place: no reconnect
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "pt-BR");
+    await expect(preview(page, "device").locator(".moq-w-link")).toHaveText("conectado"); // no reconnect needed
     await page.keyboard.press("l");
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "es");
   });
 
-  test("[app] one language switch: the embedded app has no picker, follows the page on load and after a reload", async ({ page }) => {
-    await open(page, "?view=2d&lang=fr");
-    await appConnected(page);
-    await expect(app(page).getByTestId("lang-switch")).toHaveCount(0);
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "fr");
-    await expect(app(page).getByTestId("link-status")).toHaveText("connecté");
-    // en <- fr: page and app at once
+  test("[app] one language switch: the preview follows the page on load and after a reload", async ({ page }) => {
+    await open(page, `?view=2d&lang=fr${LAYOUT}`);
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "fr");
+    await expect(preview(page, "device").locator(".moq-w-link")).toHaveText("connecté");
+    // en <- fr: page and preview at once
     await page.getByTestId("lang-switch").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "en");
     await page.getByTestId("lang-switch").click(); // pt
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "pt-BR");
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "pt-BR");
     // the choice is in the address: a reload keeps it for both halves
     expect(new URL(page.url()).searchParams.get("lang")).toBe("pt");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-    await appConnected(page);
-    await expect(app(page).locator("html")).toHaveAttribute("lang", "pt-BR");
-    await expect(app(page).getByTestId("lang-switch")).toHaveCount(0);
+    await expect(page.getByTestId("st-app")).toHaveAttribute("lang", "pt-BR");
   });
 
-  test("[app] switching to the ring loads the app for the ring", async ({ page }) => {
-    await open(page, "?view=2d");
-    await appConnected(page);
+  test("[app] switching to the ring restarts the preview on the ring's twin", async ({ page }) => {
+    await open(page, `?view=2d${LAYOUT}`);
+    await previewUp(page);
     await page.getByTestId("device-select").selectOption("ring-qc-01");
-    await expect(app(page).getByTestId("device-id")).toContainText("ring-qc-01");
-    await appConnected(page);
+    await expect.poll(() => page.evaluate(() => window.moq1Playground?.deviceId)).toBe("ring-qc-01");
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window.moq1Playground!.host.twin.log.toDicts() as unknown as { direction: string; command: string | null }[]).some((r) => r.direction === "in" && r.command === "set_time")),
+      )
+      .toBe(true);
     await page.getByTestId("slider-heart_rate").fill("97");
-    await expect(app(page).getByTestId("live-hr")).toHaveText("97");
+    await expect(bpm(page)).toHaveText("97");
   });
 
-  test("[app] on a narrow screen the app stays connected across tab switches", async ({ page }) => {
+  test("[app] on a narrow screen the preview stays connected across tab switches", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, "?view=2d");
+    await open(page, `?view=2d${LAYOUT}`);
     await page.getByTestId("tab-app").click();
-    await appConnected(page);
+    await previewUp(page);
     await page.getByTestId("tab-device").click();
     await page.getByTestId("slider-heart_rate").fill("101");
     await page.getByTestId("tab-app").click();
-    await appConnected(page);
-    await expect(app(page).getByTestId("live-hr")).toHaveText("101");
+    await previewUp(page);
+    await expect(bpm(page)).toHaveText("101");
   });
 
   test("[app] /app/ also loads on its own", async ({ page }) => {
