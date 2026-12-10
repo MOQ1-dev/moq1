@@ -6,9 +6,13 @@ import dev.moq1.whitelabel.device.FoundDevice
 import dev.moq1.whitelabel.device.Link
 import dev.moq1.whitelabel.device.LinkException
 import dev.moq1.whitelabel.device.LinkFactory
-import dev.moq1.whitelabel.device.ScanOutcome
+import dev.moq1.whitelabel.device.ScanEvent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import java.io.File
 import java.util.UUID
 
@@ -24,12 +28,14 @@ object TestFiles {
     }
 }
 
-class FakeLink(private val opens: Boolean = true) : Link {
+class FakeLink(private val opens: Boolean = true, private val gate: CompletableDeferred<Unit>? = null) : Link {
     var opened = false
     @Volatile
     var closed = false
 
     override suspend fun open() {
+        // a slow link: open() waits until the test completes the gate
+        gate?.await()
         if (!opens) throw LinkException("nothing answers")
         opened = true
     }
@@ -47,23 +53,41 @@ class FakeLink(private val opens: Boolean = true) : Link {
 
 class FakeLinks(
     var permission: Boolean = true,
-    var scan: ScanOutcome = ScanOutcome.NotFound,
     var realOpens: Boolean = true,
     var twinOpens: Boolean = true,
 ) : LinkFactory {
+    /** what the scan hears: a test emits events here while the scan is collected. */
+    val events = MutableSharedFlow<ScanEvent>(extraBufferCapacity = 64)
+
+    /** how many scans were started, and how many are being collected now. */
     var scans = 0
+    var collecting = 0
 
     /** every link handed out, in order. */
     val made = mutableListOf<FakeLink>()
 
-    override suspend fun findRealDevice(timeoutMs: Long): ScanOutcome {
+    /** the addresses real links were made for. */
+    val realAddresses = mutableListOf<String>()
+
+    override fun scan(): Flow<ScanEvent> = flow {
         scans++
-        return scan
+        collecting++
+        try {
+            emitAll(events)
+        } finally {
+            collecting--
+        }
     }
 
-    override fun realLink(device: FoundDevice): Link = FakeLink(realOpens).also { made += it }
+    override fun realLink(device: FoundDevice): Link {
+        realAddresses += device.address
+        return FakeLink(realOpens).also { made += it }
+    }
 
-    override fun twinLink(): Link = FakeLink(twinOpens).also { made += it }
+    /** when set, the twin's open() waits for it: a twin that is slow to answer. */
+    var twinGate: CompletableDeferred<Unit>? = null
+
+    override fun twinLink(): Link = FakeLink(twinOpens, twinGate).also { made += it }
 
     override fun hasPermission(): Boolean = permission
 }

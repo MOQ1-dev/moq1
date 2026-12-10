@@ -10,6 +10,7 @@ import { brandPicker } from "./brand-picker";
 import {
   capabilityMap,
   codecFor,
+  defaultCandidate,
   describeTarget,
   readIdentity,
   resolveDevice,
@@ -323,7 +324,7 @@ export class App {
         this.redrawPicker = null;
         resolve({ kind: "none", note: msg("picker.cancelled") });
       };
-      let chosen: string | undefined = resolution.candidates[0];
+      let chosen: string | undefined = defaultCandidate(resolution.candidates, this.brand.device);
       const draw = () => {
         const select = h(
           "select",

@@ -4,7 +4,8 @@
 // Every file in that folder is found by the glob below, so a new language needs no code change.
 //
 // Language codes and detection are the same as the front door (site/site.js): `en`, `pt`, `es`,
-// `fr`; `?lang=` in the URL first, then `navigator.languages` (first two letters), else English.
+// `fr`; `?lang=` in the URL first, then the brand's own language (if its brand.json sets one),
+// then `navigator.languages` (first two letters), else English.
 // The choice is remembered by writing `?lang=` into the URL (history.replaceState): no cookie and
 // no local storage.
 
@@ -72,14 +73,17 @@ export function isLang(value: unknown): value is Lang {
   return typeof value === "string" && LANGS.includes(value);
 }
 
-/** `?lang=xx` first, then the browser's languages in order, else English. Same rule as site.js. */
+/** `?lang=xx` first, then the brand's language (when it sets a known one), then the browser's
+ *  languages in order, else English. */
 export function detectLang(
   search: string = typeof location === "undefined" ? "" : location.search,
   languages: readonly string[] = typeof navigator === "undefined" ? [] : navigator.languages?.length ? navigator.languages : [navigator.language || "en"],
+  brandLang?: string,
 ): Lang {
   const m = /[?&]lang=([a-z]{2})/i.exec(search);
   const asked = m?.[1]?.toLowerCase();
   if (isLang(asked)) return asked;
+  if (isLang(brandLang)) return brandLang;
   for (const entry of languages) {
     const prefix = String(entry).slice(0, 2).toLowerCase();
     if (isLang(prefix)) return prefix;

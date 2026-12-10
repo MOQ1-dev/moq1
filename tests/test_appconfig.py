@@ -355,6 +355,17 @@ def test_the_gym_brand():
     assert b["workout"] == {"maxHr": 190}
 
 
+@pytest.mark.parametrize(
+    ("countries", "lang"),
+    [(["br"], "pt"), (["mx"], "es"), (["fr"], "fr"), (["us"], "en"), ([], "en")],
+)
+def test_the_brand_carries_the_language_and_the_device(countries, lang):
+    for device in DEVICES:
+        b = appconfig.to_brand(appconfig.resolve(cfg(device=device, countries=countries)))
+        assert b["lang"] == lang and b["device"] == device
+        assert brand_errors(b) == []
+
+
 def test_the_brand_without_colours_features_or_max_hr():
     config = cfg(template="starter", modules=["alerts"], style={"brand": None, "accent": None})
     b = appconfig.to_brand(appconfig.resolve(config))

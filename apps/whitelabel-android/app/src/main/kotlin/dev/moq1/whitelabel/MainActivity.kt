@@ -66,6 +66,16 @@ class MainActivity : ComponentActivity() {
 
     private val bluetoothPermissions = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onForeground()
+    }
+
+    override fun onStop() {
+        viewModel.onBackground()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.onReturned()

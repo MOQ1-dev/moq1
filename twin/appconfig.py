@@ -430,6 +430,10 @@ def to_brand(resolved: dict[str, Any], root: Path | None = None) -> dict[str, An
         brand["colors"] = colors
     brand.update(
         {
+            # the app's language and device: the app starts in this language (before the browser's)
+            # and preselects this device after the browser's chooser
+            "lang": resolved["language"],
+            "device": resolved["device"],
             "theme": s["theme"],
             "corners": s["corners"],
             "font": s["font"],

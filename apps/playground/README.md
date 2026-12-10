@@ -117,12 +117,13 @@ CI builds it in the `playground` job of `ci.yml`.
     list the preview-only modules and what is simulated, check the confidence of every field,
     run the compliance checklist for the config's countries before health data is stored or sent,
     wellness only. it ends by asking the agent to answer in the language the builder writes in,
-    then the config in a fenced block. for android and ios it adds a sentence: phone apps are
+    then the config in a fenced block. for android it points the agent at `docs/agents/android.md`
+    and asks it to say what only the human can do; for ios it adds a sentence: the ios app is
     planned, build the web app now. it is shown in a read-only box as well, for when the clipboard
     is refused.
   - **the CLI command** `uvx --from . moq1 app new --from moq1.app.json --platform web`, with a
-    copy button. it always says `web`: for android and ios a note says "phone apps are planned;
-    this builds the web app", and the file keeps the chosen platform.
+    copy button. it says `--platform android` for an android config; for ios a note says the ios
+    app is planned and the line builds the web app, and the file keeps the chosen platform.
 - "change template" opens the picker: the starter (a blank layout) and the eight templates of
   `apps/templates/` (personal wellness, gym, school PE class, family check-in, sleep coach, team
   challenge, meditation and breathing, research study kit; see `docs/templates/`). picking one
@@ -205,6 +206,11 @@ npm --prefix apps/playground test        # unit: languages, strings, confidence,
 npm --prefix apps/playground run e2e     # playwright against site/ (needs both builds above)
 npx --prefix apps/playground playwright install chromium   # once
 ```
+
+`e2e` does not build: it serves `site/playground/` and `site/app/` as they were last built. after
+pulling or changing the studio, the playground or the white-label app, run both builds above again
+first (`build:site` for the app, then the playground's `build`), or the tests run against the old
+page (CI always builds first).
 
 the e2e tests start `serve-site.mjs` themselves, launch chromium with software webgl
 (`--use-angle=swiftshader`), and cover: the split view, the pulsing LED against the twin's heart

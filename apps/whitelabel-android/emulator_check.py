@@ -9,25 +9,32 @@ and the app built (``gradle -p apps/whitelabel-android assembleDebug``):
 what it does:
 
 1. checks that ``adb`` sees a booted emulator;
-2. starts ``moq1 twin <device> --android --port 0 --json`` (the twin on netsim, simulated data);
+2. starts ``moq1 twin <device> --android --port 0 --json`` once per ``--device`` (each twin on
+   netsim with its own BLE address, simulated data);
 3. installs the debug APK with runtime permissions granted (``adb install -r -g``) and starts it;
-4. waits for the app's log lines (tag ``MOQ1App``): ``connected source=REAL_DEVICE simulated=false``
-   (the app found the twin over BLE and a protocol client reads from it), then ``heart_rate bpm=``;
-5. sets the twin's heart rate to a new value through the twin's ``/control`` socket and waits
-   until the app shows it, which proves the values stream live from the twin.
+4. reads the screen (``uiautomator dump``) until the device picker lists every twin by its
+   advertised name, checks the app has not connected to any of them by itself, and taps the one
+   named by ``--pick`` (default: the last ``--device``);
+5. waits for the app's log lines (tag ``MOQ1App``): ``connected source=REAL_DEVICE simulated=false
+   name=<the tapped twin>`` (the app linked to the device that was tapped, over BLE, and a protocol
+   client reads from it), then ``heart_rate bpm=``;
+6. sets the tapped twin's heart rate to a new value through its ``/control`` socket and waits
+   until the app shows it, which proves the values stream live from that twin.
 
-a line that says ``simulated=true`` fails step 4 on purpose, so the app's offline demo (made-up
+a line that says ``simulated=true`` fails step 5 on purpose, so the app's offline demo (made-up
 values) is never reported as a pass. exit code 0 when every step passed, 1 when one failed, 2 when
 the setup is missing (no adb, no booted emulator, no APK). nothing here touches a real band: it is
-the twin on a virtual radio. ``--device`` picks which twin to start; the app talks the protocol of
-the device named in its own config (``assets/moq1.app.json``, band-qc-01 by default), so for the
-ring use an app built for it and pass ``--apk`` as well.
+the twin on a virtual radio. the two twins of the stand check are
+``--device band-qc-01 --device ring-qc-01``. the app talks the protocol of the device named in its
+own config (``assets/moq1.app.json``, band-qc-01 by default); band and ring share the platform's
+commands, so the live heart rate works on either.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import html
 import json
 import re
 import shutil
@@ -43,8 +50,13 @@ ACTIVITY = f"{PACKAGE}/.MainActivity"
 TAG = "MOQ1App"
 NEW_BPM = 128
 
-CONNECTED = re.compile(r"connected source=(?P<source>\w+) simulated=(?P<simulated>true|false)")
+CONNECTED = re.compile(
+    r"connected source=(?P<source>\w+) simulated=(?P<simulated>true|false)(?: name=(?P<name>.*))?$"
+)
 HEART = re.compile(r"heart_rate bpm=(?P<bpm>\d+)")
+PICKED = re.compile(r"picked name=(?P<name>.*) address=(?P<address>\S+)$")
+# one node of `uiautomator dump`: its text and its bounds on screen
+NODE = re.compile(r'text="(?P<text>[^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
 
 
 class SetupError(Exception):
@@ -120,7 +132,28 @@ def wait_for(pattern: re.Pattern[str], timeout: float, check=lambda m: True) -> 
     return None
 
 
-def run(device: str, apk: Path, timeout: float) -> list[dict]:
+def screen_texts() -> dict[str, tuple[int, int]]:
+    """every text on screen with the centre of its bounds (the last one wins on duplicates)."""
+    raw = adb("exec-out", "uiautomator", "dump", "/dev/tty", timeout=30)
+    found: dict[str, tuple[int, int]] = {}
+    for m in NODE.finditer(raw):
+        x1, y1, x2, y2 = (int(v) for v in m.groups()[1:])
+        found[html.unescape(m.group("text"))] = ((x1 + x2) // 2, (y1 + y2) // 2)
+    return found
+
+
+def wait_for_picker(names: list[str], timeout: float) -> dict[str, tuple[int, int]] | None:
+    """the picker's rows once every name is listed; None when they do not all show in time."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        texts = screen_texts()
+        if all(n in texts for n in names):
+            return texts
+        time.sleep(1)
+    return None
+
+
+def run(devices: list[str], pick: str, apk: Path, timeout: float) -> list[dict]:
     steps: list[dict] = []
 
     def step(name: str, ok: bool, detail: str) -> bool:
@@ -132,18 +165,70 @@ def run(device: str, apk: Path, timeout: float) -> list[dict]:
         raise SetupError(
             f"{apk} not found: build it with gradle -p apps/whitelabel-android assembleDebug"
         )
-    twin, ready = start_twin(device)
+    twins: list[subprocess.Popen[str]] = []
     try:
-        android = ready.get("android") or {}
-        step("twin", True, f"advertising {android.get('name')!r} at {android.get('address')}")
+        readies: dict[str, dict] = {}
+        for device in devices:
+            twin, ready = start_twin(device)
+            twins.append(twin)
+            readies[device] = ready
+            android = ready.get("android") or {}
+            step("twin", True, f"advertising {android.get('name')!r} at {android.get('address')}")
+        names = {d: str((r.get("android") or {}).get("name") or d) for d, r in readies.items()}
         adb("install", "-r", "-g", str(apk), timeout=180)
         adb("shell", "am", "force-stop", PACKAGE)
         adb("logcat", "-c")
         adb("shell", "am", "start", "-W", "-n", ACTIVITY)
 
+        rows = wait_for_picker(list(names.values()), timeout)
+        if not step(
+            "picker",
+            rows is not None,
+            f"the picker lists {', '.join(names.values())}"
+            if rows
+            else f"the picker did not list {', '.join(names.values())} within {timeout:.0f} s",
+        ):
+            return steps
+        assert rows is not None
+        # the list refreshes every second; let it settle (and give a wrong auto-connect time to
+        # show), then check nothing connected and tap
+        time.sleep(2)
+        early = [m.group(0) for m in map(CONNECTED.search, app_lines()) if m]
+        early = [line for line in early if "REAL_DEVICE" in line]
+        if not step(
+            "no auto-connect",
+            not early,
+            "nothing connected before the tap" if not early else f"connected by itself: {early}",
+        ):
+            return steps
+        # a tap the app did not take (no "picked" line) is tried again on a fresh read of the
+        # screen, at most three times
+        picked = None
+        for _ in range(3):
+            rows = wait_for_picker([names[pick]], timeout) or rows
+            x, y = rows[names[pick]]
+            adb("shell", "input", "tap", str(x), str(y))
+            picked = wait_for(PICKED, 5)
+            if picked:
+                break
+        if not step(
+            "tap",
+            picked is not None,
+            f"tapped {names[pick]!r} at {x},{y}: {picked.group(0)}"
+            if picked
+            else f"tapped {names[pick]!r} three times, the app picked nothing",
+        ):
+            return steps
+        if picked.group("name") != names[pick]:
+            step("tap", False, f"the app picked {picked.group('name')!r}, not {names[pick]!r}")
+            return steps
+
         connected = wait_for(CONNECTED, timeout, check=lambda m: m.group("source") == "REAL_DEVICE")
         if connected is None:
             return _not_connected(steps, timeout)
+        if connected.group("name") != names[pick]:
+            step("connected", False, f"linked to {connected.group('name')!r}, not {names[pick]!r}")
+            return steps
         if connected.group("simulated") == "true":
             step(
                 "connected",
@@ -157,7 +242,7 @@ def run(device: str, apk: Path, timeout: float) -> list[dict]:
         if not step("heart_rate", heart is not None, heart.group(0) if heart else "no stream"):
             return steps
 
-        control = ready["ble"].rsplit("/", 1)[0] + "/control"
+        control = readies[pick]["ble"].rsplit("/", 1)[0] + "/control"
         started = time.monotonic()
         asyncio.run(_set_heart_rate(control, NEW_BPM))
         live = wait_for(HEART, timeout, check=lambda m: int(m.group("bpm")) == NEW_BPM)
@@ -171,11 +256,12 @@ def run(device: str, apk: Path, timeout: float) -> list[dict]:
         )
         return steps
     finally:
-        twin.terminate()
-        try:
-            twin.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            twin.kill()
+        for twin in twins:
+            twin.terminate()
+            try:
+                twin.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                twin.kill()
 
 
 def _not_connected(steps: list[dict], timeout: float) -> list[dict]:
@@ -193,13 +279,24 @@ def _not_connected(steps: list[dict], timeout: float) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--device", default="band-qc-01", help="twin device id (default band-qc-01)")
+    p.add_argument(
+        "--device",
+        action="append",
+        help="twin device id; repeat for several twins at once (default band-qc-01)",
+    )
+    p.add_argument("--pick", help="which twin to tap in the picker (default: the last --device)")
     p.add_argument("--apk", type=Path, default=DEFAULT_APK, help="debug APK to install")
     p.add_argument("--timeout", type=float, default=45, help="seconds to wait for each step")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     args = p.parse_args(argv)
+    devices = args.device or ["band-qc-01"]
+    if len(set(devices)) != len(devices):
+        p.error("each --device once: two twins of the same device would share one BLE address")
+    pick = args.pick or devices[-1]
+    if pick not in devices:
+        p.error(f"--pick {pick} is not one of the --device values")
     try:
-        steps = run(args.device, args.apk, args.timeout)
+        steps = run(devices, pick, args.apk, args.timeout)
     except SetupError as e:
         if args.json:
             print(json.dumps({"ok": False, "setup": False, "error": str(e)}))
@@ -208,7 +305,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     ok = bool(steps) and all(s["ok"] for s in steps) and steps[-1]["step"] == "live"
     if args.json:
-        print(json.dumps({"ok": ok, "device": args.device, "simulated": True, "steps": steps}))
+        print(
+            json.dumps(
+                {"ok": ok, "devices": devices, "picked": pick, "simulated": True, "steps": steps}
+            )
+        )
     else:
         for s in steps:
             print(f"{'ok  ' if s['ok'] else 'FAIL'} {s['step']}: {s['detail']}")

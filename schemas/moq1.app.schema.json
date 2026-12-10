@@ -65,7 +65,7 @@
     },
     "platform": {
       "enum": ["web", "android", "ios"],
-      "description": "The platform to build first. web is built today; android and ios are planned (the CLI says so and exits)."
+      "description": "The platform to build first. web and android are built today; ios is planned (the CLI says so and exits)."
     }
   }
 }

@@ -231,6 +231,23 @@ function fakeDoc() {
   return { doc: { documentElement: root, title: "" } as unknown as Document, props, root };
 }
 
+describe("language and device in the brand file", () => {
+  it("validates and keeps a language and a device id", () => {
+    expect(validateBrand({ ...good, lang: "pt", device: "dev-b" })).toEqual([]);
+    expect(validateBrand({ ...good, lang: "portuguese" })[0]).toMatch(/^lang:/);
+    const b = parseBrand({ ...good, lang: "pt", device: "dev-b" });
+    expect([b.lang, b.device]).toEqual(["pt", "dev-b"]);
+  });
+
+  it("a brand without them has neither, and bad values are dropped", () => {
+    const d = parseBrand(good);
+    expect(d.lang).toBeUndefined();
+    expect(d.device).toBeUndefined();
+    const bad = parseBrand({ ...good, lang: 3, device: "../x" });
+    expect([bad.lang, bad.device]).toEqual([undefined, undefined]);
+  });
+});
+
 describe("design tokens in the brand file", () => {
   it("validates corners, font and theme, and refuses other values", () => {
     expect(validateBrand({ ...good, corners: "sharp", font: "system", theme: "night" })).toEqual([]);

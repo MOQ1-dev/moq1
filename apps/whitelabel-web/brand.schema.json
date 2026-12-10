@@ -61,6 +61,16 @@
       "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
       "description": "Module ids the brand offers: live, workouts, sleep, history, integrations, or a module you added. A module also needs the connected device to support what it uses."
     },
+    "device": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The device id the brand is made for, for example band-qc-01. Optional: it preselects that device in the picker the app shows after the browser's chooser."
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-z]{2}$",
+      "description": "The brand's language code (en, pt, es or fr). Optional: when set and known it is the default before the browser's languages; ?lang= in the address still wins."
+    },
     "workout": {
       "type": "object",
       "additionalProperties": false,

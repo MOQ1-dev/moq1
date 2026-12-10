@@ -75,8 +75,8 @@ who does it."
   twin, or switch to the web track now and do android at home."
 - the app finds no device: it falls back to the twin, then to an offline demo marked simulated.
   "it never pretends: the top bar says which link it is on."
-- keep only the visitor's own device switched on near their phone: the android app connects to
-  the first band or ring it finds.
+- the android app lists every band and ring nearby in a picker and never connects by itself:
+  "tap the one whose name matches the sticker on yours".
 
 ## 4. one real unit (2:30 to 3:00)
 

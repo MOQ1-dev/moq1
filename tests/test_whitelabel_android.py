@@ -323,11 +323,12 @@ def test_emulator_check_reads_the_log_lines_the_app_writes(check):
     assert 'const val TAG = "MOQ1App"' in source and check.TAG == "MOQ1App"
     assert 'log("heart_rate bpm=$bpm")' in source
     assert (
-        'log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}")'
-        in source
+        'log("connected source=${c.state.value.source} '
+        'simulated=${c.readings.value.simulated}$named")' in source
     )
     assert check.PACKAGE == "dev.moq1.whitelabel"
-    m = check.CONNECTED.search("connected source=REAL_DEVICE simulated=false")
+    # a real target adds the device name after the simulated flag: the check still reads the line
+    m = check.CONNECTED.search("connected source=REAL_DEVICE simulated=false name=ring-qc-01")
     assert m and m.group("simulated") == "false"
     m = check.HEART.search("heart_rate bpm=128")
     assert m and m.group("bpm") == "128"

@@ -109,6 +109,18 @@ describe("detection", () => {
     expect(detectLang("", ["ES"])).toBe("es");
   });
 
+  it("the brand's language comes after ?lang= and before the browser's", () => {
+    expect(detectLang("", ["en-US"], "pt")).toBe("pt");
+    expect(detectLang("?lang=fr", ["en-US"], "pt")).toBe("fr");
+    expect(detectLang("?lang=zz", ["en"], "es")).toBe("es");
+  });
+
+  it("a brand language that is missing or unknown changes nothing", () => {
+    expect(detectLang("", ["fr-CA"], undefined)).toBe("fr");
+    expect(detectLang("", ["fr-CA"], "zz")).toBe("fr");
+    expect(detectLang("", [], "zz")).toBe("en");
+  });
+
   it("ignores a ?lang= it does not have and ends at English", () => {
     expect(detectLang("?lang=zz", ["it", "de"])).toBe("en");
     expect(detectLang("", [])).toBe("en");

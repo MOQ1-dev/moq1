@@ -8,6 +8,12 @@
     <string name="link_idle">sin conexión</string>
     <string name="action_connect_real">conectar dispositivo real</string>
     <string name="action_back_to_twin">volver al gemelo</string>
+    <string name="action_switch_device">cambiar de dispositivo</string>
+    <string name="picker_title">elige tu dispositivo</string>
+    <string name="picker_hint">elige el dispositivo cuyo nombre coincide con la etiqueta que lleva; si tienes dudas, pregunta al equipo</string>
+    <string name="picker_scanning">buscando dispositivos cercanos…</string>
+    <string name="picker_signal">señal %1$d de 4</string>
+    <string name="picker_use_twin">usar el gemelo</string>
 
     <string name="status_scanning">buscando tu pulsera o anillo…</string>
     <string name="status_no_device">no se encontró ninguna pulsera ni anillo: se muestra el gemelo.</string>

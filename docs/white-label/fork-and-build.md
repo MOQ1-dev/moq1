@@ -44,6 +44,8 @@ unknown fields are errors (they usually mean a typo).
 | `corners` | `sharp`, `rounded` or `round` | corner radii: `sharp` is small, `rounded` (default) keeps the theme's own, `round` is large. |
 | `font` | `inter` or `system` | `inter` (default) is the design system's font; `system` uses the device's own font stack. |
 | `theme` | `clear`, `night` or `friendly` | the design theme: light (default), dark, or warm light with rounder corners. see [design/](../../design/README.md). |
+| `lang` | `en`, `pt`, `es` or `fr` (optional) | the default language, before the browser's; `?lang=` still wins. `moq1 app new` writes it from the config's first country. |
+| `device` | a device id (optional) | preselected when the app asks which device it reached after chrome's chooser. `moq1 app new` writes the config's `device`. |
 | `features` | list of module ids | modules the brand offers: `live`, `workouts`, `sleep`, `history`, `integrations`, or one you added. a module also needs the connected device to support what it uses; otherwise it is hidden and the reason is listed under "about this connection". ids must be unique. |
 | `workout.maxHr` | number, 100 to 250 | maximum heart rate (bpm) the five zones are percentages of. an assumption you set, not medical advice. default 190. |
 | `live.keepaliveSec` | number, 1 to 60 | seconds between keep-alive commands during a live measurement. default 10. the spec gives no interval, so this is a choice. |

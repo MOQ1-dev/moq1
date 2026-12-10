@@ -8,7 +8,7 @@ import dev.moq1.whitelabel.device.FakeDeviceClient
 import dev.moq1.whitelabel.device.FoundDevice
 import dev.moq1.whitelabel.device.Phase
 import dev.moq1.whitelabel.device.ProtocolClientProvider
-import dev.moq1.whitelabel.device.ScanOutcome
+import dev.moq1.whitelabel.device.ScanEvent
 import dev.moq1.whitelabel.device.Source
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +27,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -35,8 +36,11 @@ import org.junit.Test
 class AppViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val logs = mutableListOf<String>()
-    private val found = FoundDevice("AA:BB:CC:DD:EE:FF", "band-qc-01")
     private lateinit var fake: FakeDeviceClient
+
+    private companion object {
+        const val WINDOW_MS = 10_000L
+    }
 
     @Before
     fun setUp() {
@@ -64,12 +68,36 @@ class AppViewModelTest {
     ): AppViewModel {
         // a link that opens gets the fake client; no link at all gets the simulated fallback
         val clients = DeviceClientFactory(CoroutineScope(Job() + dispatcher), "band-qc-01", protocol = ProtocolClientProvider { fake })
-        return AppViewModel(config, capabilities, links, clients, scanTimeoutMs = 10, log = { logs += it })
+        return AppViewModel(
+            config, capabilities, links, clients,
+            scanWindowMs = WINDOW_MS, now = { dispatcher.scheduler.currentTime }, log = { logs += it },
+        )
+    }
+
+    private val first = FoundDevice("AA:BB:CC:DD:EE:01", "band-qc-01")
+    private val second = FoundDevice("AA:BB:CC:DD:EE:02", "ring-qc-01")
+
+    private fun hear(links: FakeLinks, device: FoundDevice, rssi: Int) {
+        links.events.tryEmit(ScanEvent.Seen(device, rssi))
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun pass(ms: Long) {
+        dispatcher.scheduler.advanceTimeBy(ms)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun startWithPicker(links: FakeLinks = FakeLinks()): Pair<AppViewModel, FakeLinks> {
+        val vm = viewModel(links)
+        vm.start()
+        dispatcher.scheduler.runCurrent()
+        return vm to links
     }
 
     @Test
-    fun withoutPermissionTheNoticeShowsAndTheTwinConnects() {
-        val vm = viewModel(FakeLinks(permission = false))
+    fun withoutPermissionTheNoticeShowsTheTwinConnectsAndNothingScans() {
+        val links = FakeLinks(permission = false)
+        val vm = viewModel(links)
         vm.start()
         dispatcher.scheduler.runCurrent()
         val ui = vm.ui.value
@@ -77,36 +105,223 @@ class AppViewModelTest {
         assertEquals(Source.TWIN, ui.link.source)
         assertEquals(Phase.CONNECTED, ui.link.phase)
         assertEquals(Status.NONE, ui.status)
+        assertNull(ui.picker)
+        assertEquals(0, links.scans)
     }
 
     @Test
-    fun withPermissionAFoundDeviceIsUsed() {
-        val links = FakeLinks(permission = true, scan = ScanOutcome.Found(found))
-        val vm = viewModel(links)
-        vm.start()
-        dispatcher.scheduler.runCurrent()
+    fun withPermissionTheAppIsOnTheTwinWithThePickerOpenAndNoRealLink() {
+        val (vm, links) = startWithPicker()
         assertFalse(vm.ui.value.showNotice)
-        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        assertEquals(PickerUi(emptyList(), searching = true), vm.ui.value.picker)
         assertEquals(1, links.scans)
+        assertTrue(links.realAddresses.isEmpty())
     }
 
     @Test
-    fun noDeviceFoundFallsBackToTheTwinAndSaysWhy() {
-        val vm = viewModel(FakeLinks(scan = ScanOutcome.NotFound))
-        vm.start()
+    fun exactlyOneDeviceIsShownAndStillNotConnected() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        assertEquals(listOf(first.address), vm.ui.value.picker!!.entries.map { it.address })
+        pass(5_000)
+        assertTrue(links.realAddresses.isEmpty())
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+    }
+
+    @Test
+    fun aPickDuringASlowTwinConnectKeepsThePickedDevice() {
+        // the stand case: no twin answers yet when the visitor taps a device
+        val links = FakeLinks().apply { twinGate = kotlinx.coroutines.CompletableDeferred() }
+        val (vm, _) = startWithPicker(links)
+        hear(links, first, -60)
+        vm.pick(first.address)
+        dispatcher.scheduler.runCurrent()
+        pass(30_000)
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertEquals(Status.NONE, vm.ui.value.status)
+        assertTrue(links.made.first().closed) // the cancelled twin attempt let its link go
+        assertFalse(links.made.last().closed)
+    }
+
+    @Test
+    fun openingThePickerAgainClearsAStaleBluetoothOffLine() {
+        val (vm, links) = startWithPicker()
+        links.events.tryEmit(ScanEvent.BluetoothOff)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(Status.BLUETOOTH_OFF, vm.ui.value.status)
+        assertNull(vm.ui.value.picker)
+        vm.requestReal()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(Status.NONE, vm.ui.value.status)
+        assertNotNull(vm.ui.value.picker)
+    }
+
+    @Test
+    fun theScanStopsInTheBackgroundAndStartsAgainInFront() {
+        val (vm, links) = startWithPicker()
+        assertEquals(1, links.collecting)
+        vm.onBackground()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(0, links.collecting)
+        assertNull(vm.ui.value.picker)
+        vm.onForeground()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1, links.collecting)
+        assertEquals(2, links.scans)
+        assertNotNull(vm.ui.value.picker)
+    }
+
+    @Test
+    fun comingToTheFrontWithoutAnOpenPickerDoesNotScan() {
+        val (vm, links) = startWithPicker()
+        vm.closePicker()
+        dispatcher.scheduler.runCurrent()
+        vm.onBackground()
+        vm.onForeground()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1, links.scans)
+        assertNull(vm.ui.value.picker)
+    }
+
+    @Test
+    fun severalDevicesAreListedNearestFirst() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -80)
+        hear(links, second, -50)
+        pass(1_000)
+        assertEquals(listOf("ring-qc-01", "band-qc-01"), vm.ui.value.picker!!.entries.map { it.name })
+        assertTrue(links.realAddresses.isEmpty())
+    }
+
+    @Test
+    fun theListRefreshesOnTheTickAndDropsSilentDevices() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        pass(3_000)
+        hear(links, second, -70)
+        assertEquals(1, vm.ui.value.picker!!.entries.size) // shown at the next tick
+        pass(1_000)
+        assertEquals(2, vm.ui.value.picker!!.entries.size)
+        // only the second one keeps advertising: the first goes silent for the stale time
+        repeat(6) {
+            hear(links, second, -70)
+            pass(1_000)
+        }
+        assertEquals(listOf(second.address), vm.ui.value.picker!!.entries.map { it.address })
+    }
+
+    @Test
+    fun nothingHeardAfterTheWindowOffersTheTwin() {
+        val (vm, links) = startWithPicker()
+        pass(WINDOW_MS - 1_000)
+        assertTrue(vm.ui.value.picker!!.searching)
+        assertEquals(Status.NONE, vm.ui.value.status)
+        pass(2_000)
+        assertFalse(vm.ui.value.picker!!.searching)
+        assertTrue(vm.ui.value.picker!!.entries.isEmpty())
+        assertEquals(Status.NO_DEVICE, vm.ui.value.status)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        // a device that shows up later clears the message
+        hear(links, first, -60)
+        assertEquals(Status.NONE, vm.ui.value.status)
+    }
+
+    @Test
+    fun pickingConnectsToThatDeviceAndClosesThePicker() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -50)
+        hear(links, second, -70)
+        pass(1_000)
+        vm.pick(second.address)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf(second.address), links.realAddresses)
+        assertNull(vm.ui.value.picker)
+        assertEquals(0, links.collecting) // the scan stopped
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertEquals(Status.NONE, vm.ui.value.status)
+        assertTrue(logs.contains("picked name=ring-qc-01 address=${second.address}"))
+        assertTrue(logs.any { it.startsWith("connected source=REAL_DEVICE") && it.endsWith("name=ring-qc-01") })
+    }
+
+    @Test
+    fun aPickedDeviceThatDoesNotOpenFallsBackToTheTwin() {
+        val (vm, links) = startWithPicker(FakeLinks(realOpens = false))
+        hear(links, first, -60)
+        vm.pick(first.address)
         dispatcher.scheduler.runCurrent()
         assertEquals(Source.TWIN, vm.ui.value.link.source)
         assertEquals(Status.NO_DEVICE, vm.ui.value.status)
+        assertNull(vm.ui.value.picker)
     }
 
     @Test
-    fun bluetoothOffAndDeniedPermissionFallBackToTheTwin() {
-        val off = viewModel(FakeLinks(scan = ScanOutcome.BluetoothOff))
-        off.start()
+    fun pickingAnAddressThatIsNotListedDoesNothing() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        vm.pick("00:00:00:00:00:00")
         dispatcher.scheduler.runCurrent()
-        assertEquals(Status.BLUETOOTH_OFF, off.ui.value.status)
-        assertEquals(Source.TWIN, off.ui.value.link.source)
+        assertTrue(links.realAddresses.isEmpty())
+        assertNotNull(vm.ui.value.picker)
+    }
 
+    @Test
+    fun switchingDeviceGoesBackToTheTwinAndOpensThePickerAgain() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        vm.pick(first.address)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        vm.switchDevice()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        assertNotNull(vm.ui.value.picker)
+        assertEquals(2, links.scans)
+        assertEquals(1, links.collecting)
+        assertEquals(1, links.realAddresses.size) // switching did not connect to anything
+    }
+
+    @Test
+    fun closingThePickerStopsTheScanAndStaysOnTheTwin() {
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        assertEquals(1, links.collecting)
+        vm.closePicker()
+        dispatcher.scheduler.runCurrent()
+        assertNull(vm.ui.value.picker)
+        assertEquals(0, links.collecting)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        assertTrue(links.realAddresses.isEmpty())
+    }
+
+    @Test
+    fun bluetoothOffClosesThePickerAndSaysWhy() {
+        val (vm, links) = startWithPicker()
+        links.events.tryEmit(ScanEvent.BluetoothOff)
+        dispatcher.scheduler.runCurrent()
+        assertNull(vm.ui.value.picker)
+        assertEquals(Status.BLUETOOTH_OFF, vm.ui.value.status)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        assertEquals(0, links.collecting)
+    }
+
+    @Test
+    fun aScanThatFailsOrLosesThePermissionClosesThePicker() {
+        val (failed, failedLinks) = startWithPicker()
+        failedLinks.events.tryEmit(ScanEvent.Failed(2))
+        dispatcher.scheduler.runCurrent()
+        assertNull(failed.ui.value.picker)
+        assertEquals(Status.NO_DEVICE, failed.ui.value.status)
+
+        val (denied, deniedLinks) = startWithPicker()
+        deniedLinks.events.tryEmit(ScanEvent.NoPermission)
+        dispatcher.scheduler.runCurrent()
+        assertNull(denied.ui.value.picker)
+        assertEquals(Status.PERMISSION_DENIED, denied.ui.value.status)
+    }
+
+    @Test
+    fun aDeniedPermissionStaysOnTheTwin() {
         val denied = viewModel(FakeLinks(permission = false))
         denied.start()
         dispatcher.scheduler.runCurrent()
@@ -116,17 +331,8 @@ class AppViewModelTest {
     }
 
     @Test
-    fun aRealDeviceThatDoesNotOpenFallsBackToTheTwin() {
-        val vm = viewModel(FakeLinks(scan = ScanOutcome.Found(found), realOpens = false))
-        vm.start()
-        dispatcher.scheduler.runCurrent()
-        assertEquals(Source.TWIN, vm.ui.value.link.source)
-        assertEquals(Status.NO_DEVICE, vm.ui.value.status)
-    }
-
-    @Test
     fun withNothingReachableTheOfflineDemoIsClearlySimulated() {
-        val vm = viewModel(FakeLinks(permission = true, scan = ScanOutcome.NotFound, twinOpens = false))
+        val vm = viewModel(FakeLinks(permission = true, twinOpens = false))
         vm.start()
         dispatcher.scheduler.runCurrent()
         val ui = vm.ui.value
@@ -139,8 +345,9 @@ class AppViewModelTest {
 
     @Test
     fun backToTheTwinLeavesARealDevice() {
-        val vm = viewModel(FakeLinks(scan = ScanOutcome.Found(found)))
-        vm.start()
+        val (vm, links) = startWithPicker()
+        hear(links, first, -60)
+        vm.pick(first.address)
         dispatcher.scheduler.runCurrent()
         assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
         vm.backToTwin()
@@ -159,12 +366,13 @@ class AppViewModelTest {
         vm.requestReal()
         assertTrue(vm.ui.value.showNotice)
         assertEquals(0, links.scans)
-        // the system dialog is answered: the scan starts
+        // the system dialog is answered: the picker opens, still on the twin
         links.permission = true
-        links.scan = ScanOutcome.Found(found)
         vm.onPermissionResult(true)
         dispatcher.scheduler.runCurrent()
-        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertNotNull(vm.ui.value.picker)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
+        assertEquals(1, links.scans)
     }
 
     @Test
@@ -263,13 +471,13 @@ class AppViewModelTest {
         vm.onReturned()
         dispatcher.scheduler.runCurrent()
         assertEquals(0, links.scans)
-        // allowed in the settings: the scan starts
+        // allowed in the settings: the picker opens
         links.permission = true
-        links.scan = ScanOutcome.Found(found)
         vm.onReturned()
         dispatcher.scheduler.runCurrent()
         assertFalse(vm.ui.value.permissionBlocked)
-        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertNotNull(vm.ui.value.picker)
+        assertEquals(Source.TWIN, vm.ui.value.link.source)
     }
 
     @Test
@@ -301,7 +509,7 @@ class AppViewModelTest {
         val links = FakeLinks(permission = false)
         val scope = CoroutineScope(Job())
         val clients = DeviceClientFactory(scope, "band-qc-01", protocol = ProtocolClientProvider { fake })
-        val vm = AppViewModel(config(), caps(), links, clients, scanTimeoutMs = 10, log = { logs += it }, clientScope = scope)
+        val vm = AppViewModel(config(), caps(), links, clients, scanWindowMs = WINDOW_MS, log = { logs += it }, clientScope = scope)
         val store = ViewModelStore()
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -323,7 +531,7 @@ class AppViewModelTest {
 
     @Test
     fun exportHoldsTheReadingsAndSaysWhenTheyAreSimulated() {
-        val vm = viewModel(FakeLinks(permission = false, twinOpens = false, scan = ScanOutcome.NotFound))
+        val vm = viewModel(FakeLinks(permission = false, twinOpens = false))
         vm.start()
         dispatcher.scheduler.runCurrent()
         val json = JSONObject(vm.exportJson(nowMs = 5))

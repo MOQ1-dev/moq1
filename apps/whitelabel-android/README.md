@@ -37,14 +37,24 @@ twin.
 
 ## how it connects
 
-1. with the bluetooth permission and bluetooth on, it scans for the platform's scan service for about
-   10 seconds. a device found is the real device.
-2. without the permission, with bluetooth off or with no device found, it uses the twin.
-3. if the twin is not reachable either, it shows simulated values, marked "simulated".
+1. the app always starts on the twin.
+2. with the bluetooth permission and bluetooth on, it also opens a picker: a list of the bands and
+   rings in range that advertise the platform's scan service, nearest first, each with the name it
+   advertises (match it to the sticker on the device), the last characters of its address and a
+   signal indicator. the list keeps refreshing while the picker is open, and a device that goes
+   quiet drops off it.
+3. nothing connects on its own, not even when only one device is in range: the real device is
+   connected only when you tap it in the list. if the connection fails, the app is back on the twin.
+4. an empty list after about 10 seconds says no band or ring was found and offers the twin ("use the
+   twin" closes the picker and stops the scan).
+5. without the permission or with bluetooth off, there is no picker and the app stays on the twin
+   with a line that says why.
+6. if the twin is not reachable either, it shows simulated values, marked "simulated".
 
-the top bar shows which of the three you are on, and a button to switch ("connect real device" or
-"back to the twin"). the band or ring is told apart by the config's device id: the specs have no
-name rules yet (a note: to be checked on the real device).
+on the twin or the offline demo the top bar has "connect real device", which opens the picker. on
+a real device it has "switch device" (lets the device go, so it can advertise again, and opens the
+picker) and "back to the twin". the band or ring is told apart by the config's device id: the specs
+have no name rules yet (a note: to be checked on the real device).
 
 ## what is in the folder
 
@@ -76,9 +86,12 @@ name rules yet (a note: to be checked on the real device).
   is a simulator, so its values are made up by the twin, but they arrive as the protocol's packets.
   requests go one at a time; an answer that does not come in time is reported, and the other
   features carry on. on exit the live measurement is stopped (the same command with the stop action).
-- `emulator_check.py` is the end-to-end proof: with the emulator running it starts the twin as a BLE
-  peripheral, installs the app, and waits until a heart rate set on the twin shows in the app's log.
-  it fails if the app reports simulated values.
+- `emulator_check.py` is the end-to-end proof: with the emulator running it starts one twin per
+  `--device` as a BLE peripheral, installs the app, checks that the picker lists every twin and that
+  nothing connected by itself, taps the one named by `--pick`, and waits until the app is linked to
+  that twin and a heart rate set on it shows in the app's log. it fails if the app reports simulated
+  values. the stand check is two twins at once:
+  `uv run --extra android python apps/whitelabel-android/emulator_check.py --device band-qc-01 --device ring-qc-01 --pick ring-qc-01`.
 - nothing in the specs is verified on a real band yet: every value the app reads has a confidence
   below `verified`. the app says "to be checked on the real device" next to them on a real device.
 - the histories use the spec's day rules as written (a day is asked for by offset or by local
@@ -90,9 +103,9 @@ name rules yet (a note: to be checked on the real device).
 
 ## known limits
 
-- the scan connects to the first device that advertises the platform's scan service, after you pressed
-  "connect real device" or allowed the permission. there is no picker yet and no bonding: with several
-  bands around, it may pick the wrong one. a picker is the next step.
+- the picker lists devices by the name they advertise and their signal; it cannot tell two devices
+  with the same name apart beyond the last characters of their address, and there is no bonding.
+  match the name to the sticker on the device.
 - the twin links and the cleartext addresses are meant for development. a build you ship to users
   without a twin should drop `TwinSocketLink` from `AndroidLinkFactory` and the entries in
   `res/xml/network_security_config.xml`.

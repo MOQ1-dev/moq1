@@ -8,6 +8,12 @@
     <string name="link_idle">not connected</string>
     <string name="action_connect_real">connect real device</string>
     <string name="action_back_to_twin">back to the twin</string>
+    <string name="action_switch_device">switch device</string>
+    <string name="picker_title">choose your device</string>
+    <string name="picker_hint">pick the device whose name matches the sticker on it; ask the crew if unsure</string>
+    <string name="picker_scanning">looking for devices nearby…</string>
+    <string name="picker_signal">signal %1$d of 4</string>
+    <string name="picker_use_twin">use the twin</string>
 
     <string name="status_scanning">looking for your band or ring…</string>
     <string name="status_no_device">no band or ring found: showing the twin.</string>

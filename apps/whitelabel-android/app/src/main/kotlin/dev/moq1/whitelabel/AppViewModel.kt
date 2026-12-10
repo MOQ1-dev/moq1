@@ -15,7 +15,8 @@ import dev.moq1.whitelabel.device.LinkFactory
 import dev.moq1.whitelabel.device.LinkState
 import dev.moq1.whitelabel.device.Phase
 import dev.moq1.whitelabel.device.Readings
-import dev.moq1.whitelabel.device.ScanOutcome
+import dev.moq1.whitelabel.device.FoundDevice
+import dev.moq1.whitelabel.device.ScanEvent
 import dev.moq1.whitelabel.device.SleepSummary
 import dev.moq1.whitelabel.device.Source
 import dev.moq1.whitelabel.device.Target
@@ -24,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +49,12 @@ enum class Status {
     TWIN_UNREACHABLE,
 }
 
+/** the open device picker: what is in range, nearest first, and whether the scan is still in its opening window. */
+data class PickerUi(val entries: List<PickerEntry> = emptyList(), val searching: Boolean = true)
+
 data class UiState(
+    /** null = the picker is closed. */
+    val picker: PickerUi? = null,
     val link: LinkState = LinkState(),
     val status: Status = Status.NONE,
     /** the notice that comes before the system's bluetooth permission dialog. */
@@ -64,16 +71,19 @@ data class UiState(
 )
 
 /**
- * state and actions of the one screen. the order of connecting is: a real device (when the
- * bluetooth permission is granted and one is found in [scanTimeoutMs]), else the twin, else the
- * offline demo with simulated values.
+ * state and actions of the one screen. it always starts on the twin (else the offline demo with
+ * simulated values). with the bluetooth permission it also opens the device picker; a real
+ * device is connected only when the visitor picks one, never on its own.
  */
 class AppViewModel(
     val config: ResolvedConfig,
     val capabilities: DeviceCapabilities,
     private val links: LinkFactory,
     private val clients: DeviceClientFactory,
-    private val scanTimeoutMs: Long = 10_000,
+    /** how long the picker says it is looking before it offers the twin when nothing was heard. */
+    private val scanWindowMs: Long = 10_000,
+    /** the clock the picker uses for staleness and its window; tests drive it. */
+    private val now: () -> Long = System::currentTimeMillis,
     /** where progress lines go. the app passes [debugLog]; a release build logs nothing (heart rates are health data). */
     private val log: (String) -> Unit = {},
     /** the scope the clients of [clients] run in; it ends when this view model does. */
@@ -83,6 +93,7 @@ class AppViewModel(
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private var connectJob: Job? = null
+    private var pickerJob: Job? = null
     private var watchJobs = mutableListOf<Job>()
     private var workoutJob: Job? = null
     private var client: DeviceClient? = null
@@ -92,27 +103,127 @@ class AppViewModel(
     private var lostCount = 0
     private var started = false
 
-    /** call once when the screen first shows. */
+    /** call once when the screen first shows: the twin first, then the picker (or the notice without the permission). */
     fun start() {
         if (started) return
         started = true
+        connect(null)
         if (links.hasPermission()) {
-            connect(preferReal = true)
+            openPicker()
         } else {
             // the app is usable at once on the twin; the notice offers the real device
             _ui.update { it.copy(showNotice = true) }
-            connect(preferReal = false)
         }
     }
 
-    /** "connect real device": with the permission, scan now; without it, show the notice first. */
-    fun requestReal() {
-        when {
-            links.hasPermission() -> connect(preferReal = true)
+    /** "connect real device": opens the picker; without the permission, the notice comes first. */
+    fun requestReal() = openPicker()
+
+    /**
+     * scans while the picker is open and lists what it hears. nothing connects from here: only
+     * [pick] does, so a visitor never lands on somebody else's device.
+     */
+    fun openPicker() {
+        if (!links.hasPermission()) {
             // the system dialog would not show again: the settings line is the way out
-            _ui.value.permissionBlocked -> _ui.update { it.copy(status = Status.PERMISSION_DENIED) }
-            else -> _ui.update { it.copy(showNotice = true) }
+            if (_ui.value.permissionBlocked) _ui.update { it.copy(status = Status.PERMISSION_DENIED) } else _ui.update { it.copy(showNotice = true) }
+            return
         }
+        pickerJob?.cancel()
+        pickerPaused = false
+        val list = PickerList()
+        val openedAt = now()
+        // a reason from an earlier try (bluetooth was off, the permission was missing) no longer holds
+        _ui.update { it.copy(picker = PickerUi(), status = if (it.status in PICKER_CLEARS) Status.NONE else it.status) }
+
+        fun publish() {
+            val t = now()
+            val entries = list.entries(t)
+            val searching = t - openedAt < scanWindowMs
+            _ui.update {
+                if (it.picker == null) return@update it
+                val status = when {
+                    entries.isEmpty() && !searching -> Status.NO_DEVICE
+                    entries.isNotEmpty() && it.status == Status.NO_DEVICE -> Status.NONE
+                    else -> it.status
+                }
+                it.copy(picker = PickerUi(entries, searching), status = status)
+            }
+        }
+
+        pickerJob = viewModelScope.launch {
+            launch {
+                while (true) {
+                    delay(REFRESH_MS)
+                    publish()
+                }
+            }
+            links.scan().collect { event ->
+                when (event) {
+                    is ScanEvent.Seen -> {
+                        val first = list.entries(now()).isEmpty()
+                        list.seen(event.device.address, event.device.name, event.rssi, now())
+                        if (first) publish()
+                    }
+                    ScanEvent.BluetoothOff -> stopPickerWith(Status.BLUETOOTH_OFF)
+                    ScanEvent.NoPermission -> stopPickerWith(Status.PERMISSION_DENIED)
+                    is ScanEvent.Failed -> {
+                        log("scan failed: code ${event.code}")
+                        stopPickerWith(Status.NO_DEVICE)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopPickerWith(status: Status) {
+        log("no scan: ${status.name.lowercase()}")
+        stopPicker()
+        _ui.update { it.copy(status = status) }
+    }
+
+    private fun stopPicker() {
+        pickerJob?.cancel()
+        pickerJob = null
+        _ui.update { it.copy(picker = null) }
+    }
+
+    private var pickerPaused = false
+
+    /** the app left the screen: an open picker stops scanning (battery, android's scan limits). */
+    fun onBackground() {
+        if (_ui.value.picker == null) return
+        pickerPaused = true
+        stopPicker()
+    }
+
+    /** the app is on screen again: a picker closed by [onBackground] opens and scans again. */
+    fun onForeground() {
+        if (!pickerPaused) return
+        pickerPaused = false
+        openPicker()
+    }
+
+    /** the visitor chose a device from the picker: only now does the app connect to a real one. */
+    fun pick(address: String) {
+        val entry = _ui.value.picker?.entries?.firstOrNull { it.address == address } ?: return
+        stopPicker()
+        log("picked name=${entry.name} address=${entry.address}")
+        lostCount = 0
+        connect(FoundDevice(entry.address, entry.name))
+    }
+
+    /** "use the twin" in the picker: stop scanning and stay on (or go back to) the twin. */
+    fun closePicker() {
+        stopPicker()
+        _ui.update { if (it.status == Status.NO_DEVICE) it.copy(status = Status.NONE) else it }
+        if (_ui.value.link.source == Source.REAL_DEVICE) backToTwin()
+    }
+
+    /** from a real device: let it go (a connected band stops advertising) and choose again. */
+    fun switchDevice() {
+        backToTwin()
+        openPicker()
     }
 
     fun dismissNotice() {
@@ -123,7 +234,7 @@ class AppViewModel(
     fun onPermissionResult(granted: Boolean, permanentlyDenied: Boolean = false) {
         if (granted) {
             _ui.update { it.copy(permissionBlocked = false) }
-            connect(preferReal = true)
+            openPicker()
         } else {
             // "don't ask again": android answers at once from now on, only the system settings can help
             _ui.update { it.copy(status = Status.PERMISSION_DENIED, permissionBlocked = permanentlyDenied) }
@@ -135,42 +246,37 @@ class AppViewModel(
     fun onReturned() {
         if (_ui.value.permissionBlocked && links.hasPermission()) {
             _ui.update { it.copy(permissionBlocked = false) }
-            connect(preferReal = true)
+            openPicker()
         }
     }
 
     fun backToTwin() {
         lostCount = 0
-        connect(preferReal = false)
+        connect(null)
     }
 
-    private fun connect(preferReal: Boolean) {
+    /** connects to [device] when given (a real device the visitor picked), else to the twin. */
+    private fun connect(device: FoundDevice?) {
         connectJob?.cancel()
         connectJob = viewModelScope.launch {
             teardown()
             // why the app is not on a real device, shown while it is on the twin
             var why = Status.NONE
-            if (preferReal) {
-                setStatus(Status.SCANNING, Phase.SCANNING)
-                when (val found = links.findRealDevice(scanTimeoutMs)) {
-                    is ScanOutcome.Found -> {
-                        val d = found.device
-                        setStatus(Status.NONE, Phase.CONNECTING)
-                        if (tryLink(links.realLink(d), Target.Real(d.address, d.name))) {
-                            _ui.update { it.copy(status = Status.NONE) }
-                            return@launch
-                        }
-                        why = Status.NO_DEVICE
-                    }
-                    ScanOutcome.NotFound -> why = Status.NO_DEVICE
-                    ScanOutcome.BluetoothOff -> why = Status.BLUETOOTH_OFF
-                    ScanOutcome.NoPermission -> why = Status.PERMISSION_DENIED
+            if (device != null) {
+                setStatus(Status.NONE, Phase.CONNECTING)
+                if (tryLink(links.realLink(device), Target.Real(device.address, device.name))) {
+                    _ui.update { it.copy(status = Status.NONE) }
+                    return@launch
                 }
+                why = Status.NO_DEVICE
                 log("no real device: ${why.name.lowercase()}")
+                setStatus(why, Phase.CONNECTING)
+            } else {
+                // a reason the picker already gave (bluetooth off, say) stays on screen
+                _ui.update { it.copy(link = LinkState(Phase.CONNECTING)) }
             }
-            setStatus(why, Phase.CONNECTING)
             if (tryLink(links.twinLink(), Target.Twin(""))) {
-                _ui.update { it.copy(status = why) }
+                _ui.update { if (why != Status.NONE) it.copy(status = why) else if (it.status == Status.TWIN_UNREACHABLE) it.copy(status = Status.NONE) else it }
                 return@launch
             }
             // nothing answers: the offline demo, clearly simulated
@@ -186,6 +292,12 @@ class AppViewModel(
     private suspend fun tryLink(candidate: Link, target: Target): Boolean {
         try {
             withTimeout(OPEN_TIMEOUT_MS) { candidate.open() }
+        } catch (e: CancellationException) {
+            // a timeout is a failed attempt; a cancelled connect (the visitor picked a device meanwhile) stops here
+            runCatching { candidate.close() }
+            if (e !is TimeoutCancellationException) throw e
+            log("link failed: no answer in ${OPEN_TIMEOUT_MS / 1000} s")
+            return false
         } catch (e: Exception) {
             log("link failed: ${e.message}")
             runCatching { candidate.close() }
@@ -201,7 +313,8 @@ class AppViewModel(
         client = c
         link = l
         c.connect(target)
-        log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}")
+        val named = if (target is Target.Real) " name=${target.name}" else ""
+        log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}$named")
         watchJobs += viewModelScope.launch {
             c.readings.collect { r -> onReadings(r) }
         }
@@ -219,7 +332,7 @@ class AppViewModel(
     private fun onLost() {
         if (lostCount >= MAX_LOST) return
         lostCount++
-        connect(preferReal = false)
+        connect(null)
     }
 
     private suspend fun startFeatures(c: DeviceClient) {
@@ -350,6 +463,10 @@ class AppViewModel(
         val debugLog: (String) -> Unit = { Log.i(TAG, it) }
         const val HISTORY_DAYS = 7
         private const val OPEN_TIMEOUT_MS = 20_000L
+        private const val REFRESH_MS = 1_000L
+
+        /** statuses that opening the picker makes stale. */
+        private val PICKER_CLEARS = setOf(Status.BLUETOOTH_OFF, Status.PERMISSION_DENIED, Status.NO_DEVICE)
         private const val MAX_ZONE_GAP_MS = 10_000L
         private const val MAX_LOST = 3
         private const val CLEAR_TIMEOUT_MS = 2_000L

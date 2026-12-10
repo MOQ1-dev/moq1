@@ -8,6 +8,12 @@
     <string name="link_idle">não conectado</string>
     <string name="action_connect_real">conectar dispositivo real</string>
     <string name="action_back_to_twin">voltar ao gêmeo</string>
+    <string name="action_switch_device">trocar de dispositivo</string>
+    <string name="picker_title">escolha o seu dispositivo</string>
+    <string name="picker_hint">escolha o dispositivo cujo nome é igual ao do adesivo colado nele; na dúvida, pergunte à equipe</string>
+    <string name="picker_scanning">procurando dispositivos por perto…</string>
+    <string name="picker_signal">sinal %1$d de 4</string>
+    <string name="picker_use_twin">usar o gêmeo</string>
 
     <string name="status_scanning">procurando sua pulseira ou anel…</string>
     <string name="status_no_device">nenhuma pulseira ou anel encontrado: mostrando o gêmeo.</string>

@@ -40,6 +40,11 @@ function isDevice(id: string | undefined): id is DeviceId {
   return id !== undefined && (DEVICE_IDS as readonly string[]).includes(id);
 }
 
+/** The candidate the picker starts on: the brand's device when it is one of them, else the first. */
+export function defaultCandidate(candidates: readonly string[], preferred?: string): string | undefined {
+  return preferred !== undefined && candidates.includes(preferred) ? preferred : candidates[0];
+}
+
 function isPlatform(id: string | undefined): id is PlatformId {
   return id !== undefined && (PLATFORM_IDS as readonly string[]).includes(id);
 }

@@ -91,6 +91,8 @@ comes from the theme:
 | `font` | `--moq-font-family-sans` | `inter` (default), `system` (the device's own font stack) or `mono` (jetbrains mono, `--moq-font-family-mono`) |
 | `background` | `data-bg` on the page | `plain` (default, the theme's own), `tinted` (a little of the brand colour) or `gradient` |
 | `theme` | `data-theme` on the page | `clear` (default), `night`, `friendly` |
+| `lang` | the default language (see "languages") | `en`, `pt`, `es`, `fr`; optional, `?lang=` still wins |
+| `device` | the choice preselected in "which device is this?" after chrome's chooser | a device id, e.g. `band-qc-01` or `ring-qc-01`; optional |
 
 an unknown value in any of these makes the file invalid (see below). the older `--color-*` names
 and `--radius` still exist in `src/style.css` as aliases of the `--moq-color-*` roles and
@@ -117,8 +119,13 @@ the interface comes in english (`en`), brazilian portuguese (`pt`), spanish (`es
 chosen the same way as the front door ([site/site.js](../../site/site.js)):
 
 1. `?lang=` in the address (`?lang=fr`), else
-2. the first two letters of each entry of `navigator.languages`, in order, else
-3. english.
+2. the brand's `lang` (`moq1 app new` writes it from the config's first country; a code the app
+   has no strings for is ignored), else
+3. the first two letters of each entry of `navigator.languages`, in order, else
+4. english.
+
+an embedding page that switches the language (`moq1:lang`, below) while the brand is still
+loading wins over this order.
 
 a compact button in the top bar (`data-testid="lang-switch"`, works from the keyboard) cycles
 EN, PT-BR, ES, FR (embedded with `?embed=1`, as in the playground, there is no button: the

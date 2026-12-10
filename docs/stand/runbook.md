@@ -47,6 +47,9 @@ ring 2. one app per device at a time.
 
 ## the flow per visitor (web track, about 5 minutes)
 
+before each visitor, on the stand laptop: stop the previous visitor's app (Ctrl-C in its
+terminal). the next app needs port 5173; the twin on 4242 can stay, `moq1 app new` reuses it.
+
 1. the visitor scans the QR or opens moq1.dev/stand.
 2. optional: they design their app in the playground's app config and save `moq1.app.json`.
 3. they copy the prompt from the page into their agent.
@@ -54,7 +57,9 @@ ring 2. one app per device at a time.
    `moq1 app new --from moq1.app.json --platform web`.
 5. the app opens on the twin at http://localhost:5173. it works already, with simulated data.
 6. when a device is free, the visitor taps "connect real device", reads the notice, and picks the
-   device in chrome's chooser whose name matches the sticker you give them.
+   device in chrome's chooser whose name matches the sticker you give them. the app then asks
+   "which device is this?": it starts on the config's device; a band sticker is `band-qc-01`, a
+   ring sticker `ring-qc-01`.
 7. done: live heart rate on their own app.
 
 tell the visitor which device is theirs, and write it on a whiteboard so nobody takes it.
@@ -117,6 +122,16 @@ the route is [docs/agents/android.md](../agents/android.md): the visitor's agent
 the phone). do not improvise commands. an existing android app that only wants the protocol layer
 uses [docs/integrate/android.md](../integrate/android.md). if the visitor's setup takes more than
 15 minutes, switch them to the web track.
+
+the app opens on the twin and then shows a device picker: every band and ring nearby, with the
+name it advertises and a signal bar, nearest first. it never connects by itself, not even when it
+finds only one. give the visitor a free device and tell them to tap the row whose name matches the
+sticker on it (the names are in the sticker table above; the app's picker shows the same advertised
+names as chrome's chooser, to be checked on friday). two rows with the same name: the short code
+under the name tells them apart; hold the visitor's device closer, it moves to the top. on a real
+device the app has "switch device" (back to the picker) and "back to the twin": when the visitor is
+done, tap "back to the twin", then free the device as below. an empty list after about 10 seconds
+offers the twin: the app keeps working there.
 
 ## the 30-second pitch
 

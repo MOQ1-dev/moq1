@@ -51,6 +51,12 @@ export interface Brand {
   theme: ThemeId;
   /** Module ids the brand offers. */
   features: string[];
+  /** The device id the brand is made for. Optional: it only preselects
+   *  the device in the picker that follows the browser's chooser. */
+  device?: string;
+  /** The brand's language (`en`, `pt`, `es`, `fr`). Optional: when set and known, it is the
+   *  default before the browser's languages; `?lang=` still wins. */
+  lang?: string;
   workout: {
     /** Maximum heart rate (bpm) the five zones are percentages of. An assumption, not medical
      *  advice: set it per product or per user. */
@@ -150,7 +156,11 @@ export function parseBrand(raw: unknown): Brand {
     ? o.features.filter((f): f is string => typeof f === "string")
     : DEFAULT_BRAND.features;
   const webhook = webhookOf(section(o.integrations).webhook);
+  const device = typeof o.device === "string" && /^[a-z][a-z0-9-]*$/.test(o.device) ? o.device : undefined;
+  const lang = typeof o.lang === "string" && /^[a-z]{2}$/.test(o.lang) ? o.lang : undefined;
   return {
+    ...(device ? { device } : {}),
+    ...(lang ? { lang } : {}),
     name: text(o.name, DEFAULT_BRAND.name),
     tagline: text(o.tagline, DEFAULT_BRAND.tagline),
     logo: relativePath(o.logo, DEFAULT_BRAND.logo),

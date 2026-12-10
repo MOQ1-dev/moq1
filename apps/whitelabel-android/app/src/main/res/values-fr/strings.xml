@@ -8,6 +8,12 @@
     <string name="link_idle">non connecté</string>
     <string name="action_connect_real">connecter un appareil réel</string>
     <string name="action_back_to_twin">retour au jumeau</string>
+    <string name="action_switch_device">changer d’appareil</string>
+    <string name="picker_title">choisissez votre appareil</string>
+    <string name="picker_hint">choisissez l’appareil dont le nom correspond à l’autocollant qu’il porte ; en cas de doute, demandez à l’équipe</string>
+    <string name="picker_scanning">recherche d’appareils à proximité…</string>
+    <string name="picker_signal">signal %1$d sur 4</string>
+    <string name="picker_use_twin">utiliser le jumeau</string>
 
     <string name="status_scanning">recherche de votre bracelet ou anneau…</string>
     <string name="status_no_device">aucun bracelet ni anneau trouvé : le jumeau est affiché.</string>

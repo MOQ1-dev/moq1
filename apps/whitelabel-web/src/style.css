@@ -144,7 +144,8 @@ button {
 }
 
 button.toggle {
-  border-radius: 0;
+  /* the corner token the other buttons use, so `corners` in the brand reaches this one too */
+  border-radius: var(--moq-radius-sm);
   background: var(--moq-color-surface);
   color: var(--moq-color-brand);
 }

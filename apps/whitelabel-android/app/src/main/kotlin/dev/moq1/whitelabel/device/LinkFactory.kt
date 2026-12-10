@@ -4,19 +4,25 @@ import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
-/** what the scan for a real device found out. */
-sealed interface ScanOutcome {
-    data class Found(val device: FoundDevice) : ScanOutcome
-    data object NotFound : ScanOutcome
-    data object BluetoothOff : ScanOutcome
-    data object NoPermission : ScanOutcome
+/** what a scan reports: every advertisement heard, or why it cannot run. */
+sealed interface ScanEvent {
+    data class Seen(val device: FoundDevice, val rssi: Int) : ScanEvent
+    data object BluetoothOff : ScanEvent
+    data object NoPermission : ScanEvent
+    data class Failed(val code: Int) : ScanEvent
 }
 
 /** makes the links the app can use; the view model decides which one to try, in which order. */
 interface LinkFactory {
-    /** scans for a band or ring for at most [timeoutMs]. never throws. */
-    suspend fun findRealDevice(timeoutMs: Long): ScanOutcome
+    /**
+     * a cold flow: collecting starts a continuous scan, cancelling stops it. when the scan cannot
+     * run it emits one of the failure events and ends. never throws.
+     */
+    fun scan(): Flow<ScanEvent>
 
     fun realLink(device: FoundDevice): Link
 
@@ -31,15 +37,17 @@ class AndroidLinkFactory(private val context: Context, private val spec: LinkSpe
         context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
-    override suspend fun findRealDevice(timeoutMs: Long): ScanOutcome {
-        if (!hasPermission()) return ScanOutcome.NoPermission
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
-        if (adapter == null || !adapter.isEnabled) return ScanOutcome.BluetoothOff
-        return try {
-            BleScanner(context, spec.scanService).find(timeoutMs)?.let { ScanOutcome.Found(it) } ?: ScanOutcome.NotFound
-        } catch (_: SecurityException) {
-            ScanOutcome.NoPermission
+    override fun scan(): Flow<ScanEvent> = flow {
+        if (!hasPermission()) {
+            emit(ScanEvent.NoPermission)
+            return@flow
         }
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter == null || !adapter.isEnabled) {
+            emit(ScanEvent.BluetoothOff)
+            return@flow
+        }
+        emitAll(BleScanner(context, spec.scanService).scan())
     }
 
     override fun realLink(device: FoundDevice): Link = BleLink(context, device.address, spec.notifyCharacteristics)

@@ -111,6 +111,10 @@ npm --prefix apps/peak-club ci
 npm --prefix apps/peak-club run dev          # terminal 2
 ```
 
+ports: the dev server always uses 5173 and stops if it is taken (another app still running: stop
+it with Ctrl-C first). the twin is 4242; when another twin already uses it, start yours with
+`--port 4343` and point the dev server at it with the env var `MOQ1_TWIN_URL=ws://127.0.0.1:4343`.
+
 the lock files are made with npm 10, and npm 11 refuses `npm ci` on them ("missing ... from lock
 file"). `moq1 app new` checks the version and installs through `npx --yes npm@10 ci` when needed;
 with another npm major, the `run` list and the generated README print
@@ -146,8 +150,10 @@ bar has a **connect real device** button. it opens a notice that says what the a
 firmware and hardware version, and what the enabled modules need: heart rate, steps, sleep, history),
 that it sets the device's clock, that nothing leaves the browser tab, and that nothing in the spec is
 verified on hardware yet. only after "continue to the chooser" does the browser show its own device
-list. if the chooser is closed, the link fails, or a dropped link does not come back, the app goes back
-to the twin by itself and says so, with a button to try again. while on a real device the bar shows
+list. after the chooser the app asks **which device is this?** (band or ring: the specs have no
+rule yet to tell them apart from what the device advertises); it starts on the config's `device`,
+so the builder only changes it when the device in their hand is the other kind. if the chooser is
+closed, the link fails, or a dropped link does not come back, the app goes back to the twin by itself and says so, with a button to try again. while on a real device the bar shows
 "real device" and the name the browser reports, and **back to the twin** is one tap. where the browser
 has no web bluetooth (or the page is not https or localhost) the button is not shown and one line says
 why. tell the builder, in their language, that values from a real device are still to be checked.

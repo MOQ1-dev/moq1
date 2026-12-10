@@ -113,11 +113,13 @@ no phone? create or start an emulator in the device manager and pick that: see
 an agent that has `adb` and a connected phone can build and install without the run button:
 
 ```sh
-apps/<slug>/gradlew -p apps/<slug> installDebug
+gradle -p apps/<slug> installDebug
 ```
 
-(`gradle -p apps/<slug> installDebug` when the command reported `wrapper: properties-only`.)
-the first run of this still needs the android sdk, which step 4 installs.
+this form works whatever the command reported for `wrapper` (`gradlew` or `properties-only`), as
+long as gradle 9.9.2 or newer is on the path. with no gradle on the path but `wrapper: gradlew`,
+use the wrapper instead: `apps/<slug>/gradlew -p apps/<slug> installDebug`. the first run still needs the android sdk, which step 4
+installs.
 
 ### 8. allow bluetooth (only the human can do this, 10 s)
 
@@ -130,9 +132,19 @@ twin. only the person holding the phone can answer that prompt.
 at the stand there are four devices: band 1, band 2, ring 1 and ring 2. the name is on the
 sticker. **one app per device at a time**: ask the crew which one is free, and build for the
 device in the config (`device` in `moq1.app.json`: a band app for a band, a ring app for a ring).
-with the permission given and bluetooth on, the app scans for about 10 seconds and uses a device
-it finds. the top bar shows which link is in use (real device, twin, or simulated demo) and has a
-button to switch.
+
+the app opens on the twin. with the permission given and bluetooth on, it shows a device picker:
+every band or ring nearby that advertises the platform's service, with the name it advertises and
+a signal bar, nearest first, refreshed while the picker is open. **it never connects by itself**,
+not even when only one device is listed. **only the human can do this:** tap the device whose
+name matches the sticker on it (ask the crew if unsure; the short code under a name tells two
+devices with the same name apart, and the nearest one is at the top). the advertised names of the
+real devices are to be checked on the real device. if the list stays empty for about 10 seconds,
+the picker says no device was found and offers the twin.
+
+the top bar shows which link is in use (real device, twin, or simulated demo). on a real device it
+has "switch device" (back to the picker) and "back to the twin"; on the twin, "connect real
+device" opens the picker again.
 
 no device free, bluetooth fails, or no phone at all? use the twin, the same protocol in software:
 
@@ -154,6 +166,25 @@ no device free, bluetooth fails, or no phone at all? use the twin, the same prot
   the app tries `ws://127.0.0.1:4242/ble` first. the twin accepts only loopback names, which is why
   `adb reverse` is used and not the emulator's `10.0.2.2` address.
 - with neither, the app shows an offline demo with simulated values and says how to start the twin.
+
+**check it (agent).** with `adb` seeing the phone or the emulator, install, start and read the app's
+log (debug builds log under the tag `MOQ1App`; release builds log nothing):
+
+```sh
+adb install -r -g apps/<slug>/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n dev.moq1.app.<slug>/dev.moq1.whitelabel.MainActivity
+adb logcat -d -s MOQ1App:V
+```
+
+(`-g` grants the bluetooth permission, so you will not see the prompt of step 8; the application
+id is the `application_id` that `app new --json` printed, and the activity name stays
+`dev.moq1.whitelabel.MainActivity`.) look for `picked name=...` after the human tapped a device,
+then `connected source=REAL_DEVICE simulated=false name=...` (a device over BLE: a real one, or the
+twin inside the emulator) or `connected source=TWIN` (the twin over `adb reverse`), then
+`heart_rate bpm=` once a second. `simulated=true` is the offline demo. to see live values move,
+change the heart rate on the twin, with the slider of its panel at http://localhost:4242 or the
+`set` message on its `/control` socket (see [docs/integrate/web.md](../integrate/web.md), "testing
+without a browser"), and watch the new value show in the log and on screen.
 
 ## troubleshooting
 

@@ -29,13 +29,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
-import kotlin.coroutines.resume
 
 /** the result of one gatt operation. */
 private class GattResult(val status: Int, val value: ByteArray? = null)
@@ -310,37 +309,49 @@ class BleLink(
     }
 }
 
-/** scans for the platform's scan service and returns the first device found. */
+/**
+ * scans for the platform's scan service: a cold flow of every advertisement heard. collecting
+ * starts the scan, cancelling the collection stops it.
+ */
 @SuppressLint("MissingPermission") // the caller has checked BLUETOOTH_SCAN
 class BleScanner(private val context: Context, private val scanService: UUID) {
-    /** null when nothing was found within [timeoutMs]. */
-    suspend fun find(timeoutMs: Long): FoundDevice? {
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return null
-        val scanner = adapter.bluetoothLeScanner ?: return null
+    fun scan(): Flow<ScanEvent> = callbackFlow {
+        val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
+        if (scanner == null) {
+            trySend(ScanEvent.BluetoothOff)
+            close()
+            return@callbackFlow
+        }
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(scanService)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        var callback: ScanCallback? = null
-        return try {
-            withTimeoutOrNull(timeoutMs) {
-                suspendCancellableCoroutine<FoundDevice?> { cont ->
-                    val cb = object : ScanCallback() {
-                        override fun onScanResult(callbackType: Int, result: ScanResult) {
-                            if (cont.isActive) {
-                                val name = result.scanRecord?.deviceName ?: result.device.name ?: "unknown"
-                                cont.resume(FoundDevice(result.device.address, name))
-                            }
-                        }
-
-                        override fun onScanFailed(errorCode: Int) {
-                            if (cont.isActive) cont.resume(null)
-                        }
-                    }
-                    callback = cb
-                    scanner.startScan(listOf(filter), settings, cb)
+        val cb = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val name = try {
+                    result.scanRecord?.deviceName ?: result.device.name ?: "unknown"
+                } catch (_: SecurityException) {
+                    "unknown"
                 }
+                trySend(ScanEvent.Seen(FoundDevice(result.device.address, name), result.rssi))
             }
-        } finally {
-            callback?.let { scanner.stopScan(it) }
+
+            override fun onScanFailed(errorCode: Int) {
+                trySend(ScanEvent.Failed(errorCode))
+                close()
+            }
+        }
+        try {
+            scanner.startScan(listOf(filter), settings, cb)
+        } catch (_: SecurityException) {
+            trySend(ScanEvent.NoPermission)
+            close()
+            return@callbackFlow
+        }
+        awaitClose {
+            try {
+                scanner.stopScan(cb)
+            } catch (_: SecurityException) {
+                // the permission was taken away: the scan stops with it
+            }
         }
     }
 }

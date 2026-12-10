@@ -7,7 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.moq1.whitelabel.PickerUi
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
@@ -53,6 +61,9 @@ fun AppScreen(vm: AppViewModel, onRequestPermission: () -> Unit, onOpenSettings:
         caps = vm.capabilities,
         onRequestReal = vm::requestReal,
         onBackToTwin = vm::backToTwin,
+        onSwitchDevice = vm::switchDevice,
+        onPick = vm::pick,
+        onClosePicker = vm::closePicker,
         onNoticeContinue = {
             vm.dismissNotice()
             onRequestPermission()
@@ -73,6 +84,9 @@ fun AppContent(
     caps: DeviceCapabilities,
     onRequestReal: () -> Unit,
     onBackToTwin: () -> Unit,
+    onSwitchDevice: () -> Unit,
+    onPick: (String) -> Unit,
+    onClosePicker: () -> Unit,
     onNoticeContinue: () -> Unit,
     onNoticeCancel: () -> Unit,
     onStartWorkout: () -> Unit,
@@ -85,12 +99,13 @@ fun AppContent(
     val page = if (brush != null) Modifier.background(brush) else Modifier.background(MaterialTheme.colorScheme.background)
     Box(Modifier.fillMaxSize().then(page).safeDrawingPadding()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(ui, config, onRequestReal, onBackToTwin)
+            TopBar(ui, config, onRequestReal, onBackToTwin, onSwitchDevice)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                ui.picker?.let { picker -> item { PickerCard(picker, onPick, onClosePicker) } }
                 if (ui.showNotice) item { NoticeCard(ui, onNoticeContinue, onNoticeCancel) }
                 item { StatusBlock(ui, config, onOpenSettings) }
                 for (feature in ui.gated.enabled) {
@@ -112,18 +127,23 @@ fun AppContent(
 }
 
 @Composable
-private fun TopBar(ui: UiState, config: ResolvedConfig, onRequestReal: () -> Unit, onBackToTwin: () -> Unit) {
+private fun TopBar(ui: UiState, config: ResolvedConfig, onRequestReal: () -> Unit, onBackToTwin: () -> Unit, onSwitchDevice: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(config.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(linkLabel(ui), style = MaterialTheme.typography.bodyMedium)
-                val onReal = ui.link.source == Source.REAL_DEVICE
-                TextButton(onClick = if (onReal) onBackToTwin else onRequestReal) {
-                    Text(
-                        stringResource(if (onReal) R.string.action_back_to_twin else R.string.action_connect_real),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
+            Text(linkLabel(ui), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (ui.link.source == Source.REAL_DEVICE) {
+                    TextButton(onClick = onSwitchDevice) {
+                        Text(stringResource(R.string.action_switch_device), color = MaterialTheme.colorScheme.onPrimary)
+                    }
+                    TextButton(onClick = onBackToTwin) {
+                        Text(stringResource(R.string.action_back_to_twin), color = MaterialTheme.colorScheme.onPrimary)
+                    }
+                } else {
+                    TextButton(onClick = onRequestReal) {
+                        Text(stringResource(R.string.action_connect_real), color = MaterialTheme.colorScheme.onPrimary)
+                    }
                 }
             }
         }
@@ -173,7 +193,8 @@ private fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () 
         val text = when (ui.status) {
             Status.NONE -> null
             Status.SCANNING -> R.string.status_scanning
-            Status.NO_DEVICE -> R.string.status_no_device
+            // the open picker says it itself, right above its "use the twin" button
+            Status.NO_DEVICE -> if (ui.picker != null) null else R.string.status_no_device
             Status.BLUETOOTH_OFF -> R.string.status_bluetooth_off
             Status.PERMISSION_DENIED -> R.string.status_permission_denied
             Status.TWIN_UNREACHABLE -> R.string.status_twin_unreachable
@@ -188,6 +209,51 @@ private fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () 
             Surface(color = MoqTheme.colors.surface2, shape = MaterialTheme.shapes.small) {
                 Text(stringResource(R.string.simulated_banner), Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
             }
+        }
+    }
+}
+
+@Composable
+private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onUseTwin: () -> Unit) {
+    SectionCard(stringResource(R.string.picker_title)) {
+        Text(stringResource(R.string.picker_hint), style = MaterialTheme.typography.bodyMedium)
+        if (picker.entries.isEmpty()) {
+            if (picker.searching) Muted(stringResource(R.string.picker_scanning)) else Text(stringResource(R.string.status_no_device))
+        }
+        for (entry in picker.entries) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { onPick(entry.address) }
+                    .testTag("picker-row")
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column {
+                    Text(entry.name, style = MaterialTheme.typography.bodyLarge)
+                    Muted(entry.address.takeLast(5))
+                }
+                SignalBars(entry.bars)
+            }
+        }
+        OutlinedButton(onClick = onUseTwin) { Text(stringResource(R.string.picker_use_twin)) }
+    }
+}
+
+/** four small vertical boxes, `bars` of them filled. */
+@Composable
+private fun SignalBars(bars: Int) {
+    val description = stringResource(R.string.picker_signal, bars)
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+    ) {
+        for (i in 1..4) {
+            Box(Modifier.width(6.dp).height((6 + i * 4).dp).background(color.copy(alpha = if (i <= bars) 1f else 0.2f)))
         }
     }
 }
