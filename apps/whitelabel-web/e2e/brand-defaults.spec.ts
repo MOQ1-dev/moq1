@@ -30,8 +30,10 @@ test("the brand's language is the default, ?lang= wins, and the URL is left alon
 });
 
 test("the picker starts on the brand's device when the advertisement could not be read", async ({ page }) => {
-  // no watchAdvertisements (most Chrome builds): nothing names a category, so the brand decides
-  await withBrand(page, { device: "ring-qc-01" }, { noWatch: true });
+  // no watchAdvertisements (most Chrome builds): nothing names a category, so the brand decides.
+  // the brand asks for a ring (fee7 + manufacturer data), so the mocked unit is a ring on the air:
+  // the chooser lists only a unit that fits the filter
+  await withBrand(page, { device: "ring-qc-01" }, { noWatch: true, advertise: "ring" });
   await page.goto("/?lang=en");
   await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
   await page.getByTestId("mode-ble").click();

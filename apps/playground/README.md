@@ -142,15 +142,24 @@ CI builds it in the `playground` job of `ci.yml`.
   dropped). a plain load adds no fragment: the studio writes it once the builder changes something,
   and a `#studio...` link followed in the same tab (a `hashchange`) is applied. old links keep
   working. nothing goes to a server.
-- **[R] real band** (shown only where the browser has web bluetooth on a secure page: desktop chrome
-  and edge) opens a panel next to the twin, its own chunk (`src/realband.ts`, `src/realband/`). it
-  first says what the page reads and that nothing leaves the browser, then the connect button opens
-  the browser's device chooser with the spec's scan filter (or, ticked, every nearby device with
-  the spec's services declared). the band is read through the SDK codec (`realband/client.ts`):
-  clock, battery, firmware and hardware texts, live heart rate with its keep-alive, the device
-  reports. the values show in the panel and, by default, the studio preview follows them (heart
-  rate, steps, battery, link; sleep and history stay the twin's). disconnect, the [x], [R] again or
-  another device lets the band go; a dropped link is tried again three times. the tests put the twin
+- **[R] real device** (shown only where the browser has web bluetooth on a secure page: desktop chrome
+  and edge) opens a panel next to the twin, its own chunk (`src/realband.ts`, `src/realband/`). the
+  words say "real band" or "real ring" once you have picked a device, and "real device" while either
+  fits. it first says what the page reads and that nothing leaves the browser, then the connect button
+  opens the browser's device chooser with ONE filter for the picked kind (that kind's 16-bit service
+  and the platform's manufacturer data; no name prefixes), or, ticked, every nearby device with the
+  spec's services declared. the unit is read through the SDK codec (`realband/client.ts`):
+  clock, battery, firmware and hardware, today's steps, calories and distance (read once, day 0 of
+  `steps_history`; calories are unknown confidence), live heart rate with its keep-alive, the device
+  reports. the page shows only "firmware read from the device · version x.y.z": the full text holds a
+  model code and never reaches the page. the values show in the panel and, by default, the studio
+  preview follows them (heart rate, steps, battery, link; sleep and history stay the twin's).
+  if the unit is in the stand name map, or its advertisement says ring or band, the panel and the [D]
+  menu switch to that spec and say so in one line. a browser with `getDevices` offers "reconnect to
+  moq1 band 1" (no chooser). when nothing is found, a hint says a mac that used the unit before may
+  hold it as a mouse: turn bluetooth off and on, or pick it in the system bluetooth list. disconnect,
+  the [x], [R] again or another device lets the unit go; a dropped link is tried again three times.
+  the tests put the twin
   behind a mocked `navigator.bluetooth` (`test/twin-bluetooth.ts`, `e2e/realband.spec.ts`); CI never
   touches a radio. guide and hardware-day checklist: [docs/real-band-browser.md](../../docs/real-band-browser.md).
 - the footer is one short legal line with the page's one legal link, "privacy and disclaimer"

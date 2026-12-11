@@ -31,6 +31,9 @@ export interface RealNoticeOptions {
   /** Runs inside the click on "continue": the chooser must be opened from here (a user gesture). */
   onContinue(): void;
   onCancel(): void;
+  /** A device this site was allowed before: "reconnect to ..." skips the chooser (the click is the
+   *  user gesture, as for "continue"). */
+  reconnect?: { name: string; onReconnect(): void };
 }
 
 export function realNotice(options: RealNoticeOptions): HTMLElement {
@@ -59,8 +62,12 @@ export function realNotice(options: RealNoticeOptions): HTMLElement {
       "div",
       { class: "notice-actions" },
       h("button", { class: "primary", "data-testid": "real-continue", onclick: () => options.onContinue() }, t("real.notice.continue")),
+      options.reconnect
+        ? h("button", { "data-testid": "real-reconnect", onclick: () => options.reconnect?.onReconnect() }, t("real.reconnect", { name: options.reconnect.name }))
+        : null,
       h("button", { "data-testid": "real-cancel", onclick: () => options.onCancel() }, t("real.notice.cancel")),
     ),
+    options.reconnect ? h("p", { class: "muted", "data-testid": "real-reconnect-note" }, t("real.reconnect.note")) : null,
   );
   return card;
 }

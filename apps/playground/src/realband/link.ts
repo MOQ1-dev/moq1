@@ -24,25 +24,42 @@ export interface BtServer {
   disconnect(): void;
   getPrimaryService(uuid: string): Promise<BtService>;
 }
+/** What an `advertisementreceived` event carries (the parts used here). */
+export interface BtAdvertisement {
+  uuids?: readonly string[];
+  manufacturerData?: ReadonlyMap<number, DataView>;
+}
 export interface BtDevice {
+  readonly id?: string;
   readonly name?: string;
   readonly gatt?: BtServer;
+  /** Only in some browsers: absent means "no advertisement to read". */
+  watchAdvertisements?(options?: { signal?: AbortSignal }): Promise<void>;
   addEventListener(type: "gattserverdisconnected", listener: () => void): void;
+  addEventListener(type: "advertisementreceived", listener: (ev: BtAdvertisement) => void): void;
   removeEventListener(type: "gattserverdisconnected", listener: () => void): void;
+  removeEventListener(type: "advertisementreceived", listener: (ev: BtAdvertisement) => void): void;
 }
-/** One chooser filter: by service, or by manufacturer data (what real units advertise). */
-export type RequestFilter =
-  | { services: string[] }
-  | { manufacturerData: { companyIdentifier: number; dataPrefix: Uint8Array }[] };
-/** The spec's scan filters, or (when they find nothing) every nearby device with the spec's
- *  services declared up front. */
+/** One chooser filter. A filter with a service AND manufacturer data lists only units that
+ *  advertise both. */
+export interface RequestFilter {
+  services?: string[];
+  manufacturerData?: { companyIdentifier: number; dataPrefix: Uint8Array }[];
+}
+/** The category's scan filter, or every nearby device with the spec's services declared up front
+ *  (the "list every nearby device" box). */
 export type RequestOptions =
   | { filters: RequestFilter[]; optionalServices: string[] }
   | { acceptAllDevices: true; optionalServices: string[] };
 export interface BluetoothLike {
   requestDevice(options: RequestOptions): Promise<BtDevice>;
   getAvailability?(): Promise<boolean>;
+  /** Devices this site was allowed before (not in every browser). */
+  getDevices?(): Promise<BtDevice[]>;
 }
+
+/** How long, at most, the link listens for the chosen unit's advertisement. */
+export const ADVERTISEMENT_WAIT_MS = 1500;
 
 /** The browser's Web Bluetooth object, when this page may use it (a secure page in a browser that
  *  has the API). Undefined everywhere else: the real-band mode is hidden then. */
@@ -106,7 +123,7 @@ export class WebBluetoothLink implements Link {
   private readonly onGattDown = () => {
     this.server = null;
     this.chars.clear();
-    if (!this.closed) this.down("the band disconnected");
+    if (!this.closed) this.down(""); // no reason of ours: the panel words the drop itself, in the language and device picked
   };
 
   private constructor(
@@ -116,11 +133,17 @@ export class WebBluetoothLink implements Link {
     device.addEventListener("gattserverdisconnected", this.onGattDown);
   }
 
-  /** Show the browser's device chooser (must run inside a click) and open the GATT connection. */
+  /** What the unit's advertisement said it is ("band", "ring"), when it was heard in time. */
+  advertised: string | null = null;
+
+  /** Show the browser's device chooser (must run inside a click) and open the GATT connection.
+   *  `categoryOf` turns an advertisement into a category; it is listened for in parallel with the
+   *  GATT connection and never delays it. */
   static async open(
     bluetooth: BluetoothLike,
     options: RequestOptions,
     serviceOf: (charUuid: string) => string | undefined,
+    categoryOf?: (ad: BtAdvertisement) => string | null,
   ): Promise<WebBluetoothLink> {
     let device: BtDevice;
     try {
@@ -128,18 +151,79 @@ export class WebBluetoothLink implements Link {
     } catch (err) {
       throw new LinkError(failureOf(err, "request"), describe(err));
     }
+    return WebBluetoothLink.connectTo(device, serviceOf, categoryOf);
+  }
+
+  /** Open the GATT connection of a device this site was allowed before, with no chooser (the
+   *  operating system may still hold a link to it, which the browser can use). */
+  static async connectTo(
+    device: BtDevice,
+    serviceOf: (charUuid: string) => string | undefined,
+    categoryOf?: (ad: BtAdvertisement) => string | null,
+  ): Promise<WebBluetoothLink> {
     const link = new WebBluetoothLink(device, serviceOf);
+    const stop = categoryOf ? link.watch(categoryOf) : () => undefined;
     try {
       await link.reopen();
     } catch (err) {
+      stop();
       link.close();
       throw err;
     }
+    stop();
     return link;
   }
 
   get name(): string | undefined {
     return this.device.name;
+  }
+
+  get id(): string | undefined {
+    return this.device.id;
+  }
+
+  /** Listen for the unit's advertisement (at most ADVERTISEMENT_WAIT_MS); returns the stop function.
+   *  Browsers without `watchAdvertisements` give nothing; every error is ignored. */
+  private watch(categoryOf: (ad: BtAdvertisement) => string | null): () => void {
+    const device = this.device;
+    if (typeof device.watchAdvertisements !== "function") return () => undefined;
+    const control = new AbortController();
+    let done = false;
+    const stop = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        device.removeEventListener("advertisementreceived", onAd);
+      } catch {
+        // nothing to remove
+      }
+      try {
+        control.abort();
+      } catch {
+        // already stopped
+      }
+    };
+    const onAd = (ad: BtAdvertisement) => {
+      if (done) return;
+      try {
+        const category = categoryOf(ad);
+        if (category) {
+          this.advertised = category;
+          stop();
+        }
+      } catch {
+        // an odd event: keep listening until the cap
+      }
+    };
+    const timer = setTimeout(stop, ADVERTISEMENT_WAIT_MS);
+    try {
+      device.addEventListener("advertisementreceived", onAd);
+      Promise.resolve(device.watchAdvertisements({ signal: control.signal })).catch(stop);
+    } catch {
+      stop();
+    }
+    return stop;
   }
 
   onNotify(fn: (charUuid: string, bytes: Uint8Array) => void): void {

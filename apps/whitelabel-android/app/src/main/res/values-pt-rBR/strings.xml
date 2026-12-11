@@ -16,6 +16,15 @@
     <string name="picker_kind_band">pulseira</string>
     <string name="picker_kind_ring">anel</string>
     <string name="picker_use_twin">usar o gêmeo</string>
+    <string name="picker_show_all">listar todos os dispositivos próximos</string>
+    <string name="picker_only_band">listar só pulseiras</string>
+    <string name="picker_only_ring">listar só anéis</string>
+    <string name="picker_only_device">listar só o meu tipo de dispositivo</string>
+    <string name="picker_held_connected">conectado a este celular</string>
+    <string name="picker_held_paired">pareado</string>
+    <string name="picker_empty_band">nenhuma pulseira encontrada. se um computador ou celular a usou antes, ele ainda pode estar com ela (um mac a mostra como um mouse): desligue e ligue o bluetooth de lá, ou escolha-a na lista de bluetooth desse sistema, e tente de novo.</string>
+    <string name="picker_empty_ring">nenhum anel encontrado. se um computador ou celular o usou antes, ele ainda pode estar com ele (um mac o mostra como um mouse): desligue e ligue o bluetooth de lá, ou escolha-o na lista de bluetooth desse sistema, e tente de novo.</string>
+    <string name="picker_empty_device">nenhum dispositivo encontrado. se um computador ou celular o usou antes, ele ainda pode estar com ele (um mac o mostra como um mouse): desligue e ligue o bluetooth de lá, ou escolha-o na lista de bluetooth desse sistema, e tente de novo.</string>
 
     <string name="status_scanning">procurando sua pulseira ou anel…</string>
     <string name="status_no_device">nenhuma pulseira ou anel encontrado: mostrando o gêmeo.</string>
@@ -28,7 +37,7 @@
     <string name="simulated_banner">valores simulados: são inventados, não vêm de um dispositivo.</string>
     <string name="unchecked_note">a conferir no dispositivo real: só alguns comandos foram verificados em hardware até agora.</string>
 
-    <string name="notice_title">conectar uma pulseira ou anel real</string>
+    <string name="notice_title">conectar um dispositivo real</string>
     <string name="notice_reads">este app lê valores de bem-estar da sua pulseira ou anel: %1$s.</string>
     <string name="notice_stays">tudo fica neste celular: nada é enviado a lugar nenhum e não há contas.</string>
     <string name="notice_system">o android pedirá em seguida a permissão para encontrar dispositivos próximos. o app não usa a sua localização.</string>

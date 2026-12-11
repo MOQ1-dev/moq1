@@ -16,6 +16,15 @@
     <string name="picker_kind_band">bracelet</string>
     <string name="picker_kind_ring">bague</string>
     <string name="picker_use_twin">utiliser le jumeau</string>
+    <string name="picker_show_all">afficher tous les appareils à proximité</string>
+    <string name="picker_only_band">afficher seulement les bracelets</string>
+    <string name="picker_only_ring">afficher seulement les bagues</string>
+    <string name="picker_only_device">afficher seulement mon type d\'appareil</string>
+    <string name="picker_held_connected">connecté à ce téléphone</string>
+    <string name="picker_held_paired">appairé</string>
+    <string name="picker_empty_band">aucun bracelet trouvé. si un ordinateur ou un téléphone l\'a utilisé avant, il le garde peut-être encore (un mac l\'affiche comme une souris) : éteignez puis rallumez le bluetooth là-bas, ou choisissez-le dans la liste bluetooth de ce système, puis réessayez.</string>
+    <string name="picker_empty_ring">aucune bague trouvée. si un ordinateur ou un téléphone l\'a utilisée avant, il la garde peut-être encore (un mac l\'affiche comme une souris) : éteignez puis rallumez le bluetooth là-bas, ou choisissez-la dans la liste bluetooth de ce système, puis réessayez.</string>
+    <string name="picker_empty_device">aucun appareil trouvé. si un ordinateur ou un téléphone l\'a utilisé avant, il le garde peut-être encore (un mac l\'affiche comme une souris) : éteignez puis rallumez le bluetooth là-bas, ou choisissez-le dans la liste bluetooth de ce système, puis réessayez.</string>
 
     <string name="status_scanning">recherche de votre bracelet ou anneau…</string>
     <string name="status_no_device">aucun bracelet ni anneau trouvé : le jumeau est affiché.</string>
@@ -28,7 +37,7 @@
     <string name="simulated_banner">valeurs simulées : elles sont inventées, pas lues sur un appareil.</string>
     <string name="unchecked_note">à vérifier sur l’appareil réel : seules quelques commandes sont vérifiées sur du matériel pour l’instant.</string>
 
-    <string name="notice_title">connecter un bracelet ou un anneau réel</string>
+    <string name="notice_title">connecter un appareil réel</string>
     <string name="notice_reads">cette appli lit des valeurs de bien-être de votre bracelet ou anneau : %1$s.</string>
     <string name="notice_stays">tout reste sur ce téléphone : rien n’est envoyé ailleurs et il n’y a pas de compte.</string>
     <string name="notice_system">android demandera ensuite la permission de trouver les appareils proches. l’appli n’utilise pas votre position.</string>

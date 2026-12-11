@@ -61,6 +61,19 @@ class RegistryTest {
     }
 
     @Test
+    fun aCategoryFilterNeedsThatServiceAndTheManufacturerData() {
+        val scan = Moq1Sdk.scanFilter(PlatformIds.QC_WIRELESS)
+        val band = Moq1Sdk.scanFilterForCategory(PlatformIds.QC_WIRELESS, "band")
+        assertEquals(bandService, band.service)
+        assertEquals(scan.manufacturerData, band.manufacturerData)
+        assertEquals(scan.optionalServices, band.optionalServices)
+        val ring = scan.forCategory("ring")
+        assertEquals(ringService, ring.service)
+        assertEquals(listOf(0xFE, 0xE7), ring.manufacturerData.single().dataPrefix)
+        assertThrows(CodecError::class.java) { scan.forCategory("watch") }
+    }
+
+    @Test
     fun aBandAdvertisingFe00IsABand() {
         val match = Moq1Sdk.matchAdvertisement(listOf(bandService.uppercase()))!!
         assertEquals(PlatformIds.QC_WIRELESS, match.platform)

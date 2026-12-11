@@ -7,11 +7,14 @@ the idea: a visitor brings a coding agent (or uses the stand laptop). the agent 
 docs and builds the visitor's own app from a `moq1.app.json` designed in the playground. the app
 talks live to a real band or ring at the stand. when no device is free, or bluetooth fails, the app
 runs on the twin instead. there are four devices, named by stickers: band 1, band 2, ring 1,
-ring 2. one app per device at a time.
+ring 2 (our apps show them as "moq1 band 1" and so on; the CLI's `--name` takes either form).
+one app per device at a time.
 
 ## what to bring
 
-- a laptop with chrome, and uv, node 22 and git installed. the repo cloned, the twin tested.
+- a laptop with microsoft edge (the browser tested with the real devices on the stand mac; chrome
+  on that mac heard no device at all), and uv, node 22 and git installed. the repo cloned, the
+  twin tested.
 - an android phone with chrome.
 - a USB cable that fits the phone (the usual type c, or whatever it takes), plus a spare.
 - the four devices, charged, with their chargers.
@@ -27,7 +30,7 @@ ring 2. one app per device at a time.
 2. print the kit. scanning every small sticker (25 x 15 mm) with a phone before sticking it is
    mandatory: do not stick one that does not scan. scan the other printed QRs too, then stick the
    stickers on the devices.
-3. on the laptop, in chrome, open the hosted app https://moq1.dev/app/ and the playground's real
+3. on the laptop, in edge, open the hosted app https://moq1.dev/app/ and the playground's real
    band mode. check each device once, following `docs/real-band-browser.md`.
 4. check the name map. each device advertises its own name: a model prefix, an underscore and 4
    hex digits (the end of its address). the prefix is a model code that we never show, so every
@@ -42,11 +45,13 @@ ring 2. one app per device at a time.
    | ring 1 | moq1 ring 1 | B65A | |
    | ring 2 | moq1 ring 2 | 35D2 | |
 
-   chrome's chooser cannot be changed: it shows the advertised name, which ends in the suffix.
-   the visitor picks the entry that ends in the suffix of their sticker, and our apps then show
-   the friendly name. the android picker and `moq1 device scan` show the friendly names directly
-   (and say band or ring), and `moq1 device connect --name "moq1 ring 1"` reaches one device by its
-   friendly name (the 4-hex suffix works too). to fill in band 2: scan once, read the suffix of
+   the browser's chooser cannot be changed: it shows the advertised name, which ends in the
+   suffix. it lists only the kind picked in the app (bands or rings). the visitor picks the entry
+   that ends in the suffix of their sticker, and our apps then show the friendly name. the android
+   picker and `moq1 device scan` show the friendly names directly (and list only the chosen kind;
+   `--all` lists everything). a name can be typed in either form: "moq1 ring 1", the sticker says
+   ring 1, so `moq1 device connect --device ring-qc-01 --name "ring 1"` works as well as
+   `--name "moq1 ring 1"` (the 4-hex suffix works too). to fill in band 2: scan once, read the suffix of
    the new band, put it in `stand/names.json` (the empty slot for "moq1 band 2"), run
    `uv run moq1 sdk` so the apps and SDKs follow, and write it in the table above. a device that
    is not in the map shows as "moq1 band · XXXX" or "moq1 ring · XXXX" with its own suffix. if two
@@ -68,7 +73,7 @@ terminal). the next app needs port 5173; the twin on 4242 can stay, `moq1 app ne
    `moq1 app new --from moq1.app.json --platform web`.
 5. the app opens on the twin at http://localhost:5173. it works already, with simulated data.
 6. when a device is free, the visitor taps "connect real device", reads the notice, and picks the
-   device in chrome's chooser whose name ends in the suffix of the sticker you give them (the table
+   device in the browser's chooser whose name ends in the suffix of the sticker you give them (the table
    above). the app then shows the friendly name, and asks
    "which device is this?": it starts on the config's device, or on what the device advertised
    when chrome lets the app read it; a band sticker is `band-qc-01`, a ring sticker `ring-qc-01`.
@@ -104,19 +109,33 @@ when a visitor is done:
    check on friday and write it here: band: ______ ring: ______
 4. wait 10 seconds before the next visitor takes it.
 
-after a session, macos may keep the band connected as an input device. the band then stops
-advertising, so it can be missing from the list of nearby devices. the CLI finds a band the
-mac already holds (it asks the system for connected devices when its scan finds nothing), so
-`moq1 device` commands should still work; not yet checked on a real unit. chrome's chooser may not list it: on the stand laptop, if a band
-no longer shows in chrome's chooser, switch the laptop's bluetooth off and on again (or power-cycle
-the band), then open the chooser again.
+### the band shows as a mouse
+
+the band can also act as a bluetooth camera remote, so macos may keep it connected as an input
+device after a session: system information calls it a mouse, system settings may not list it, and
+the band stops advertising. browsers, phones and other macs then cannot find it. we keep that
+feature; the fix is on the mac that holds it:
+
+1. switch that mac's bluetooth off and on. on 2026-12-11 that was the only thing that released
+   it.
+2. in the playground, a site that was allowed before offers "reconnect to moq1 band 1", which
+   uses the link the mac already has (not yet checked on a real unit).
+3. the CLI finds a band the mac already holds (it asks the system for connected devices when its
+   scan finds nothing), so `moq1 device` commands should still work; not yet checked on a real
+   unit.
+4. the android app's picker lists devices the phone already holds or has paired, marked
+   "connected to this phone" or "paired"; not yet checked on a real unit.
+
+when the browser's chooser finds nothing, the playground and the app say this in plain words.
 
 ## when bluetooth fails
 
 go down the list:
 
 - bluetooth is on (laptop or phone).
-- the browser is chrome, not firefox or safari.
+- the browser is microsoft edge (or chrome), not firefox or safari. on the stand mac, chrome
+  heard no device at all: use edge.
+- a band missing from every list: see "the band shows as a mouse" above.
 - the page is https or localhost.
 - the device is charged and not connected elsewhere. the phone's own vendor app must not be paired
   with it: forget the device in the OS bluetooth settings too.

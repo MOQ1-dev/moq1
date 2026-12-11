@@ -24,6 +24,16 @@ class LinkSpec(val deviceId: String) {
     /** the 16-bit services (full uuids) that name a category on air. */
     val categoryServices: List<UUID> = scan.categoryServices.map { UUID.fromString(it.uuid) }
 
+    /** the device category of the app's device ("band", "ring"): the kind the picker lists by default. */
+    val kind: String = Moq1Sdk.deviceInfo(deviceId).category
+
+    /** what the picker's scan looks for: [kind] only, or every device of the family. */
+    fun plan(everyDevice: Boolean): ScanPlan = ScanPlan(scan, kind, everyDevice)
+
+    /** the category of a device by its advertised name, by the SDK's name rules; null when it knows none. */
+    fun categoryOfName(name: String): String? =
+        Moq1Sdk.identifyDevice(name, null, platformId).firstOrNull()?.let { Moq1Sdk.deviceInfo(it.device).category }
+
     /** one advertisement against the SDK's filters; null when it is not one of ours. */
     fun match(serviceUuids: Collection<UUID>, manufacturerData: Map<Int, ByteArray>): AdvertisementMatch? =
         Moq1Sdk.matchAdvertisement(serviceUuids.map { it.toString() }, manufacturerData, platformId)

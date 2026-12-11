@@ -16,6 +16,15 @@
     <string name="picker_kind_band">pulsera</string>
     <string name="picker_kind_ring">anillo</string>
     <string name="picker_use_twin">usar el gemelo</string>
+    <string name="picker_show_all">mostrar todos los dispositivos cercanos</string>
+    <string name="picker_only_band">mostrar solo pulseras</string>
+    <string name="picker_only_ring">mostrar solo anillos</string>
+    <string name="picker_only_device">mostrar solo mi tipo de dispositivo</string>
+    <string name="picker_held_connected">conectado a este teléfono</string>
+    <string name="picker_held_paired">emparejado</string>
+    <string name="picker_empty_band">no se encontró ninguna pulsera. si un ordenador o un teléfono la usó antes, puede que aún la tenga conectada (un mac la muestra como un ratón): apaga y enciende el bluetooth allí, o elígela en la lista de bluetooth de ese sistema, y vuelve a intentarlo.</string>
+    <string name="picker_empty_ring">no se encontró ningún anillo. si un ordenador o un teléfono lo usó antes, puede que aún lo tenga conectado (un mac lo muestra como un ratón): apaga y enciende el bluetooth allí, o elígelo en la lista de bluetooth de ese sistema, y vuelve a intentarlo.</string>
+    <string name="picker_empty_device">no se encontró ningún dispositivo. si un ordenador o un teléfono lo usó antes, puede que aún lo tenga conectado (un mac lo muestra como un ratón): apaga y enciende el bluetooth allí, o elígelo en la lista de bluetooth de ese sistema, y vuelve a intentarlo.</string>
 
     <string name="status_scanning">buscando tu pulsera o anillo…</string>
     <string name="status_no_device">no se encontró ninguna pulsera ni anillo: se muestra el gemelo.</string>
@@ -28,7 +37,7 @@
     <string name="simulated_banner">valores simulados: son inventados, no vienen de un dispositivo.</string>
     <string name="unchecked_note">por comprobar en el dispositivo real: solo unos pocos comandos están verificados en hardware por ahora.</string>
 
-    <string name="notice_title">conectar una pulsera o anillo real</string>
+    <string name="notice_title">conectar un dispositivo real</string>
     <string name="notice_reads">esta app lee valores de bienestar de tu pulsera o anillo: %1$s.</string>
     <string name="notice_stays">todo se queda en este móvil: no se envía nada a ningún sitio y no hay cuentas.</string>
     <string name="notice_system">android pedirá a continuación permiso para encontrar dispositivos cercanos. la app no usa tu ubicación.</string>

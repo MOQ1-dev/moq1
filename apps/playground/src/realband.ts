@@ -1,7 +1,11 @@
-// The "real band" panel of the playground (its own chunk, loaded when the toggle is first switched
+// The "real device" panel of the playground (its own chunk, loaded when the toggle is first switched
 // on). It sits next to the twin on the device side: what the page reads and where it goes, then the
-// browser's own device chooser, then the band's values read through the SDK codec. The studio
+// browser's own device chooser, then the device's values read through the SDK codec. The studio
 // preview can follow them. Nothing leaves the browser: no server, no storage.
+//
+// Its words follow the picked device ("real band", "real ring"). When the unit that was picked is of
+// the other kind (the names map, else its advertisement says so) the panel and the [D] menu switch to
+// the matching spec and say so.
 //
 // Shown only where Web Bluetooth exists (desktop Chrome and Edge on a secure page); the CI tests put
 // the twin behind a mocked navigator.bluetooth, so no radio is ever touched there.
@@ -10,11 +14,19 @@ import { DEVICES, displayName, type DeviceId } from "@moq1/sdk";
 import type { Snapshot } from "@moq1/twin";
 import { h } from "./dom.ts";
 import type { Lang } from "./lang.ts";
-import { RealBandClient, emptyValues, liveOverlay, type RealValues } from "./realband/client.ts";
+import { RealBandClient, emptyValues, liveOverlay, type RealValues, type TextRead } from "./realband/client.ts";
 import { rt, type Key } from "./realband/i18n.ts";
-import { LinkError, WebBluetoothLink, describe, webBluetooth, type BluetoothLike, type Failure } from "./realband/link.ts";
+import {
+  LinkError,
+  WebBluetoothLink,
+  describe,
+  webBluetooth,
+  type BluetoothLike,
+  type BtDevice,
+  type Failure,
+} from "./realband/link.ts";
 import "./realband/realband.css";
-import { scanOptions, serviceLookup } from "./realband/scan.ts";
+import { advertisedCategory, deviceOfKind, kindOf, knownDevice, remember, scanOptions, serviceLookup } from "./realband/scan.ts";
 import { createCodec, deviceSpec } from "./session.ts";
 
 export interface RealBandOptions {
@@ -24,6 +36,8 @@ export interface RealBandOptions {
   bluetooth?: BluetoothLike;
   /** Values for the studio preview to lay over the twin's, or null to give it back to the twin. */
   onFollow(live: Partial<Snapshot> | null): void;
+  /** The unit that was connected is of the other kind: the page switches its device menu to this one. */
+  onDevice?(deviceId: string): void;
   /** The close button: the page switches the mode off. */
   onClose(): void;
 }
@@ -54,17 +68,33 @@ class RealBand implements RealBandHandle {
   private disposed = false;
   private noAdapter = false;
   private choosing = false;
+  /** Which kind was switched to after the unit said what it is (cleared with the connection). */
+  private switched: { kind: string; device: string } | null = null;
+  /** Show the fix for a band an operating system holds (the chooser found nothing, or the reconnect failed). */
+  private hint = false;
+  /** A device this site was allowed before, of the picked kind: "reconnect to ..." */
+  private offer: BtDevice | null = null;
+  private offerRun = 0;
+  private lookup: (charUuid: string) => string | undefined;
   private readonly rows = new Map<string, { dt: HTMLElement; dd: HTMLElement }>();
   private readonly relabel: (() => void)[] = [];
 
   private readonly perm = h("div", { class: "rb-perm", "data-testid": "real-permission" });
   private readonly allBox = h("input", { type: "checkbox", "data-testid": "real-all-devices" });
   private readonly connectBtn = h("button", { type: "button", class: "rb-connect", "data-testid": "real-connect" });
+  private readonly reconnectBtn = h("button", { type: "button", class: "rb-connect", hidden: true, "data-testid": "real-reconnect" });
+  private readonly reconnectNote = h("p", { class: "rb-note", hidden: true, "data-testid": "real-reconnect-note" });
   private readonly disconnectBtn = h("button", { type: "button", hidden: true, "data-testid": "real-disconnect" });
   private readonly statusLine = h("p", { class: "rb-status", role: "status", "aria-live": "polite", "data-testid": "real-status" });
+  private readonly hintLine = h("p", { class: "rb-warn", hidden: true, "data-testid": "real-mouse-hint" });
   private readonly adapterLine = h("p", { class: "rb-warn", hidden: true, "data-testid": "real-no-adapter" });
   private readonly specLine = h("p", { class: "rb-note", hidden: true, "data-testid": "real-spec" });
+  private readonly switchLine = h("p", { class: "rb-note", hidden: true, role: "status", "data-testid": "real-switched" });
   private readonly valuesBox = h("dl", { class: "rb-values", role: "group", hidden: true, "data-testid": "real-values" });
+  // the version texts of the device hold the maker's model code: only a neutral line and a version
+  // number are ever drawn (see textRead in client.ts)
+  private readonly fwLine = h("p", { class: "rb-note", hidden: true, "data-testid": "real-firmware" });
+  private readonly hwLine = h("p", { class: "rb-note", hidden: true, "data-testid": "real-hardware" });
   private readonly followBox = h("input", { type: "checkbox", checked: true, "data-testid": "real-follow" });
   private readonly followRow = h("div", { class: "rb-follow", hidden: true });
 
@@ -74,12 +104,14 @@ class RealBand implements RealBandHandle {
   ) {
     this.lang = options.lang;
     this.deviceId = options.deviceId;
+    this.lookup = serviceLookup(this.deviceId as DeviceId);
     this.bluetooth = options.bluetooth ?? webBluetooth();
     this.el = this.build();
     root.replaceChildren(this.el);
     this.applyLabels();
     this.render();
     void this.checkAdapter();
+    void this.refreshOffer();
   }
 
   // --- the handle
@@ -93,8 +125,12 @@ class RealBand implements RealBandHandle {
   setDevice(deviceId: string): void {
     if (deviceId === this.deviceId) return;
     this.deviceId = deviceId;
+    this.lookup = serviceLookup(deviceId as DeviceId);
+    this.hint = false;
     if (this.client || this.status?.key === "connecting") this.disconnect(null);
+    this.applyLabels();
     this.render();
+    void this.refreshOffer();
   }
 
   dispose(): void {
@@ -106,8 +142,13 @@ class RealBand implements RealBandHandle {
 
   // --- words
 
+  /** The kind of the picked device: its words say "band" or "ring". */
+  private kind(): string {
+    return DEVICES[this.deviceId as DeviceId]?.category ?? "band";
+  }
+
   private t(key: Key, params?: Record<string, string | number>): string {
-    return rt(this.lang, key, params);
+    return rt(this.lang, key, params, this.kind());
   }
 
   private lab<T extends HTMLElement>(el: T, key: Key, attr: "text" | "aria-label" = "text"): T {
@@ -140,7 +181,8 @@ class RealBand implements RealBandHandle {
       this.lab(h("p", { class: "rb-note", "data-testid": "real-confidence" }), "confidence"),
       h("label", { class: "rb-check" }, this.allBox, " ", this.lab(h("span", {}), "allDevices")),
     );
-    this.connectBtn.addEventListener("click", () => void this.connect());
+    this.connectBtn.addEventListener("click", () => void this.connect(null));
+    this.reconnectBtn.addEventListener("click", () => void this.connect(this.offer));
     this.disconnectBtn.addEventListener("click", () => this.disconnect("disconnected"));
     this.followBox.addEventListener("change", () => this.follow());
     this.followRow.append(
@@ -151,16 +193,23 @@ class RealBand implements RealBandHandle {
     this.lab(this.adapterLine, "noAdapter");
     this.lab(this.disconnectBtn, "disconnect");
     this.lab(this.connectBtn, "connect");
+    this.lab(this.hintLine, "mouse");
+    this.lab(this.reconnectNote, "reconnectNote");
     return h(
       "section",
       { class: "rb", "aria-labelledby": headingId, "data-testid": "real-band" },
       h("header", { class: "rb-head" }, this.lab(h("h2", { id: headingId }), "heading"), close),
       this.perm,
       this.adapterLine,
-      h("div", { class: "rb-actions" }, this.connectBtn, this.disconnectBtn),
+      h("div", { class: "rb-actions" }, this.connectBtn, this.reconnectBtn, this.disconnectBtn),
+      this.reconnectNote,
       this.statusLine,
+      this.hintLine,
       this.specLine,
+      this.switchLine,
       this.valuesBox,
+      this.fwLine,
+      this.hwLine,
       this.followRow,
     );
   }
@@ -175,19 +224,39 @@ class RealBand implements RealBandHandle {
     if (!this.disposed) this.render();
   }
 
+  /** Look for a device this site was allowed before, of the picked kind. Never blocks the panel: a
+   *  browser without `getDevices` (or one that fails) simply offers nothing. */
+  private async refreshOffer(): Promise<void> {
+    const run = ++this.offerRun;
+    if (this.offer) {
+      this.offer = null;
+      this.render();
+    }
+    const bluetooth = this.bluetooth;
+    if (!bluetooth) return;
+    const found = await knownDevice(bluetooth, this.deviceId as DeviceId);
+    if (this.disposed || run !== this.offerRun) return;
+    this.offer = found;
+    this.render();
+  }
+
   // --- connecting
 
-  private async connect(): Promise<void> {
+  /** Open the browser's chooser, or (with `known`) the link of a device this site was allowed before. */
+  private async connect(known: BtDevice | null): Promise<void> {
     if (this.client || this.choosing) return;
     const bluetooth = this.bluetooth;
     if (!bluetooth) {
       this.setStatus({ key: "fail_unsupported" });
       return;
     }
-    const deviceId = this.deviceId as DeviceId;
+    const serviceOf = (charUuid: string) => this.lookup(charUuid);
     const epoch = ++this.epoch;
+    this.hint = false;
     // the chooser has to open inside this click: nothing is awaited before requestDevice
-    const opening = WebBluetoothLink.open(bluetooth, scanOptions(deviceId, this.allBox.checked), serviceLookup(deviceId));
+    const opening = known
+      ? WebBluetoothLink.connectTo(known, serviceOf, advertisedCategory)
+      : WebBluetoothLink.open(bluetooth, scanOptions(this.deviceId as DeviceId, this.allBox.checked), serviceOf, advertisedCategory);
     // the button stays off until the browser's chooser is closed, even if the panel was reset meanwhile
     this.choosing = true;
     this.setStatus({ key: "connecting" });
@@ -196,7 +265,7 @@ class RealBand implements RealBandHandle {
       link = await opening;
     } catch (err) {
       this.choosing = false;
-      if (epoch === this.epoch) this.fail(err);
+      if (epoch === this.epoch) this.fail(err, known !== null);
       else this.render();
       return;
     }
@@ -206,12 +275,21 @@ class RealBand implements RealBandHandle {
       this.render();
       return;
     }
+    // which kind is it: the names map wins, then what its advertisement said; the panel and the
+    // device menu follow it
+    const kind = kindOf(link.name, link.advertised);
+    remember(link.id, kind);
+    if (kind && kind !== this.kind()) {
+      const next = deviceOfKind(this.deviceId as DeviceId, kind);
+      if (next) this.switchTo(next, kind);
+    }
+    const deviceId = this.deviceId as DeviceId;
     let client: RealBandClient;
     try {
       client = new RealBandClient(link, createCodec(deviceSpec(deviceId)));
     } catch (err) {
       link.close();
-      this.fail(err);
+      this.fail(err, false);
       return;
     }
     this.client = client;
@@ -226,7 +304,8 @@ class RealBand implements RealBandHandle {
         this.renderValues();
         this.follow();
       } else if (ev.type === "down") {
-        this.setStatus({ key: ev.final ? "lostFinal" : "lost", params: { reason: ev.reason } });
+        // a reason is only ever the browser's own text; without one the sentence has no parenthesis
+        this.setStatus({ key: ev.final ? "lostFinal" : "lost", params: { reason: ev.reason ? ` (${ev.reason})` : "" } });
         if (ev.final) this.disconnect(null);
       }
     });
@@ -236,11 +315,21 @@ class RealBand implements RealBandHandle {
     } catch (err) {
       if (this.client === client) {
         this.disconnect(null);
-        this.fail(err);
+        this.fail(err, false);
       }
       return;
     }
     if (this.client === client && this.values.link_up) this.setStatus({ key: "connected", params: { name } });
+  }
+
+  /** The connected unit is of another kind than the device picked at the top: use that kind's spec
+   *  and tell the page, so its [D] menu says the same. */
+  private switchTo(deviceId: DeviceId, kind: string): void {
+    this.deviceId = deviceId;
+    this.lookup = serviceLookup(deviceId);
+    this.switched = { kind, device: deviceId };
+    this.applyLabels();
+    this.options.onDevice?.(deviceId);
   }
 
   private disconnect(status: Key | null): void {
@@ -249,13 +338,21 @@ class RealBand implements RealBandHandle {
     this.client = null;
     if (client) void client.stop();
     this.values = emptyValues();
+    this.switched = null;
     this.options.onFollow(null);
     this.setStatus(status ? { key: status } : this.status?.key === "lostFinal" ? this.status : null);
+    // after a session the browser may list the device it just used
+    if (!this.disposed) void this.refreshOffer();
   }
 
-  private fail(err: unknown): void {
+  /** `known`: the attempt was a reconnect to a remembered device. */
+  private fail(err: unknown, known: boolean): void {
     const failure: Failure = err instanceof LinkError ? err.failure : "unknown";
+    // a chooser that found nothing (or was closed), or a reconnect that failed: the unit may be held
+    // by an operating system that keeps it connected as a bluetooth input device
+    this.hint = failure === "cancelled" || (known && failure !== "denied");
     this.setStatus({ key: `fail_${failure}` as Key, params: { reason: describe(err) } });
+    void this.refreshOffer();
   }
 
   private follow(): void {
@@ -276,18 +373,32 @@ class RealBand implements RealBandHandle {
     this.perm.hidden = live;
     this.connectBtn.hidden = live;
     this.connectBtn.disabled = busy;
+    const offered = this.offer !== null && !live;
+    this.reconnectBtn.hidden = !offered;
+    this.reconnectBtn.disabled = busy;
+    this.reconnectNote.hidden = !offered;
+    if (this.offer) {
+      this.reconnectBtn.textContent = this.t("reconnect", { name: displayName(this.offer.name, this.kind()) });
+    }
     this.disconnectBtn.hidden = !live;
     this.adapterLine.hidden = !this.noAdapter || live;
     this.statusLine.textContent = this.status ? this.t(this.status.key, this.status.params) : "";
     this.statusLine.dataset.state = this.status?.key ?? "";
+    this.hintLine.hidden = !this.hint || live;
     this.specLine.hidden = !live;
     this.specLine.textContent = this.t("specUsed", { device: this.deviceId });
+    this.switchLine.hidden = !live || this.switched === null;
+    this.switchLine.textContent = this.switched
+      ? this.t("switched", { kind: this.t(this.switched.kind === "ring" ? "kindRing" : "kindBand"), device: this.switched.device })
+      : "";
     this.valuesBox.hidden = !live;
     this.followRow.hidden = !live;
     this.renderValues();
   }
 
   private renderValues(): void {
+    this.drawText(this.fwLine, this.values.firmware, "fwRead", "fwVersion");
+    this.drawText(this.hwLine, this.values.hardware, "hwRead", "hwVersion");
     if (this.valuesBox.hidden) return;
     const v = this.values;
     const n = (x: number | null, unit = "") => (x === null ? this.t("notRead") : `${x}${unit}`);
@@ -300,8 +411,6 @@ class RealBand implements RealBandHandle {
       ["distance", "distance", n(v.distance, " m")],
       ["battery", "battery", n(v.battery, "%")],
       ["charging", "charging", v.battery === null ? this.t("notRead") : this.t(v.charging ? "yes" : "no")],
-      ["firmware", "firmware", v.firmware ?? this.t("notRead")],
-      ["hardware", "hardware", v.hardware ?? this.t("notRead")],
       ["link", "link", this.t(v.link_up ? "up" : "down")],
     ];
     // the rows are made once and their text updated in place, so a screen reader keeps its place
@@ -316,5 +425,14 @@ class RealBand implements RealBandHandle {
       if (row.dt.textContent !== label) row.dt.textContent = label;
       if (row.dd.textContent !== text) row.dd.textContent = text;
     }
+  }
+
+  /** A neutral line for a version text that was read: only the version number, never the text. */
+  private drawText(el: HTMLElement, read: TextRead | null, plain: Key, withVersion: Key): void {
+    const live = this.client !== null && read !== null;
+    el.hidden = !live;
+    if (!live) return;
+    const text = read.version ? this.t(withVersion, { version: read.version }) : this.t(plain);
+    if (el.textContent !== text) el.textContent = text;
   }
 }

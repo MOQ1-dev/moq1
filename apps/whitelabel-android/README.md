@@ -38,15 +38,21 @@ twin.
 ## how it connects
 
 1. the app always starts on the twin.
-2. with the bluetooth permission and bluetooth on, it also opens a picker: a list of the bands and
-   rings in range that advertise the platform's scan service, nearest first, each with the name it
-   advertises (match it to the sticker on the device), the last characters of its address and a
-   signal indicator. the list keeps refreshing while the picker is open, and a device that goes
-   quiet drops off it.
+2. with the bluetooth permission and bluetooth on, it also opens a picker: a list of the devices in
+   range of the kind in the config (a band app lists bands, a ring app lists rings), nearest first,
+   each with its friendly name (match it to the sticker on the device), the last characters of its
+   address and a signal indicator. the list keeps refreshing while the picker is open, and a device
+   that goes quiet drops off it. "list every nearby device" shows every device of the family, of
+   any kind, and the same button goes back.
+   the filter is built from the SDK's scan data: a band must advertise the manufacturer data and
+   the band's 16-bit service, a ring the manufacturer data and the ring's (`device/ScanPlan.kt`).
+   that rule comes from one band and two rings seen on hardware day, so it is to be checked on more
+   units.
 3. nothing connects on its own, not even when only one device is in range: the real device is
    connected only when you tap it in the list. if the connection fails, the app is back on the twin.
-4. an empty list after about 10 seconds says no band or ring was found and offers the twin ("use the
-   twin" closes the picker and stops the scan).
+4. an empty list after about 10 seconds says no band (or ring) was found and what to try, and
+   offers the twin ("use the twin" closes the picker and stops the scan). see "when the band shows
+   as a mouse" below.
 5. without the permission or with bluetooth off, there is no picker and the app stays on the twin
    with a line that says why.
 6. if the twin is not reachable either, it shows simulated values, marked "simulated".
@@ -55,6 +61,23 @@ on the twin or the offline demo the top bar has "connect real device", which ope
 a real device it has "switch device" (lets the device go, so it can advertise again, and opens the
 picker) and "back to the twin". the band or ring is told apart by the config's device id: the specs
 have no name rules yet (a note: to be checked on the real device).
+
+## when the band shows as a mouse
+
+a computer (a mac, say) or another phone that used the band before can keep it connected as a
+bluetooth input device: the mac's bluetooth list shows it as a mouse. a device held like that stops
+advertising, so a scan finds nothing, however close it is. two things help:
+
+- the picker also lists devices this phone already holds, next to the ones it hears: a device
+  connected to this phone is marked "connected to this phone", a paired one "paired" (needs the
+  same nearby devices permission). tap it to connect. only names of the family are listed (a name in
+  the stand name map or one the SDK knows), of the config's kind unless "list every nearby device"
+  is on.
+- when the picker stays empty, it says so in plain words: turn bluetooth off and on on the
+  computer or phone that held it, or pick the band in that system's own bluetooth list, then try
+  again (for a ring the same, with ring).
+
+whether a phone really lists a held band this way is to be checked on the real device.
 
 ## what is in the folder
 
@@ -71,8 +94,10 @@ have no name rules yet (a note: to be checked on the real device).
 - `device/`: the `DeviceClient` interface (what the screens need); the `Link` interface (bytes) with
   `BleLink` and `TwinSocketLink`; `SdkDeviceClient`, the protocol client built on the SDK's codec;
   `LinkSpec` (scan filters, advertisement matching and notify characteristics, all asked from the
-  SDK: real units are found by their manufacturer data or a 16-bit service, which also says band or
-  ring; the twin by the platform service; a ring picked by a band config talks as `ring-qc-01` and
+  SDK: real units are found by their manufacturer data and a 16-bit service, which also says band or
+  ring; the twin advertises both too); `ScanPlan` (the picker's filters: one kind by default, every
+  device with the escape hatch) and `HeldDevices` (which connected or paired devices are listed),
+  both plain kotlin with unit tests; a ring picked by a band config talks as `ring-qc-01` and
   the features and commands follow that device's capabilities, not the config's; a unit found by
   manufacturer data alone has no label and is used as the config's device, to be checked on the
   real device, as is how a phone scans a real unit); the fake client; and

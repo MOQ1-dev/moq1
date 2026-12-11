@@ -102,8 +102,14 @@ def _display(path: Path | None) -> str | None:
 async def _scan(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> int:
     session = _session(args, spec)
     found = await session.scan(args.timeout, all_devices=args.all)
+    # by default only the kind of the chosen spec (a band for the default device, a ring for
+    # --device ring-qc-01); --all lists everything seen. a match whose advertisement names no
+    # category stays listed, as connect would take it too (same rule as DeviceSession.select)
+    kind = None if args.all else session.spec.get("category")
+    if kind:
+        found = [f for f in found if f.matches and f.category in (None, kind)]
     if not found:
-        what = "devices" if args.all else "devices that look like this platform"
+        what = "devices" if args.all else f"{kind} devices" if kind else "devices that match"
         hint = "" if args.all else " (try --all; see docs/real-device.md)"
         return fail(args, prog, f"no {what} found{hint}", EXIT_DEVICE)
     lines = [
@@ -116,6 +122,7 @@ async def _scan(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
         {
             "simulated": session.simulated,
             "service_uuid": session.service_uuid,
+            "category_filter": kind,
             "devices": [
                 # category and matched_by are words from the spec's rules, not device text; a
                 # device of the family shows its friendly name (ours), anything else its

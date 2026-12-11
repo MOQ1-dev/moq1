@@ -4,6 +4,11 @@ a minimal native android app in kotlin (plain views, no extra libraries). it sca
 `qc-wireless` uart service, connects to the first match, reads the battery, subscribes to heart
 rate and shows each reading. it also reads the firmware revision when the band offers it.
 
+it looks for one kind of device: a band by default. start it with `--es kind ring` for a ring, or
+`--es kind any` for every device of the family (`adb shell am start -n dev.moq1.sample/.MainActivity
+--es kind ring`). a kind is the manufacturer data plus that kind's 16-bit service, a rule seen on
+one band and two rings (see `ScanKind.kt`).
+
 everything it does is **to be checked on the real device**: no value used here is verified on a
 real band or ring yet.
 

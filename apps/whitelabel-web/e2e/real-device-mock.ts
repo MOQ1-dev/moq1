@@ -16,10 +16,18 @@ export interface MockOptions {
   advertise?: "band" | "ring";
   /** Leave `watchAdvertisements` out, as most Chrome builds do without the flag. */
   noWatch?: boolean;
+  /** Fake text returned for every plain-text read (firmware, hardware): a made-up model code, as real units have. */
+  versionText?: string;
+  /** getDevices exists: it lists the unit (`known`) or nothing (`knownEmpty`). */
+  known?: boolean;
+  knownEmpty?: boolean;
+  /** The remembered unit's GATT connect fails (it is not reachable). */
+  knownFails?: boolean;
 }
 
 export interface MockHandle {
   requests: unknown[];
+  getDevicesCalls: number[];
   connected(): boolean;
   /** Drop the link and keep refusing to come back (the band walked away). */
   drop(): void;
@@ -48,6 +56,8 @@ export function installMock(opts: MockOptions): void {
   const requests: unknown[] = [];
   let connected = false;
   let dead = false;
+  let viaKnown = false;
+  const getDevicesCalls: number[] = [];
   let host: Host | null = null;
   let services: Set<string> | null = null;
 
@@ -86,7 +96,11 @@ export function installMock(opts: MockOptions): void {
       properties: { writeWithoutResponse: false },
       readValue: async () => {
         if (!connected || !host) throw err("NetworkError");
-        return new DataView(Uint8Array.from(host.read(uuid)).buffer);
+        let bytes = Uint8Array.from(host.read(uuid));
+        // the unit's version texts hold a model code: swap every plain-text read for the fake text
+        const text = new TextDecoder().decode(bytes);
+        if (opts.versionText !== undefined && /^[\x20-\x7e]{3,}$/.test(text)) bytes = new TextEncoder().encode(opts.versionText);
+        return new DataView(bytes.buffer);
       },
       writeValueWithResponse: async (value: Uint8Array) => {
         if (!connected || !host) throw err("NetworkError");
@@ -109,7 +123,7 @@ export function installMock(opts: MockOptions): void {
       await load();
       // a real GATT connect takes a while; the unit's advertisement is heard meanwhile
       await new Promise((r) => setTimeout(r, 120));
-      if (dead) throw err("NetworkError");
+      if (dead || (opts.knownFails && viaKnown)) throw err("NetworkError");
       connected = true;
       return server;
     },
@@ -129,16 +143,21 @@ export function installMock(opts: MockOptions): void {
   const advMfr = new Map<number, DataView>([[0x1234, new DataView(Uint8Array.from([0xfe, 0xe7, 1, 2, 3, 4, 0xab, 0xcd]).buffer)]]);
   type AdvListener = (ev: { uuids: string[]; manufacturerData: Map<number, DataView> }) => void;
   const advListeners: AdvListener[] = [];
+  // like the browser's chooser: every part of one filter has to fit (its services AND its manufacturer data)
   const fits = (filter: Record<string, unknown>): boolean => {
     const svc = filter.services as string[] | undefined;
-    if (svc) return svc.every((s) => advUuids.includes(s.toLowerCase()));
-    const mfr = (filter.manufacturerData as { companyIdentifier: number; dataPrefix: ArrayLike<number> }[] | undefined) ?? [];
-    return mfr.some((m) => {
-      const raw = advMfr.get(m.companyIdentifier);
-      if (!raw) return false;
-      const bytes = new Uint8Array(raw.buffer);
-      return Array.from(m.dataPrefix).every((x, i) => bytes[i] === x);
-    });
+    if (svc && !svc.every((s) => advUuids.includes(s.toLowerCase()))) return false;
+    const mfrs = filter.manufacturerData as { companyIdentifier: number; dataPrefix: ArrayLike<number> }[] | undefined;
+    if (mfrs) {
+      const ok = mfrs.some((m) => {
+        const raw = advMfr.get(m.companyIdentifier);
+        if (!raw) return false;
+        const bytes = new Uint8Array(raw.buffer);
+        return Array.from(m.dataPrefix).every((x, i) => bytes[i] === x);
+      });
+      if (!ok) return false;
+    }
+    return Boolean(svc || mfrs);
   };
 
   const device: Record<string, unknown> = {
@@ -175,13 +194,26 @@ export function installMock(opts: MockOptions): void {
       // like the browser's chooser: the unit is listed only when its advertisement fits one filter
       const filters = ((options as { filters?: Record<string, unknown>[] }).filters ?? []) as Record<string, unknown>[];
       if (!filters.some(fits)) throw err("NotFoundError");
+      viaKnown = false;
       return device;
     },
     getAvailability: async () => true,
+    ...(opts.known || opts.knownEmpty
+      ? {
+          // devices this site was allowed before: the unit, when `known`; using one skips the chooser
+          getDevices: async () => {
+            getDevicesCalls.push(1);
+            if (!opts.known) return [];
+            viaKnown = true;
+            return [device];
+          },
+        }
+      : {}),
   };
   Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => bluetooth });
   w.__bt = {
     requests,
+    getDevicesCalls,
     connected: () => connected,
     drop: () => {
       dead = true;

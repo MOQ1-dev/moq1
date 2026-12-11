@@ -12,9 +12,10 @@ what it does:
 2. starts ``moq1 twin <device> --android --port 0 --json`` once per ``--device`` (each twin on
    netsim with its own BLE address, simulated data);
 3. installs the debug APK with runtime permissions granted (``adb install -r -g``) and starts it;
-4. reads the screen (``uiautomator dump``) until the device picker lists every twin by its
-   advertised name, checks the app has not connected to any of them by itself, and taps the one
-   named by ``--pick`` (default: the last ``--device``);
+4. when a twin is not of the app's kind (the picker lists a band by default), taps "list every
+   nearby device"; reads the screen (``uiautomator dump``) until the device picker lists every
+   twin by its advertised name, checks the app has not connected to any of them by itself, and
+   taps the one named by ``--pick`` (default: the last ``--device``);
 5. waits for the app's log lines (tag ``MOQ1App``): ``connected source=REAL_DEVICE simulated=false
    name=<the tapped twin>`` (the app linked to the device that was tapped, over BLE, and a protocol
    client reads from it), then ``heart_rate bpm=``;
@@ -49,6 +50,10 @@ PACKAGE = "dev.moq1.whitelabel"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
 TAG = "MOQ1App"
 NEW_BPM = 128
+# the picker lists the config's device category by default (assets/moq1.app.json: band-qc-01) and
+# has this button (strings.xml, picker_show_all) to list every device of the family
+APP_KIND = "band"
+SHOW_ALL = "list every nearby device"
 
 CONNECTED = re.compile(
     r"connected source=(?P<source>\w+) simulated=(?P<simulated>true|false)(?: name=(?P<name>.*))?$"
@@ -180,6 +185,15 @@ def run(devices: list[str], pick: str, apk: Path, timeout: float) -> list[dict]:
         adb("logcat", "-c")
         adb("shell", "am", "start", "-W", "-n", ACTIVITY)
 
+        # the picker lists the app's own kind (the config's device category: a band by default);
+        # twins of another kind show only after the "list every nearby device" button
+        if any(not d.startswith(APP_KIND) for d in devices):
+            toggle = wait_for_picker([SHOW_ALL], timeout)
+            if toggle is None:
+                step("picker", False, f"no {SHOW_ALL!r} button within {timeout:.0f} s")
+                return steps
+            adb("shell", "input", "tap", *(str(v) for v in toggle[SHOW_ALL]))
+            step("show all", True, f"tapped {SHOW_ALL!r}: the app's kind is {APP_KIND}")
         rows = wait_for_picker(list(names.values()), timeout)
         if not step(
             "picker",

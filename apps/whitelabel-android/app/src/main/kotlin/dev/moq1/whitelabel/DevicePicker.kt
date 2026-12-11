@@ -1,12 +1,46 @@
 package dev.moq1.whitelabel
 
 import dev.moq1.sdk.StandNames
+import dev.moq1.whitelabel.device.Held
+import dev.moq1.whitelabel.device.HeldDevice
 
 /**
  * one device in the picker: its friendly name (from the stand name map; the advertised name holds a
- * model code and is never shown) and how close it is.
+ * model code and is never shown) and how close it is. a [held] entry is one the phone already has
+ * (connected to it or paired): it is not advertising, so it has no signal (0 bars).
  */
-data class PickerEntry(val address: String, val name: String, val rssi: Int, val bars: Int, val category: String? = null)
+data class PickerEntry(
+    val address: String,
+    val name: String,
+    val rssi: Int,
+    val bars: Int,
+    val category: String? = null,
+    val held: Held? = null,
+)
+
+/** the held devices as picker rows, friendly names only. */
+fun heldEntries(devices: List<HeldDevice>): List<PickerEntry> =
+    devices.map { PickerEntry(it.address, StandNames.displayName(it.name, it.category), 0, 0, it.category, it.held) }
+
+/**
+ * what the picker lists: what was heard, nearest first, then what the phone holds (connected before
+ * paired, as given). a device both heard and held is listed once, as heard.
+ */
+fun mergePickerEntries(heard: List<PickerEntry>, held: List<PickerEntry>): List<PickerEntry> {
+    val heardAddresses = heard.map { it.address }.toSet()
+    return heard + held.filter { it.address !in heardAddresses }
+}
+
+/** which wording an empty picker gets: for a band, for a ring, or for any device. */
+enum class EmptyHint { BAND, RING, DEVICE }
+
+/** a list of one kind says that kind; the escape hatch (every device) and kinds other than band or ring say "device". */
+fun emptyHint(kind: String?, everyDevice: Boolean): EmptyHint = when {
+    everyDevice -> EmptyHint.DEVICE
+    kind == "band" -> EmptyHint.BAND
+    kind == "ring" -> EmptyHint.RING
+    else -> EmptyHint.DEVICE
+}
 
 /** 4 bars for a strong signal down to 1 for a weak one: anything seen has at least one. */
 fun signalBars(rssi: Int): Int = when {

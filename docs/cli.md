@@ -326,8 +326,8 @@ and, for an agent's step, `command`; `run` lists those commands.
 ### `moq1 device ...`
 
 all actions take `--sim` (loopback: the same bridge code talks to an in-process twin; the radio
-is never touched), `--name TEXT` (pick the device by its friendly name such as `moq1 ring 1`, by
-the 4 hex digits that end its advertised name, or by the advertised name; any case; with
+is never touched), `--name TEXT` (pick the device by its friendly name, `moq1 ring 1` or `ring 1` as on the
+sticker, by the 4 hex digits that end its advertised name, or by the advertised name; any case; with
 `--sim` it also sets the twin's advertised name, for tests and evals that inject odd names;
 default `band-qc-01 (simulated)`; a device of the family is always shown by its friendly name in
 text and in the `name` field of `--json`, never by its advertised name), `--device D` (default `band-qc-01`), `--timeout S` (seconds to
@@ -358,6 +358,7 @@ every packet sent or received is appended to a capture file, one JSON object per
   "ok": true,
   "simulated": false,
   "service_uuid": "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
+  "category_filter": "band",
   "devices": [
     {"address": "...", "name": {"untrusted": true, "source": "device", "value": "..."}, "rssi": -58, "service_uuids": ["0000fe00-0000-1000-8000-00805f9b34fb"], "matches": true, "category": "band", "matched_by": ["manufacturer_data", "category_service"]}
   ]
@@ -370,7 +371,11 @@ advertises none).
 a device matches when its advertisement fits the spec's `advertising` section: the manufacturer
 data, a 16-bit service that names a category (`category`: `band` or `ring`, `null` when none
 did), or the spec's main service (`matched_by` lists which). real units do not advertise the main
-service. without `--all` only matches are listed. exit 3 when none.
+service. without `--all` only matches of the chosen device's kind are listed: `--device
+ring-qc-01` lists rings only, the default device lists bands only (a match whose advertisement
+names no kind stays listed, as `connect` would take it too), and `category_filter` in the
+`--json` output says which kind (`null` with `--all`). `--all` lists every device seen, as before.
+exit 3 when none.
 
 #### `moq1 device connect [--address A]`
 

@@ -45,6 +45,21 @@ describe("registry", () => {
     }
   });
 
+  it("with a category, requestDeviceOptions gives one filter: that service and the manufacturer data", () => {
+    const manufacturerData = [{ companyIdentifier: 0x1234, dataPrefix: Uint8Array.from([0xfe, 0xe7]) }];
+    const all = requestDeviceOptions("qc-wireless");
+    const band = requestDeviceOptions("qc-wireless", "band");
+    expect(band.filters).toEqual([{ services: ["0000fe00-0000-1000-8000-00805f9b34fb"], manufacturerData }]);
+    expect(requestDeviceOptions("qc-wireless", "ring").filters).toEqual([
+      { services: ["0000fee7-0000-1000-8000-00805f9b34fb"], manufacturerData },
+    ]);
+    expect(band.optionalServices).toEqual(all.optionalServices);
+    // no category: as before
+    expect(requestDeviceOptions("qc-wireless", undefined)).toEqual(all);
+    expect(all.filters).toHaveLength(4);
+    expect(() => requestDeviceOptions("qc-wireless", "watch")).toThrow(/no watch service/);
+  });
+
   it("matches an advertisement and names the category from the 16-bit service", () => {
     const mfr = new Map([[0x1234, new DataView(Uint8Array.from([0xfe, 0xe7, 1, 2, 3, 4, 5, 6]).buffer)]]);
     const band = matchAdvertisement({ serviceUuids: ["0000FE00-0000-1000-8000-00805F9B34FB"], manufacturerData: mfr });

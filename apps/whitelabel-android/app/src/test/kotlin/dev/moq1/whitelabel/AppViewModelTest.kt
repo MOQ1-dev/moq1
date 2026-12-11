@@ -6,6 +6,8 @@ import dev.moq1.whitelabel.config.ResolvedConfig
 import dev.moq1.whitelabel.device.DeviceClientFactory
 import dev.moq1.whitelabel.device.FakeDeviceClient
 import dev.moq1.whitelabel.device.FoundDevice
+import dev.moq1.whitelabel.device.Held
+import dev.moq1.whitelabel.device.HeldDevice
 import dev.moq1.whitelabel.device.Phase
 import dev.moq1.whitelabel.device.ProtocolClientProvider
 import dev.moq1.whitelabel.device.ScanEvent
@@ -71,6 +73,7 @@ class AppViewModelTest {
         return AppViewModel(
             config, capabilities, links, clients,
             scanWindowMs = WINDOW_MS, now = { dispatcher.scheduler.currentTime }, log = { logs += it },
+            ioDispatcher = dispatcher,
         )
     }
 
@@ -115,7 +118,9 @@ class AppViewModelTest {
         val (vm, links) = startWithPicker()
         assertFalse(vm.ui.value.showNotice)
         assertEquals(Source.TWIN, vm.ui.value.link.source)
-        assertEquals(PickerUi(emptyList(), searching = true), vm.ui.value.picker)
+        // the band config lists bands only by default
+        assertEquals(PickerUi(emptyList(), searching = true, kind = "band", everyDevice = false), vm.ui.value.picker)
+        assertEquals(listOf(false), links.scanModes)
         assertEquals(1, links.scans)
         assertTrue(links.realAddresses.isEmpty())
     }
@@ -609,5 +614,85 @@ class AppViewModelTest {
         assertEquals("band-qc-01", json.getString("device"))
         assertTrue(json.getBoolean("simulated"))
         assertTrue(json.getJSONObject("live").has("heartRateBpm"))
+    }
+
+    @Test
+    fun theEscapeHatchRestartsTheScanForEveryDeviceAndBack() {
+        val (vm, links) = startWithPicker()
+        assertEquals(listOf(false), links.scanModes)
+        vm.toggleEveryDevice()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf(false, true), links.scanModes)
+        assertTrue(vm.ui.value.picker!!.everyDevice)
+        assertEquals(1, links.collecting) // the first scan was stopped
+        vm.toggleEveryDevice()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf(false, true, false), links.scanModes)
+        assertFalse(vm.ui.value.picker!!.everyDevice)
+    }
+
+    @Test
+    fun eachPickerOpeningStartsOnTheChosenKindAndTheToggleNeedsAnOpenPicker() {
+        val (vm, links) = startWithPicker()
+        vm.toggleEveryDevice()
+        dispatcher.scheduler.runCurrent()
+        assertTrue(vm.ui.value.picker!!.everyDevice)
+        vm.closePicker()
+        vm.toggleEveryDevice() // closed: does nothing
+        dispatcher.scheduler.runCurrent()
+        assertEquals(null, vm.ui.value.picker)
+        assertEquals(listOf(false, true), links.scanModes)
+        vm.openPicker()
+        dispatcher.scheduler.runCurrent()
+        assertFalse(vm.ui.value.picker!!.everyDevice)
+        assertEquals(listOf(false, true, false), links.scanModes)
+    }
+
+    @Test
+    fun aDeviceThePhoneHoldsIsListedMarkedAndConnectedOnTap() {
+        val links = FakeLinks()
+        links.held = listOf(HeldDevice("AA:BB:CC:DD:EE:09", "XX_AD96", Held.CONNECTED, "band"))
+        val (vm, _) = startWithPicker(links)
+        val entry = vm.ui.value.picker!!.entries.single()
+        assertEquals("moq1 band 1", entry.name)
+        assertEquals(Held.CONNECTED, entry.held)
+        assertEquals(0, entry.bars)
+        // listing is not connecting
+        assertTrue(links.realAddresses.isEmpty())
+        vm.pick(entry.address)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("AA:BB:CC:DD:EE:09"), links.realAddresses)
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertEquals("moq1 band 1", vm.ui.value.connectedName)
+    }
+
+    @Test
+    fun aHeldDeviceThatIsAlsoHeardIsListedOnceAsHeard() {
+        val links = FakeLinks()
+        links.held = listOf(HeldDevice(first.address, first.name, Held.PAIRED, "band"))
+        val (vm, _) = startWithPicker(links)
+        hear(links, first, -55)
+        val entries = vm.ui.value.picker!!.entries
+        assertEquals(1, entries.size)
+        assertNull(entries.single().held)
+    }
+
+    @Test
+    fun aHeldDeviceKeepsTheListFromBeingEmptyAfterTheWindow() {
+        val links = FakeLinks()
+        links.held = listOf(HeldDevice(first.address, first.name, Held.PAIRED, null))
+        val (vm, _) = startWithPicker(links)
+        pass(WINDOW_MS + 1_000)
+        assertEquals(1, vm.ui.value.picker!!.entries.size)
+        assertEquals(Status.NONE, vm.ui.value.status)
+    }
+
+    @Test
+    fun anEmptyListAfterTheWindowGetsTheKindsHint() {
+        val (vm, _) = startWithPicker()
+        pass(WINDOW_MS + 1_000)
+        val picker = vm.ui.value.picker!!
+        assertTrue(picker.entries.isEmpty() && !picker.searching)
+        assertEquals(EmptyHint.BAND, emptyHint(picker.kind, picker.everyDevice))
     }
 }

@@ -1,5 +1,7 @@
 package dev.moq1.whitelabel
 
+import dev.moq1.whitelabel.device.Held
+import dev.moq1.whitelabel.device.HeldDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -112,6 +114,32 @@ class DevicePickerTest {
         assertEquals(listOf("moq1 device · 0F1E"), late.names(0))
         late.seen("A", "XX_0f1e", -60, 10, "ring")
         assertEquals(listOf("moq1 ring · 0F1E"), late.names(10))
+    }
+
+    @Test
+    fun heldDevicesComeAfterWhatWasHeardAndNeverTwice() {
+        val heard = PickerList().apply { seen("A", band1, -70, 0, "band") }.entries(0)
+        val held = heldEntries(
+            listOf(
+                HeldDevice("A", band1, Held.CONNECTED, "band"), // also heard: once, as heard
+                HeldDevice("B", ring1, Held.CONNECTED, "ring"),
+                HeldDevice("C", ring2, Held.PAIRED, "ring"),
+            ),
+        )
+        val merged = mergePickerEntries(heard, held)
+        assertEquals(listOf("A", "B", "C"), merged.map { it.address })
+        assertEquals(listOf(null, Held.CONNECTED, Held.PAIRED), merged.map { it.held })
+        assertEquals(listOf("moq1 band 1", "moq1 ring 1", "moq1 ring 2"), merged.map { it.name })
+        assertEquals(0, merged[1].bars)
+    }
+
+    @Test
+    fun theEmptyHintFollowsTheKindAndTheEscapeHatch() {
+        assertEquals(EmptyHint.BAND, emptyHint("band", false))
+        assertEquals(EmptyHint.RING, emptyHint("ring", false))
+        assertEquals(EmptyHint.DEVICE, emptyHint("band", true))
+        assertEquals(EmptyHint.DEVICE, emptyHint(null, false))
+        assertEquals(EmptyHint.DEVICE, emptyHint("scale", false))
     }
 
     @Test

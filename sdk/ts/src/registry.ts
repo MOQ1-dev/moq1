@@ -73,20 +73,47 @@ export function scanFilter(platform: PlatformId): ScanFilter {
   return PLATFORMS[platform].scan;
 }
 
-/** One Web Bluetooth `requestDevice` filter: by service, or by manufacturer data. */
+/** One Web Bluetooth `requestDevice` filter: by service, by manufacturer data, or (a category
+ *  filter) both at once. */
 export type RequestDeviceFilter =
-  | { services: string[] }
+  | { services: string[]; manufacturerData?: { companyIdentifier: number; dataPrefix: Uint8Array }[] }
   | { manufacturerData: { companyIdentifier: number; dataPrefix: Uint8Array }[] };
 
 /** Options for a Web Bluetooth `requestDevice` call that finds devices of a platform: the
  *  platform service (the twin advertises it), the manufacturer data and each category service
  *  (what real units advertise), and every service as optional so it can be used once
- *  connected, whichever filter matched. */
-export function requestDeviceOptions(platform: PlatformId): {
+ *  connected, whichever filter matched.
+ *
+ *  With a `category` ("band" or "ring") it returns exactly ONE filter: that category's 16-bit
+ *  service together with the platform's manufacturer data rule, both in the same advertisement,
+ *  so the picker lists only that kind of device. The rule comes from one band and two rings on
+ *  the hardware day: all three advertised the manufacturer data, the band the FE00 service and
+ *  both rings FEE7. A category the platform has no service for gives no filter that can match,
+ *  so it throws instead of falling back to a wider one. */
+export function requestDeviceOptions(
+  platform: PlatformId,
+  category?: string,
+): {
   filters: RequestDeviceFilter[];
   optionalServices: string[];
 } {
   const scan = PLATFORMS[platform].scan;
+  if (category !== undefined) {
+    const service = scan.categoryServices.find((c) => c.category === category);
+    if (!service) throw new Error(`platform ${platform} has no ${category} service in its scan filter`);
+    return {
+      filters: [
+        {
+          services: [service.uuid],
+          manufacturerData: scan.manufacturerData.map((m) => ({
+            companyIdentifier: m.companyIdentifier,
+            dataPrefix: Uint8Array.from(m.dataPrefix),
+          })),
+        },
+      ],
+      optionalServices: [...scan.optionalServices],
+    };
+  }
   const filters: RequestDeviceFilter[] = [{ services: [...scan.services] }];
   for (const m of scan.manufacturerData) {
     filters.push({

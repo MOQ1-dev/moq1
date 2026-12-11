@@ -130,7 +130,7 @@ where it shows up:
 
 - `get_state`: `recordings` is a list of `{"name": <wrapped>, "note": <wrapped or null>}`; on the
   twin `recording` (while one plays) and `firmware` and `hardware` are wrapped; on the real
-  target `name` is the device's friendly name (a plain string such as `moq1 ring 1`, from the
+  target `name` is the device's friendly name (a plain string such as `moq1 ring 1`, which the sticker writes as "ring 1", from the
   stand name map: the advertised name is never shown) and the text values under `state` are
   wrapped. a device outside the family would keep its advertised name, wrapped.
 - `play_recording`: pass the `value` of a wrapped name as `name`. the result wraps `recording`

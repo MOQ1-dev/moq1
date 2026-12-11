@@ -317,18 +317,17 @@ class BleLink(
  * filters on a real unit is to be checked on the real device.
  */
 @SuppressLint("MissingPermission") // the caller has checked BLUETOOTH_SCAN
-class BleScanner(private val context: Context, private val spec: LinkSpec) {
-    private fun filters(): List<ScanFilter> {
-        val out = ArrayList<ScanFilter>()
-        for (m in spec.scan.manufacturerData) {
+class BleScanner(private val context: Context, private val spec: LinkSpec, everyDevice: Boolean = false) {
+    private val plan = spec.plan(everyDevice)
+
+    private fun filters(): List<ScanFilter> = plan.filters().map { f ->
+        val b = ScanFilter.Builder()
+        f.manufacturerData?.let { m ->
             val prefix = m.prefixBytes()
-            val mask = ByteArray(prefix.size) { 0xFF.toByte() }
-            out.add(ScanFilter.Builder().setManufacturerData(m.companyIdentifier, prefix, mask).build())
+            b.setManufacturerData(m.companyIdentifier, prefix, ByteArray(prefix.size) { 0xFF.toByte() })
         }
-        for (service in spec.categoryServices + spec.scanService) {
-            out.add(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build())
-        }
-        return out
+        f.service?.let { b.setServiceUuid(ParcelUuid(UUID.fromString(it))) }
+        b.build()
     }
 
     private fun toEvent(result: ScanResult): ScanEvent? {
@@ -337,7 +336,7 @@ class BleScanner(private val context: Context, private val spec: LinkSpec) {
         val data = HashMap<Int, ByteArray>()
         val sparse = record?.manufacturerSpecificData
         if (sparse != null) for (i in 0 until sparse.size()) data[sparse.keyAt(i)] = sparse.valueAt(i)
-        val match = spec.match(uuids, data) ?: return null
+        val match = spec.match(uuids, data)?.takeIf { plan.accepts(it) } ?: return null
         val name = try {
             record?.deviceName ?: result.device.name ?: "unknown"
         } catch (_: SecurityException) {

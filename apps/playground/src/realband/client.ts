@@ -21,8 +21,11 @@ export const CMD = {
   realtimeStop: "realtime_stop",
   realtimeKeepalive: "realtime_keepalive",
   report: "device_report",
+  stepsHistory: "steps_history",
 } as const;
 const REPORT = { battery: "battery", liveActivity: "live_activity" } as const;
+/** The packet kinds of the spec's steps_history answer. */
+const STEPS_KIND = { noData: "no_data", header: "header", slot: "slot" } as const;
 const HEART_RATE = "heart_rate";
 const NOT_WORN = "not_worn";
 /** One error answer to a start is tolerated: repeat the start once after this wait. */
@@ -42,8 +45,23 @@ export interface RealValues {
   distance: number | null;
   battery: number | null;
   charging: boolean;
-  firmware: string | null;
-  hardware: string | null;
+  /** Only that the text was read and the version number in it: the text itself holds the maker's
+   *  model code and is never kept. */
+  firmware: TextRead | null;
+  hardware: TextRead | null;
+}
+
+/** A device-information text that was read: just its version number, when it has one. */
+export interface TextRead {
+  version: string | null;
+}
+
+/** The version number in a device-information text ("2.00.37" in "XX99_V2.00.37_240101"), and
+ *  nothing else of it. Only a number after a "v" marker counts (the last one), so a dotted model code
+ *  such as "XX1.2" is never taken for a version; with no marker there is no version. */
+export function textRead(text: string): TextRead {
+  const found = [...text.matchAll(/[vV](\d+(?:\.\d+)+)/g)];
+  return { version: found.at(-1)?.[1] ?? null };
 }
 
 /** The values the studio preview lays over the twin's snapshot (only what the band has told). */
@@ -81,6 +99,9 @@ export interface ClientOptions {
   retries?: number;
   /** Clock for the set_time request (tests pin it). */
   now?: () => Date;
+  /** Read today's activity once at start-up (default true). The studio preview's own link to the
+   *  twin turns it off: the twin's live reports already carry its steps. */
+  readToday?: boolean;
 }
 
 export type ClientEvent =
@@ -127,6 +148,31 @@ export function applyPacket(values: RealValues, d: Decoded): RealValues {
   return next;
 }
 
+/** Today's totals, summed from the slots of a steps_history answer for day 0. */
+export interface TodayTotals {
+  steps: number;
+  calories: number;
+  distance: number;
+}
+
+/** Fold one decoded steps_history packet into the running totals. `done` is set when the answer is
+ *  complete: its last slot arrived, or the device said it has no data (then today is zero). Packets of
+ *  other commands change nothing. Pure: the tests feed it twin packets. */
+export function foldToday(acc: TodayTotals | null, d: Decoded): { acc: TodayTotals | null; done: TodayTotals | null } {
+  if (d.command !== CMD.stepsHistory) return { acc, done: null };
+  if (d.kind === STEPS_KIND.noData) return { acc: null, done: { steps: 0, calories: 0, distance: 0 } };
+  if (d.kind === STEPS_KIND.header) return { acc: { steps: 0, calories: 0, distance: 0 }, done: null };
+  if (d.kind !== STEPS_KIND.slot) return { acc, done: null };
+  const next = { ...(acc ?? { steps: 0, calories: 0, distance: 0 }) };
+  next.steps += num(d.fields.steps) ?? 0;
+  next.calories += num(d.fields.calories) ?? 0;
+  next.distance += num(d.fields.distance) ?? 0;
+  const index = num(d.fields.packet_index);
+  const count = num(d.fields.packet_count);
+  const last = index !== null && count !== null && index >= count - 1;
+  return last ? { acc: null, done: next } : { acc: next, done: null };
+}
+
 interface Waiting {
   command: string;
   resolve: (d: Decoded | undefined) => void;
@@ -135,6 +181,7 @@ interface Waiting {
 
 export class RealBandClient {
   private values: RealValues = emptyValues();
+  private today: TodayTotals | null = null;
   private readonly listeners = new Set<(ev: ClientEvent) => void>();
   private readonly reassemblers = new Map<string, Reassembler>();
   private chain: Promise<unknown> = Promise.resolve();
@@ -160,6 +207,7 @@ export class RealBandClient {
       answerMs: options.answerMs ?? 4000,
       retries: options.retries ?? 3,
       now: options.now ?? (() => new Date()),
+      readToday: options.readToday ?? true,
     };
     link.onNotify((char, bytes) => this.onNotify(char, bytes));
     link.onDown((reason) => this.onDown(reason));
@@ -195,6 +243,8 @@ export class RealBandClient {
     if (this.stopped) return;
     this.stopped = true;
     this.clearTimers();
+    // an answer still awaited (a slow steps history, say) must not hold the stop back
+    this.finishWaiting();
     if (this.values.link_up && this.codec.commands.has(CMD.realtimeStop)) {
       await this.request(CMD.realtimeStop, { data_type: HEART_RATE }).catch(() => undefined);
     }
@@ -220,8 +270,9 @@ export class RealBandClient {
       if (!this.codec.commands.has(name)) continue;
       try {
         const d = await this.request(name, values);
-        if (d && name === CMD.firmware) this.set({ firmware: String(d.fields.version ?? "") });
-        if (d && name === CMD.hardware) this.set({ hardware: String(d.fields.version ?? "") });
+        // the texts hold the maker's model code: keep only the version number in them
+        if (d && name === CMD.firmware) this.set({ firmware: textRead(String(d.fields.version ?? "")) });
+        if (d && name === CMD.hardware) this.set({ hardware: textRead(String(d.fields.version ?? "")) });
       } catch (err) {
         this.emit({ type: "note", text: `${name}: ${err instanceof Error ? err.message : String(err)}` });
       }
@@ -241,6 +292,15 @@ export class RealBandClient {
       this.keepalive = setInterval(() => {
         this.request(CMD.realtimeKeepalive).catch(() => undefined);
       }, this.opts.keepaliveMs);
+    }
+    // today's activity, once: the spec's day 0 of the steps history (the live reports keep it current
+    // afterwards). After the live start and not waited for: a unit that is slow to answer must not
+    // hold up the heart rate or the "connected" line.
+    if (this.opts.readToday && this.codec.commands.has(CMD.stepsHistory) && !stale()) {
+      this.today = null;
+      this.request(CMD.stepsHistory, { day_offset: 0 }).catch((err: unknown) => {
+        this.emit({ type: "note", text: `${CMD.stepsHistory}: ${err instanceof Error ? err.message : String(err)}` });
+      });
     }
   }
 
@@ -348,7 +408,10 @@ export class RealBandClient {
         continue;
       }
       this.emit({ type: "packet", decoded: d });
+      const folded = foldToday(this.today, d);
+      this.today = folded.acc;
       this.values = applyPacket(this.values, d);
+      if (folded.done) this.values = { ...this.values, ...folded.done };
       this.emit({ type: "values", values: this.current() });
       if (this.waiting?.command === d.command) this.finishWaiting(d);
     }

@@ -3,6 +3,7 @@ package dev.moq1.whitelabel
 import dev.moq1.whitelabel.config.AppSetup
 import dev.moq1.whitelabel.config.ConfigLoader
 import dev.moq1.whitelabel.device.FoundDevice
+import dev.moq1.whitelabel.device.HeldDevice
 import dev.moq1.whitelabel.device.Link
 import dev.moq1.whitelabel.device.LinkException
 import dev.moq1.whitelabel.device.LinkFactory
@@ -69,7 +70,16 @@ class FakeLinks(
     /** the addresses real links were made for. */
     val realAddresses = mutableListOf<String>()
 
-    override fun scan(): Flow<ScanEvent> = flow {
+    /** the `everyDevice` flag of each scan started, in order. */
+    val scanModes = mutableListOf<Boolean>()
+
+    /** what the phone holds (connected or paired): what `heldDevices` answers. */
+    var held: List<HeldDevice> = emptyList()
+
+    override fun heldDevices(everyDevice: Boolean): List<HeldDevice> = held
+
+    override fun scan(everyDevice: Boolean): Flow<ScanEvent> = flow {
+        scanModes += everyDevice
         scans++
         collecting++
         try {

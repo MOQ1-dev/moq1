@@ -40,6 +40,15 @@ ring over web bluetooth.
   this is wellness only, and that only a few commands are verified on hardware so far. "continue to the
   chooser" is the click that opens the browser's own device list (web bluetooth needs that click);
   "cancel" or the esc key stays on the twin.
+- **the chooser.** if the brand's `device` is set, the chooser lists only that kind (one filter: the
+  kind's 16-bit service plus the platform's manufacturer data), so a ring brand never lists a band.
+  with no `device`, the chooser keeps the filters of every platform. the rule comes from hardware day
+  (one band and two rings). where the browser has `getDevices`, the notice also offers "reconnect to
+  moq1 ring 1" for a unit this site was allowed before, with no chooser. if nothing is found, a hint says
+  a mac that used the unit before may hold it as a mouse: turn bluetooth off and on, or pick it in the
+  system bluetooth list, then try again.
+- **version texts.** the firmware and hardware texts hold a model code, so the app shows only "version
+  x.y.z" when it finds one, or "read from the device". the full text is never in the page.
 - **the device.** the app asks for devices of every platform in the SDK registry, reads the device name
   and hardware revision, and picks the device spec with the registry's identify rules. if no rule
   matches and the platform has one device, it uses that one; if several, it asks you to pick; if none,

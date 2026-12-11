@@ -6,6 +6,7 @@ import { DEVICES, deviceSpec, platformOf, scanFilter, type DeviceId } from "@moq
 import type { TwinHost } from "@moq1/twin";
 import type {
   BluetoothLike,
+  BtAdvertisement,
   BtCharacteristic,
   BtDevice,
   BtServer,
@@ -24,6 +25,16 @@ export interface FakeOptions {
   /** Advertise the platform service too, as the twin does. Default: advertise like a real unit
    *  (manufacturer data and the category's 16-bit service only). */
   advertiseUart?: boolean;
+  /** Which kind the unit advertises (default: the kind of the device spec the mock was made with). */
+  advertiseKind?: "band" | "ring";
+  /** The unit answers `watchAdvertisements` with its advertisement (default: the browser has none). */
+  watch?: boolean;
+  /** `getDevices` exists and lists the unit, as for a device this site was allowed before. */
+  known?: boolean;
+  /** `getDevices` exists and lists nothing. */
+  knownEmpty?: boolean;
+  /** The id the browser gives the unit. */
+  id?: string;
 }
 
 /** What a unit puts on the air: service UUIDs and manufacturer data by company id. */
@@ -35,9 +46,9 @@ export interface Advertisement {
 /** The advertisement of a device, built from the SDK's scan data: the category's 16-bit service and
  *  the manufacturer data (the spec's prefix, then six more bytes). Never the platform service,
  *  unless asked. */
-export function advertisementOf(deviceId: DeviceId, withUart = false): Advertisement {
+export function advertisementOf(deviceId: DeviceId, withUart = false, kind?: string): Advertisement {
   const scan = scanFilter(platformOf(deviceId));
-  const category = DEVICES[deviceId].category;
+  const category = kind ?? DEVICES[deviceId].category;
   const uuids = scan.categoryServices.filter((c) => c.category === category).map((c) => c.uuid);
   if (withUart) uuids.push(...scan.services);
   const manufacturerData = new Map<number, Uint8Array>();
@@ -45,9 +56,12 @@ export function advertisementOf(deviceId: DeviceId, withUart = false): Advertise
   return { uuids, manufacturerData };
 }
 
-/** Would the browser's chooser list a unit with this advertisement for this filter? */
+/** Would the browser's chooser list a unit with this advertisement for this filter? Like the
+ *  browser's, every part of one filter has to fit (its services AND its manufacturer data). */
 export function filterFits(filter: RequestFilter, adv: Advertisement): boolean {
-  if ("services" in filter) return filter.services.every((s) => adv.uuids.includes(s.toLowerCase()));
+  const services = filter.services ?? [];
+  if (!services.every((s) => adv.uuids.includes(s.toLowerCase()))) return false;
+  if (!filter.manufacturerData) return services.length > 0;
   return filter.manufacturerData.some((m) => {
     const bytes = adv.manufacturerData.get(m.companyIdentifier);
     return bytes !== undefined && m.dataPrefix.every((x, i) => bytes[i] === x);
@@ -139,19 +153,37 @@ export function twinBluetooth(host: TwinHost, deviceId: DeviceId, opts: FakeOpti
     },
   };
 
+  const advertisement = advertisementOf(deviceId, opts.advertiseUart === true, opts.advertiseKind);
+  const adListeners: ((ev: BtAdvertisement) => void)[] = [];
   const device: BtDevice = {
+    ...(opts.id ? { id: opts.id } : {}),
     name: opts.name ?? "twin behind a mock",
     gatt: server,
-    addEventListener: (_type, fn) => gone.push(fn),
-    removeEventListener: (_type, fn) => {
-      const i = gone.indexOf(fn);
-      if (i >= 0) gone.splice(i, 1);
-    },
+    ...(opts.watch
+      ? {
+          watchAdvertisements: async () => {
+            queueMicrotask(() => {
+              for (const fn of [...adListeners]) {
+                fn({ uuids: advertisement.uuids, manufacturerData: new Map([...advertisement.manufacturerData].map(([k, v]) => [k, new DataView(v.buffer)])) });
+              }
+            });
+          },
+        }
+      : {}),
+    addEventListener: ((type: string, fn: (ev: never) => void) => {
+      if (type === "advertisementreceived") adListeners.push(fn as (ev: BtAdvertisement) => void);
+      else gone.push(fn as () => void);
+    }) as BtDevice["addEventListener"],
+    removeEventListener: ((type: string, fn: (ev: never) => void) => {
+      const list = type === "advertisementreceived" ? (adListeners as unknown[]) : (gone as unknown[]);
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    }) as BtDevice["removeEventListener"],
   };
 
-  const advertisement = advertisementOf(deviceId, opts.advertiseUart === true);
   const requests: RequestOptions[] = [];
   return {
+    ...(opts.known || opts.knownEmpty ? { getDevices: async () => (opts.known ? [device] : []) } : {}),
     requests,
     writes,
     connected: () => connected,

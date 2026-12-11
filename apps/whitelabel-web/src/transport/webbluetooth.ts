@@ -32,7 +32,8 @@ export interface BtAdvertisementEvent {
   uuids?: readonly string[];
   manufacturerData?: ReadonlyMap<number, DataView>;
 }
-interface BtDevice {
+export interface BtDevice {
+  id?: string;
   name?: string;
   gatt?: BtServer;
   /** Only in Chrome, and behind a flag in some versions: absent means "no advertisement to read". */
@@ -43,14 +44,19 @@ interface BtDevice {
   removeEventListener(type: "advertisementreceived", listener: (ev: BtAdvertisementEvent) => void): void;
 }
 
-/** One chooser filter: by service, or by manufacturer data (the shapes the SDK gives). */
-export type RequestFilter = RequestDeviceFilter;
+/** One chooser filter: by service, by manufacturer data (the shapes the SDK gives), or both in one
+ *  filter, which lists only units that advertise both (the filter of one kind of device). */
+export type RequestFilter =
+  | RequestDeviceFilter
+  | { services: string[]; manufacturerData: { companyIdentifier: number; dataPrefix: Uint8Array }[] };
 export interface RequestOptionsLike {
   filters: RequestFilter[];
   optionalServices: string[];
 }
 export interface BluetoothLike {
   requestDevice(options: RequestOptionsLike): Promise<BtDevice>;
+  /** Devices this site was allowed before (not in every browser). */
+  getDevices?(): Promise<BtDevice[]>;
 }
 
 /** How long after the chooser the transport listens for the device's advertisement. Short on
@@ -59,6 +65,9 @@ export const ADVERTISEMENT_WAIT_MS = 1500;
 
 export interface WebBluetoothOptions {
   requestOptions: RequestOptionsLike;
+  /** A device this site was allowed before (see `findKnownDevice`): connect to it directly instead of
+   *  opening the chooser. The operating system may still hold its link. */
+  known?: BtDevice;
   /** Platforms to try after connecting, to learn which one the device speaks. */
   platforms: readonly { id: string; services: readonly string[] }[];
   /** Service UUID that holds a characteristic UUID (from the specs). */
@@ -135,8 +144,9 @@ export class WebBluetoothTransport extends BaseTransport {
     this.setState({ status: "connecting" });
     let phase: Phase = "request";
     try {
-      // Must run inside a user gesture (a click): the browser shows its device chooser here.
-      const device = await bluetooth.requestDevice(this.options.requestOptions);
+      // Must run inside a user gesture (a click): the browser shows its device chooser here (not for
+      // a device this site was allowed before: that one is connected to directly).
+      const device = this.options.known ?? (await bluetooth.requestDevice(this.options.requestOptions));
       if (this.epoch !== epoch) throw new TransportError("cancelled", msg("err.connectionReplaced"));
       phase = "gatt";
       this.device = device;

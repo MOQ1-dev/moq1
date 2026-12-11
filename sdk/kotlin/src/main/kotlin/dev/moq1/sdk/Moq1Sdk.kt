@@ -65,6 +65,28 @@ data class ScanFilter(
     val manufacturerData: List<ManufacturerDataFilter> = emptyList(),
     val categoryServices: List<CategoryService> = emptyList(),
     val platformServiceAdvertised: Boolean = true,
+) {
+    /**
+     * The one filter that finds only devices of [category] ("band" or "ring"): that category's
+     * 16-bit service together with the manufacturer data rule, both in the same advertisement.
+     * The rule comes from one band and two rings on the hardware day: all three advertised the
+     * manufacturer data, the band the FE00 service and both rings FEE7. Throws [CodecError] when
+     * the platform has no service for the category (a wider filter would list the wrong kind).
+     */
+    fun forCategory(category: String): CategoryScanFilter {
+        val service =
+            categoryServices.firstOrNull { it.category == category }
+                ?: throw CodecError("no $category service in the scan filter")
+        return CategoryScanFilter(category, service.uuid, manufacturerData, optionalServices)
+    }
+}
+
+/** A scan filter for one category: the advertisement must carry [service] and match [manufacturerData]. */
+data class CategoryScanFilter(
+    val category: String,
+    val service: String,
+    val manufacturerData: List<ManufacturerDataFilter>,
+    val optionalServices: List<String>,
 )
 
 /**
@@ -259,6 +281,10 @@ object Moq1Sdk {
 
     /** The scan filter of a platform: what its devices advertise and the extra services. */
     fun scanFilter(platformId: String): ScanFilter = platformInfo(platformId).scan
+
+    /** The scan filter that finds only one category of a platform ("band" or "ring"). */
+    fun scanFilterForCategory(platformId: String, category: String): CategoryScanFilter =
+        scanFilter(platformId).forCategory(category)
 
     /** The registry's devices of one category on one platform, in id order. */
     fun devicesOfCategory(platformId: String, category: String): List<String> =

@@ -174,6 +174,7 @@ async function start(): Promise<void> {
 async function switchDevice(id: string): Promise<void> {
   if (id === deviceId && session) return;
   deviceId = id;
+  $<HTMLSelectElement>("device").value = id; // also when the real device panel asked for it
   real?.setDevice(id); // a band read with the old spec is let go
   generation += 1; // a start that is still loading gives up
   unlink?.();
@@ -285,6 +286,8 @@ async function setReal(on: boolean): Promise<void> {
       lang,
       deviceId,
       onFollow: followReal,
+      // the unit that was connected is a ring (or a band): the device menu follows it
+      onDevice: (id) => void switchDevice(id),
       onClose: () => {
         void setReal(false);
         $("real-toggle").focus();

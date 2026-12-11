@@ -29,7 +29,8 @@ import android.widget.TextView
 import java.util.UUID
 
 /**
- * scans for the uart service, connects, reads battery and shows heart rate.
+ * scans for one kind of device (a band by default, see [ScanKind]), connects to the first one found,
+ * reads battery and shows heart rate.
  * all protocol values come from [Protocol] and are to be checked on the real device.
  * gatt operations run one at a time: each waits for its callback before the next starts.
  */
@@ -45,6 +46,9 @@ class MainActivity : Activity() {
 
     private var gatt: BluetoothGatt? = null
     private var scanning = false
+
+    // the kind to look for: band by default, `--es kind ring` or `--es kind any` on launch
+    private val kind: String by lazy { ScanKind.parse(intent?.getStringExtra("kind")) }
     private var scanCallback: ScanCallback? = null
     private val stopScanRunnable = Runnable { stopScan(timedOut = true) }
 
@@ -159,19 +163,21 @@ class MainActivity : Activity() {
         heartView.text = ""
         firmwareView.text = ""
 
-        // real units advertise manufacturer data and a 16-bit service, not the uart service; the twin advertises the uart service
+        // one kind of device by default (the launch extra `kind`: band, ring or any): real units
+        // advertise the manufacturer data and a 16-bit service, not the uart service
         val prefix = byteArrayOf(Protocol.ADV_PREFIX_0.toByte(), Protocol.ADV_PREFIX_1.toByte())
-        val filters =
-            listOf(
-                ScanFilter.Builder().setManufacturerData(Protocol.ADV_COMPANY_ID, prefix, byteArrayOf(0xFF.toByte(), 0xFF.toByte())).build(),
-                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.ADV_SERVICE_BAND))).build(),
-                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.ADV_SERVICE_RING))).build(),
-                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.UART_SERVICE))).build(),
-            )
+        val filters = ScanKind.specs(kind).map { spec ->
+            val b = ScanFilter.Builder()
+            if (spec.withData) b.setManufacturerData(Protocol.ADV_COMPANY_ID, prefix, byteArrayOf(0xFF.toByte(), 0xFF.toByte()))
+            spec.service?.let { b.setServiceUuid(ParcelUuid(UUID.fromString(it))) }
+            b.build()
+        }
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 if (!scanning) return // only the first result is used
+                val seen = result.scanRecord?.serviceUuids?.map { it.uuid.toString() } ?: emptyList()
+                if (!ScanKind.accepts(kind, seen, result.scanRecord?.getManufacturerSpecificData(Protocol.ADV_COMPANY_ID))) return
                 stopScan(timedOut = false)
                 // the friendly name (stand name map): the advertised name is never shown or logged
                 val advertised = result.scanRecord?.deviceName ?: result.device.name

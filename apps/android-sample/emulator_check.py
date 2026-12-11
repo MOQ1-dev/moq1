@@ -47,6 +47,11 @@ class SetupError(Exception):
     """the machine is not ready (no adb, no booted emulator, no APK)."""
 
 
+def kind_of(device: str) -> str:
+    """the kind the sample scans for, from the twin's device id ("ring-qc-01" is a ring)."""
+    return "ring" if device.startswith("ring") else "band"
+
+
 def adb(*args: str, timeout: float = 60) -> str:
     out = subprocess.run(
         ["adb", *args], capture_output=True, text=True, timeout=timeout, check=False
@@ -131,7 +136,8 @@ def run(device: str, apk: Path, timeout: float) -> list[dict]:
         adb("install", "-r", "-g", str(apk), timeout=180)
         adb("shell", "am", "force-stop", PACKAGE)
         adb("logcat", "-c")
-        adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+        # the sample looks for one kind of device (a band unless told otherwise)
+        adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "kind", kind_of(device))
 
         found = wait_for(FOUND, timeout)
         if not step("found", found is not None, found.group(0) if found else "no scan result"):

@@ -7,14 +7,16 @@ import { SimTransport, type SimOptions } from "./sim";
 import { ownHost } from "./twin-host";
 import { parentHost, twinSourceOf } from "./twin-source";
 import type { Transport, TransportKind } from "./types";
-import { WebBluetoothTransport, type WebBluetoothOptions } from "./webbluetooth";
+import { kindRequestOptions } from "./known";
+import { WebBluetoothTransport, type BtDevice, type WebBluetoothOptions } from "./webbluetooth";
 
 export * from "./types";
+export { brandKind, findKnownDevice, kindRequestOptions, standKind } from "./known";
 export { backoffDelay, DEFAULT_BACKOFF } from "./backoff";
 export { SimTransport } from "./sim";
 export { InBrowserTransport, type TwinHostLike } from "./inbrowser";
 export { twinSourceOf, deviceFromSearch, isEmbedded, type TwinSource } from "./twin-source";
-export { WebBluetoothTransport, isWebBluetoothSupported, failureOf } from "./webbluetooth";
+export { WebBluetoothTransport, isWebBluetoothSupported, failureOf, webBluetooth, type BtDevice } from "./webbluetooth";
 
 /** Scan options that find a device of any platform in the registry: every platform's filters (by
  *  service or by manufacturer data), without repeats, and the union of the optional services. */
@@ -57,9 +59,17 @@ export function pageEnv(): TransportEnv {
   return { search: globalThis.location?.search ?? "", build: import.meta.env.VITE_TWIN as string | undefined };
 }
 
+/** What the real device's connect depends on: the brand's device (a brand made for one device gets the
+ *  chooser of that kind only; none keeps the filters of every platform) and a device this site was
+ *  allowed before, to connect to directly. */
+export interface RealOptions {
+  brandDevice?: string;
+  known?: BtDevice;
+}
+
 /** The simulated band: this page's own twin, the embedding page's twin, or the Python twin over
  *  WebSocket (see twin-source.ts). The real band is Web Bluetooth. */
-export function createTransport(kind: TransportKind, sim?: SimOptions, env: TransportEnv = pageEnv()): Transport {
+export function createTransport(kind: TransportKind, sim?: SimOptions, env: TransportEnv = pageEnv(), real: RealOptions = {}): Transport {
   if (kind === "sim") {
     const source = twinSourceOf(env.search, env.build);
     if (source.kind === "parent") return new InBrowserTransport({ host: async () => parentHost() });
@@ -67,7 +77,8 @@ export function createTransport(kind: TransportKind, sim?: SimOptions, env: Tran
     return new SimTransport(sim);
   }
   return new WebBluetoothTransport({
-    requestOptions: mergedRequestOptions(),
+    requestOptions: kindRequestOptions(real.brandDevice) ?? mergedRequestOptions(),
+    ...(real.known ? { known: real.known } : {}),
     platforms: PLATFORM_IDS.map((id) => ({ id, services: PLATFORMS[id].scan.services })),
     serviceOf: serviceLookup(),
   });

@@ -29,6 +29,52 @@ export function friendlyName(
   return known ? known.name : `${generic(category)} · ${suffix}`;
 }
 
+const PREFIX = "moq1 ";
+
+/** Any case, trimmed, runs of whitespace collapsed to one space. */
+function norm(text: string | null | undefined): string {
+  return (text ?? "").trim().split(/\s+/).join(" ").toLowerCase();
+}
+
+/** A friendly name as a selector can write it: in full ("moq1 ring 1") or as on the sticker
+ *  ("ring 1"). */
+function forms(name: string | null | undefined): string[] {
+  const full = norm(name);
+  if (full === "") return [];
+  return full.startsWith(PREFIX) ? [full, full.slice(PREFIX.length)] : [full];
+}
+
+/** The category of the listed device a selector names (friendly name in full or without "moq1 ",
+ *  or its 4-hex suffix), or null when it names no listed device. Any case, extra spaces ignored. */
+export function listedCategory(
+  selector: string | null | undefined,
+  table: readonly StandName[] = STAND_NAMES,
+): "band" | "ring" | null {
+  const want = norm(selector);
+  if (want === "") return null;
+  for (const d of table) {
+    if (forms(d.name).includes(want) || (d.suffix !== "" && want === d.suffix.toLowerCase())) return d.category;
+  }
+  return null;
+}
+
+/** Does a selector (what a visitor typed: "moq1 ring 1", "ring 1", the 4-hex suffix or the
+ *  advertised name, any case) pick this device of the family? `category` is what its advertisement
+ *  said. The same rules as the python `names.selects`. */
+export function selectsName(
+  selector: string | null | undefined,
+  advertisedName: string | null | undefined,
+  category?: string | null,
+  table: readonly StandName[] = STAND_NAMES,
+): boolean {
+  const want = norm(selector);
+  if (want === "") return false;
+  if (norm(advertisedName) === want) return true;
+  const suffix = standSuffix(advertisedName);
+  if (suffix === null) return false;
+  return want === suffix.toLowerCase() || forms(friendlyName(advertisedName, category, table)).includes(want);
+}
+
 /** What to show for a device of the family: its friendly name, or the generic name without a
  *  suffix when the advertised name has none. Never the advertised name itself. */
 export function displayName(

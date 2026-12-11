@@ -134,14 +134,25 @@ sticker. **one app per device at a time**: ask the crew which one is free, and b
 device in the config (`device` in `moq1.app.json`: a band app for a band, a ring app for a ring).
 
 the app opens on the twin. with the permission given and bluetooth on, it shows a device picker:
-every band or ring nearby that advertises the platform's service, with its friendly name (from the
-stand name map, `stand/names.json`: "moq1 ring 1" and so on; the advertised name is never shown)
-and a signal bar, nearest first, refreshed while the picker is open. **it never connects by
+the devices of the kind in the config (a band app lists bands, a ring app lists rings), with
+their friendly name (from the stand name map, `stand/names.json`: "moq1 ring 1" and so on,
+written "ring 1" on the sticker; the advertised name is never shown) and a signal bar, nearest
+first, refreshed while the picker is open. if you do not see your device, press "list every
+nearby device": it lists every device of the family, whatever its kind, and the same button takes
+you back. **it never connects by
 itself**, not even when only one device is listed. **only the human can do this:** tap the device
 whose friendly name is on the sticker (ask the crew if unsure; the short code under a name tells two
 devices with the same name apart, and the nearest one is at the top). the friendly names on a phone
 are to be checked on the real device. if the list stays empty for about 10 seconds,
 the picker says no device was found and offers the twin.
+
+**the band shows as a mouse, or the scan finds nothing.** a computer or another phone that used
+the band before can keep it connected as a bluetooth input device (a mac lists it as a mouse). a
+device held like that stops advertising, so no scan can see it. the picker also lists what the phone
+already holds: a device connected to this phone is marked "connected to this phone", a paired one
+"paired", and tapping either connects to it. if nothing shows up, the empty picker says what to do:
+turn bluetooth off and on on the computer or phone that held it (or pick the band in that system's
+own bluetooth list), then try again. the same goes for a ring.
 
 the top bar shows which link is in use (real device, twin, or simulated demo). on a real device it
 has "switch device" (back to the picker) and "back to the twin"; on the twin, "connect real

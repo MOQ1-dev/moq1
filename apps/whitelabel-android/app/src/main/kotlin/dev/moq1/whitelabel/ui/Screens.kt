@@ -15,8 +15,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.moq1.whitelabel.EmptyHint
 import dev.moq1.whitelabel.LiveText
 import dev.moq1.whitelabel.PickerUi
+import dev.moq1.whitelabel.emptyHint
+import dev.moq1.whitelabel.device.Held
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
@@ -65,6 +68,7 @@ fun AppScreen(vm: AppViewModel, onRequestPermission: () -> Unit, onOpenSettings:
         onSwitchDevice = vm::switchDevice,
         onPick = vm::pick,
         onClosePicker = vm::closePicker,
+        onToggleAllDevices = vm::toggleEveryDevice,
         onNoticeContinue = {
             vm.dismissNotice()
             onRequestPermission()
@@ -88,6 +92,7 @@ fun AppContent(
     onSwitchDevice: () -> Unit,
     onPick: (String) -> Unit,
     onClosePicker: () -> Unit,
+    onToggleAllDevices: () -> Unit,
     onNoticeContinue: () -> Unit,
     onNoticeCancel: () -> Unit,
     onStartWorkout: () -> Unit,
@@ -106,7 +111,7 @@ fun AppContent(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ui.picker?.let { picker -> item { PickerCard(picker, onPick, onClosePicker) } }
+                ui.picker?.let { picker -> item { PickerCard(picker, onPick, onToggleAllDevices, onClosePicker) } }
                 if (ui.showNotice) item { NoticeCard(ui, onNoticeContinue, onNoticeCancel) }
                 item { StatusBlock(ui, config, onOpenSettings) }
                 for (feature in ui.gated.enabled) {
@@ -220,11 +225,21 @@ private fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () 
 }
 
 @Composable
-private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onUseTwin: () -> Unit) {
+private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onToggleAll: () -> Unit, onUseTwin: () -> Unit) {
     SectionCard(stringResource(R.string.picker_title)) {
         Text(stringResource(R.string.picker_hint), style = MaterialTheme.typography.bodyMedium)
         if (picker.entries.isEmpty()) {
-            if (picker.searching) Muted(stringResource(R.string.picker_scanning)) else Text(stringResource(R.string.status_no_device))
+            if (picker.searching) {
+                Muted(stringResource(R.string.picker_scanning))
+            } else {
+                // plain words for the usual cause: a computer or phone still holds the device
+                val empty = when (emptyHint(picker.kind, picker.everyDevice)) {
+                    EmptyHint.BAND -> R.string.picker_empty_band
+                    EmptyHint.RING -> R.string.picker_empty_ring
+                    EmptyHint.DEVICE -> R.string.picker_empty_device
+                }
+                Text(stringResource(empty), Modifier.testTag("picker-empty"))
+            }
         }
         for (entry in picker.entries) {
             Row(
@@ -244,10 +259,29 @@ private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onUseTwin: ()
                         "ring" -> stringResource(R.string.picker_kind_ring)
                         else -> null
                     }
-                    Muted(if (kind != null) "$kind · ${entry.address.takeLast(5)}" else entry.address.takeLast(5))
+                    val heldLabel = when (entry.held) {
+                        Held.CONNECTED -> stringResource(R.string.picker_held_connected)
+                        Held.PAIRED -> stringResource(R.string.picker_held_paired)
+                        null -> null
+                    }
+                    val detail = listOfNotNull(kind, heldLabel, entry.address.takeLast(5)).joinToString(" · ")
+                    Muted(detail)
                 }
-                SignalBars(entry.bars)
+                // a held device does not advertise: it has no signal to show
+                if (entry.held == null) SignalBars(entry.bars)
             }
+        }
+        if (picker.kind != null) {
+            val toggle = if (picker.everyDevice) {
+                when (picker.kind) {
+                    "band" -> R.string.picker_only_band
+                    "ring" -> R.string.picker_only_ring
+                    else -> R.string.picker_only_device
+                }
+            } else {
+                R.string.picker_show_all
+            }
+            TextButton(onClick = onToggleAll, modifier = Modifier.testTag("picker-toggle-all")) { Text(stringResource(toggle)) }
         }
         OutlinedButton(onClick = onUseTwin) { Text(stringResource(R.string.picker_use_twin)) }
     }

@@ -113,28 +113,43 @@ def display_name(advertised_name: str | None, category: str | None = None) -> st
     return friendly_name(advertised_name, category) or _generic(category)
 
 
+PREFIX = "moq1 "
+
+
+def _norm(text: str | None) -> str:
+    """Any case, trimmed, runs of whitespace collapsed to one space."""
+    return " ".join((text or "").split()).casefold()
+
+
+def _forms(name: str | None) -> set[str]:
+    """A friendly name as a selector can write it: in full ("moq1 ring 1") or as on the sticker
+    ("ring 1")."""
+    full = _norm(name)
+    if not full:
+        return set()
+    return {full, full.removeprefix(PREFIX)}
+
+
 def listed_category(selector: str | None) -> str | None:
-    """The category of the listed device a ``--name`` selector names (friendly name or suffix),
-    or None when it names no listed device."""
-    want = (selector or "").strip().casefold()
+    """The category of the listed device a ``--name`` selector names (friendly name in full or
+    without "moq1 ", or suffix), or None when it names no listed device."""
+    want = _norm(selector)
     for d in load() if want else []:
-        if want == d["name"].casefold() or (d["suffix"] and want == d["suffix"].casefold()):
+        if want in _forms(d["name"]) or (d["suffix"] and want == d["suffix"].casefold()):
             return d["category"]
     return None
 
 
 def selects(selector: str | None, advertised_name: str | None, category: str | None = None) -> bool:
     """Does ``--name`` ``selector`` pick this device of the family? It does when it is the
-    advertised name (exact, any case), the friendly name, or the 4-hex suffix."""
-    want = (selector or "").strip().casefold()
+    advertised name (exact, any case), the friendly name (with or without "moq1 "), or the 4-hex
+    suffix."""
+    want = _norm(selector)
     if not want:
         return False
-    if (advertised_name or "").casefold() == want:
+    if _norm(advertised_name) == want:
         return True
     suffix = suffix_of(advertised_name)
     if suffix is None:
         return False
-    return (
-        want == suffix.casefold()
-        or want == (friendly_name(advertised_name, category) or "").casefold()
-    )
+    return want == suffix.casefold() or want in _forms(friendly_name(advertised_name, category))

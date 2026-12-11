@@ -16,6 +16,15 @@
     <string name="picker_kind_band">band</string>
     <string name="picker_kind_ring">ring</string>
     <string name="picker_use_twin">use the twin</string>
+    <string name="picker_show_all">list every nearby device</string>
+    <string name="picker_only_band">list only bands</string>
+    <string name="picker_only_ring">list only rings</string>
+    <string name="picker_only_device">list only my kind of device</string>
+    <string name="picker_held_connected">connected to this phone</string>
+    <string name="picker_held_paired">paired</string>
+    <string name="picker_empty_band">no band found. if a computer or phone used it before, it may still hold it (a mac shows it as a mouse): turn bluetooth off and on there, or pick it in that system\'s bluetooth list, then try again.</string>
+    <string name="picker_empty_ring">no ring found. if a computer or phone used it before, it may still hold it (a mac shows it as a mouse): turn bluetooth off and on there, or pick it in that system\'s bluetooth list, then try again.</string>
+    <string name="picker_empty_device">no device found. if a computer or phone used it before, it may still hold it (a mac shows it as a mouse): turn bluetooth off and on there, or pick it in that system\'s bluetooth list, then try again.</string>
 
     <string name="status_scanning">looking for your band or ring…</string>
     <string name="status_no_device">no band or ring found: showing the twin.</string>
@@ -28,7 +37,7 @@
     <string name="simulated_banner">simulated values: they are made up, not read from a device.</string>
     <string name="unchecked_note">to be checked on the real device: only a few commands are verified on hardware so far.</string>
 
-    <string name="notice_title">connect a real band or ring</string>
+    <string name="notice_title">connect a real device</string>
     <string name="notice_reads">this app reads wellness values from your band or ring: %1$s.</string>
     <string name="notice_stays">everything stays on this phone: nothing is sent anywhere and there are no accounts.</string>
     <string name="notice_system">android asks next for permission to find nearby devices. the app does not use your location.</string>

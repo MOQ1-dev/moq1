@@ -3,6 +3,7 @@ package dev.moq1.whitelabel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.moq1.sdk.Moq1Sdk
 import dev.moq1.whitelabel.config.DeviceCapabilities
 import dev.moq1.whitelabel.config.FeatureNeeds
 import dev.moq1.whitelabel.config.Gated
@@ -22,6 +23,7 @@ import dev.moq1.whitelabel.device.Source
 import dev.moq1.whitelabel.device.Target
 import dev.moq1.whitelabel.device.TwinSocketLink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
@@ -50,7 +53,14 @@ enum class Status {
 }
 
 /** the open device picker: what is in range, nearest first, and whether the scan is still in its opening window. */
-data class PickerUi(val entries: List<PickerEntry> = emptyList(), val searching: Boolean = true)
+data class PickerUi(
+    val entries: List<PickerEntry> = emptyList(),
+    val searching: Boolean = true,
+    /** the device category the list is about ("band", "ring"), null when it is not known. */
+    val kind: String? = null,
+    /** true while the escape hatch is on: every device of the family is listed, not only [kind]. */
+    val everyDevice: Boolean = false,
+)
 
 data class UiState(
     /** null = the picker is closed. */
@@ -92,6 +102,10 @@ class AppViewModel(
     private val clientScope: CoroutineScope? = null,
     /** the capabilities of another device of the platform (a ring picked by a band config); tests replace it. */
     private val capabilitiesOf: (String) -> DeviceCapabilities = DeviceCapabilities::fromSdk,
+    /** the device category the picker lists by default (the config's device category); null lists everything. */
+    private val kind: String? = kindOf(config.device),
+    /** where the blocking binder calls of the picker run (held devices); tests pass their own. */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(UiState(gated = FeatureNeeds.gate(config.features, capabilities)))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -140,12 +154,17 @@ class AppViewModel(
         pickerPaused = false
         val list = PickerList()
         val openedAt = now()
+        val every = everyDevice
+        // devices the phone holds (connected or paired) do not advertise: listed beside the scan
+        var held: List<PickerEntry> = emptyList()
         // a reason from an earlier try (bluetooth was off, the permission was missing) no longer holds
-        _ui.update { it.copy(picker = PickerUi(), status = if (it.status in PICKER_CLEARS) Status.NONE else it.status) }
+        _ui.update {
+            it.copy(picker = PickerUi(kind = kind, everyDevice = every), status = if (it.status in PICKER_CLEARS) Status.NONE else it.status)
+        }
 
         fun publish() {
             val t = now()
-            val entries = list.entries(t)
+            val entries = mergePickerEntries(list.entries(t), held)
             val searching = t - openedAt < scanWindowMs
             _ui.update {
                 if (it.picker == null) return@update it
@@ -154,7 +173,7 @@ class AppViewModel(
                     entries.isNotEmpty() && it.status == Status.NO_DEVICE -> Status.NONE
                     else -> it.status
                 }
-                it.copy(picker = PickerUi(entries, searching), status = status)
+                it.copy(picker = PickerUi(entries, searching, kind, every), status = status)
             }
         }
 
@@ -165,7 +184,16 @@ class AppViewModel(
                     publish()
                 }
             }
-            links.scan().collect { event ->
+            launch {
+                while (true) {
+                    // binder calls: off the main thread, the result is applied back here
+                    val found = withContext(ioDispatcher) { links.heldDevices(every) }
+                    held = heldEntries(found)
+                    publish()
+                    delay(HELD_REFRESH_MS)
+                }
+            }
+            links.scan(every).collect { event ->
                 when (event) {
                     is ScanEvent.Seen -> {
                         val first = list.entries(now()).isEmpty()
@@ -183,6 +211,15 @@ class AppViewModel(
         }
     }
 
+    /** the escape hatch: list every nearby device of the family, or go back to the app's kind only. restarts the scan. */
+    fun toggleEveryDevice() {
+        if (_ui.value.picker == null) return
+        everyDevice = !everyDevice
+        openPicker()
+    }
+
+    private var everyDevice = false
+
     private fun stopPickerWith(status: Status) {
         log("no scan: ${status.name.lowercase()}")
         stopPicker()
@@ -192,6 +229,7 @@ class AppViewModel(
     private fun stopPicker() {
         pickerJob?.cancel()
         pickerJob = null
+        everyDevice = false // each opening starts on the app's own kind
         _ui.update { it.copy(picker = null) }
     }
 
@@ -480,6 +518,10 @@ class AppViewModel(
         const val HISTORY_DAYS = 7
         private const val OPEN_TIMEOUT_MS = 20_000L
         private const val REFRESH_MS = 1_000L
+        private const val HELD_REFRESH_MS = 5_000L
+
+        /** the category of a device id ("band", "ring"), null when the SDK does not know the id. */
+        fun kindOf(deviceId: String): String? = runCatching { Moq1Sdk.deviceInfo(deviceId).category }.getOrNull()
 
         /** statuses that opening the picker makes stale. */
         private val PICKER_CLEARS = setOf(Status.BLUETOOTH_OFF, Status.PERMISSION_DENIED, Status.NO_DEVICE)

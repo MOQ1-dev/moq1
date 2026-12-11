@@ -94,7 +94,7 @@ export interface AppLink {
 
 export function startAppLink(host: TwinHost, deviceId: string): AppLink {
   const link = new TwinLink(host);
-  const client = new RealBandClient(link, createCodec(deviceSpec(deviceId as DeviceId)));
+  const client = new RealBandClient(link, createCodec(deviceSpec(deviceId as DeviceId)), { readToday: false });
   let values: RealValues = client.current();
   const listeners = new Set<(overlay: Partial<Snapshot>) => void>();
   client.on((ev) => {

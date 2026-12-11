@@ -71,7 +71,8 @@ test.describe("connect a real device", () => {
   });
 
   test("continue opens the chooser, connects, shows the live heart rate from the twin behind the mock, and back to the twin is one tap", async ({ page }) => {
-    await open(page);
+    // the twin's firmware text carries no "v" marker, so no version is drawn: give the unit one
+    await open(page, { versionText: "XX99_V2.00.37_240101" });
     await page.getByTestId("mode-ble").click();
     await page.getByTestId("real-continue").click();
     // the chooser was called from the click, with the scan filter the SDK gives
@@ -258,6 +259,149 @@ test.describe("connect a real device", () => {
     await page.getByTestId("lang-switch").click();
     await expect(page.getByTestId("real-notice").locator("h2")).toHaveText("conectar um dispositivo real");
     expect(await requests(page)).toBe(0);
+  });
+});
+
+// --- a brand made for one device: one filter for its kind, the reconnect offer, the "held as a mouse" hint
+
+/** Serve the default brand with a `device` set, as a builder's brand.json would. */
+async function brandFor(page: Page, device: string): Promise<void> {
+  await page.route("**/brand.json", async (route) => {
+    const res = await route.fetch();
+    const brand = (await res.json()) as Record<string, unknown>;
+    await route.fulfill({ response: res, json: { ...brand, device } });
+  });
+}
+
+type AskedFilter = { services?: string[]; manufacturerData?: { companyIdentifier: number }[] };
+const asked = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __bt: { requests: { filters: AskedFilter[]; optionalServices: string[] }[] } }).__bt.requests,
+  );
+const getDevicesCalls = (page: Page) => page.evaluate(() => (window as unknown as { __bt: { getDevicesCalls: number[] } }).__bt.getDevicesCalls.length);
+
+test.describe("a brand made for one device", () => {
+  test("asks the chooser for one filter of its kind, with the optional services", async ({ page }) => {
+    await brandFor(page, "ring-qc-01");
+    await open(page, { advertise: "ring" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect.poll(() => requests(page)).toBe(1);
+    const [request] = await asked(page);
+    expect(request?.filters).toHaveLength(1);
+    const filter = request?.filters[0];
+    expect(filter?.services).toEqual(["0000fee7-0000-1000-8000-00805f9b34fb"]);
+    expect(filter?.manufacturerData?.[0]?.companyIdentifier).toBe(0x1234);
+    expect((request?.optionalServices.length ?? 0) > 0).toBe(true);
+    await pickBand(page);
+    await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
+  });
+
+  test("a band is not listed for a ring brand: the hint about a mac holding it shows, in the ring words", async ({ page }) => {
+    await brandFor(page, "ring-qc-01");
+    await open(page, { advertise: "band" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect(page.getByTestId("banner-real-cancelled")).toBeVisible();
+    const hint = page.getByTestId("banner-real-mouse");
+    await expect(hint).toContainText("no ring found");
+    await expect(hint).toContainText("may still hold it");
+    await expect(hint).toContainText("turn bluetooth off and on");
+  });
+
+  test("a band brand says band in the hint, in every language", async ({ page }) => {
+    await brandFor(page, "band-qc-01");
+    await open(page, { reject: "NotFoundError" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect(page.getByTestId("banner-real-mouse")).toContainText("it may hold it as a mouse");
+  });
+
+  test("a brand with no device keeps today's filters and says 'device' in the hint", async ({ page }) => {
+    await open(page, { reject: "NotFoundError" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    const [request] = await asked(page);
+    expect((request?.filters.length ?? 0) > 1).toBe(true);
+    await expect(page.getByTestId("banner-real-mouse")).toContainText("no device found");
+  });
+
+  test("a browser with getDevices lists the remembered unit and offers to reconnect to it, skipping the chooser", async ({ page }) => {
+    await brandFor(page, "ring-qc-01");
+    await open(page, { advertise: "ring", name: "XX_B65A", known: true });
+    await page.getByTestId("mode-ble").click();
+    await expect(page.getByTestId("real-reconnect")).toHaveText("reconnect to moq1 ring 1");
+    await expect(page.getByTestId("real-reconnect-note")).toBeVisible();
+    await expect(page.locator("#app")).not.toContainText("XX_B65A");
+    await page.getByTestId("real-reconnect").click();
+    await expect(page.getByTestId("real-name")).toHaveText("moq1 ring 1");
+    expect(await requests(page)).toBe(0); // the chooser was never opened
+    expect(await getDevicesCalls(page)).toBeGreaterThan(0);
+  });
+
+  test("a browser without getDevices, or with none remembered, offers nothing and never blocks", async ({ page }) => {
+    await brandFor(page, "ring-qc-01");
+    await open(page, { advertise: "ring" });
+    await page.getByTestId("mode-ble").click();
+    await expect(page.getByTestId("real-continue")).toBeVisible();
+    await expect(page.getByTestId("real-reconnect")).toHaveCount(0);
+    await page.getByTestId("real-cancel").click();
+
+    const second = await page.context().newPage();
+    await brandFor(second, "ring-qc-01");
+    const empty: MockOptions = { advertise: "ring", knownEmpty: true };
+    await second.addInitScript(installMock, empty);
+    await second.goto("/?lang=en");
+    await expect(second.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
+    await second.getByTestId("mode-ble").click();
+    await expect.poll(() => getDevicesCalls(second)).toBeGreaterThan(0);
+    await expect(second.getByTestId("real-reconnect")).toHaveCount(0);
+    await expect(second.getByTestId("real-continue")).toBeVisible();
+    await second.close();
+  });
+
+  test("a reconnect that fails goes back to the twin with the hint", async ({ page }) => {
+    await brandFor(page, "ring-qc-01");
+    await open(page, { advertise: "ring", name: "XX_B65A", known: true, knownFails: true });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-reconnect").click();
+    await expect(page.getByTestId("banner-real-failed")).toBeVisible();
+    await expect(page.getByTestId("banner-real-mouse")).toContainText("no ring found");
+    await expect(page.getByTestId("mode-sim")).toHaveAttribute("aria-current", "true");
+  });
+
+  for (const [code, word] of [
+    ["pt", "anel"],
+    ["es", "anillo"],
+    ["fr", "bague"],
+  ] as const) {
+    test(`the hint speaks ${code}`, async ({ page }) => {
+      await brandFor(page, "ring-qc-01");
+      await open(page, { reject: "NotFoundError" }, `/?lang=${code}`);
+      await page.getByTestId("mode-ble").click();
+      await page.getByTestId("real-continue").click();
+      await expect(page.getByTestId("banner-real-mouse")).toContainText(word);
+    });
+  }
+});
+
+test.describe("version texts", () => {
+  test("the model code in the firmware and hardware texts never reaches the page", async ({ page }) => {
+    await open(page, { versionText: "XX99_V2.00.37_240101" });
+    await connectReal(page);
+    await expect(page.getByTestId("firmware")).toBeVisible();
+    await expect(page.getByTestId("firmware")).toContainText("2.00.37");
+    await page.getByTestId("about").locator("summary").click();
+    await expect(page.getByTestId("about")).toContainText("2.00.37");
+    expect(await page.content()).not.toContain("XX99");
+  });
+
+  test("a text with no version number shows only that it was read from the device", async ({ page }) => {
+    await open(page, { versionText: "XX99_ABC" });
+    await connectReal(page);
+    await page.getByTestId("about").locator("summary").click();
+    await expect(page.getByTestId("about")).toContainText("read from the device");
+    expect(await page.content()).not.toContain("XX99");
   });
 });
 

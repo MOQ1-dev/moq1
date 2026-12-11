@@ -6,4 +6,4 @@ export { checksum, Framing, FixedFraming, LengthPrefixedFraming, Reassembler, ma
 export { decodeFields, encodeFieldsInto } from "./fields";
 export { Codec, createCodec, type DecodeOptions, type ErrorAnswer } from "./codec";
 export { Assembler, assemble, reassemble, type Assembled } from "./assembler";
-export { friendlyName, displayName, standSuffix } from "./names";
+export { friendlyName, displayName, standSuffix, selectsName, listedCategory } from "./names";

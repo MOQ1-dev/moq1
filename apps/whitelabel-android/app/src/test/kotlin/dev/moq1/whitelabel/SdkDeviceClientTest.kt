@@ -188,6 +188,7 @@ class SdkDeviceClientTest {
         val c = client(link)
         c.connect(Target.Real("AA:BB", "band"))
         link.reconnected.tryEmit(Unit) // live heart rate was never on
+        kotlinx.coroutines.delay(200) // let that reconnect be handled before the start (else it races the start)
         c.startLiveHeartRate()
         c.stopLiveHeartRate()
         val before = link.count("realtime_start")

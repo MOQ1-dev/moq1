@@ -50,6 +50,51 @@ object StandNames {
         return known?.name ?: "${generic(category)} · $s"
     }
 
+    private const val PREFIX = "moq1 "
+    private val spaces = Regex("\\s+")
+
+    /** Any case, trimmed, runs of whitespace collapsed to one space. */
+    private fun norm(text: String?): String = (text ?: "").trim().split(spaces).joinToString(" ").lowercase()
+
+    /** A friendly name as a selector can write it: in full ("moq1 ring 1") or as on the sticker ("ring 1"). */
+    private fun forms(name: String?): List<String> {
+        val full = norm(name)
+        return when {
+            full.isEmpty() -> emptyList()
+            full.startsWith(PREFIX) -> listOf(full, full.removePrefix(PREFIX))
+            else -> listOf(full)
+        }
+    }
+
+    /**
+     * The category of the listed device a selector names (friendly name in full or without
+     * "moq1 ", or its 4-hex suffix), or null when it names no listed device. Any case, extra
+     * spaces ignored.
+     */
+    fun listedCategory(selector: String?, rows: List<StandName> = table): String? {
+        val want = norm(selector)
+        if (want.isEmpty()) return null
+        return rows.firstOrNull { want in forms(it.name) || (it.suffix.isNotEmpty() && want == it.suffix.lowercase()) }?.category
+    }
+
+    /**
+     * Does a selector (what a visitor typed: "moq1 ring 1", "ring 1", the 4-hex suffix or the
+     * advertised name, any case) pick this device of the family? [category] is what its
+     * advertisement said. The same rules as the python `names.selects`.
+     */
+    fun selects(
+        selector: String?,
+        advertisedName: String?,
+        category: String? = null,
+        rows: List<StandName> = table,
+    ): Boolean {
+        val want = norm(selector)
+        if (want.isEmpty()) return false
+        if (norm(advertisedName) == want) return true
+        val s = suffix(advertisedName) ?: return false
+        return want == s.lowercase() || want in forms(friendlyName(advertisedName, category, rows))
+    }
+
     /** What to show for a device of the family: its friendly name, or the generic name when the
      *  advertised name has no suffix. Never the advertised name itself. */
     fun displayName(advertisedName: String?, category: String? = null, rows: List<StandName> = table): String =

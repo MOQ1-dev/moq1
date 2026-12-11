@@ -262,8 +262,9 @@ def _device_common(p: argparse.ArgumentParser, address: bool = True) -> None:
     p.add_argument("--device", default=DEFAULT_DEVICE, help="device id or spec file")
     p.add_argument(
         "--name",
-        help="pick the device by its friendly name (such as 'moq1 ring 1') or the 4 hex "
-        "characters on its sticker (any case); with --sim it also sets the twin's advertised name",
+        help="pick the device by its friendly name ('moq1 ring 1' or 'ring 1', the form on the "
+        "sticker) or the 4 hex characters (any case); with --sim it also sets the twin's "
+        "advertised name",
     )
     if address:
         p.add_argument(
@@ -298,9 +299,17 @@ def _add_device(sub) -> None:
     )
     dsub = dev.add_subparsers(dest="device_command", metavar="ACTION")
 
-    scan = dsub.add_parser("scan", help="find devices advertising the spec's service UUID")
+    scan = dsub.add_parser(
+        "scan",
+        help="find devices of the chosen device's kind (band or ring) that are nearby",
+    )
     _device_common(scan, address=False)
-    scan.add_argument("--all", action="store_true", help="list every device, not only matches")
+    scan.add_argument(
+        "--all",
+        action="store_true",
+        help="list every device seen, not only those of the chosen device's kind "
+        "(by default `--device ring-qc-01` lists rings only, the default device lists bands only)",
+    )
 
     con = dsub.add_parser(
         "connect", help="connect, read firmware, hardware and battery, disconnect"
@@ -368,8 +377,9 @@ def _add_mcp(sub) -> None:
     )
     mcp.add_argument(
         "--name",
-        help="target real: pick the device by its friendly name (such as 'moq1 ring 1') or "
-        "the 4 hex characters on its sticker; with --sim it sets the twin's advertised name",
+        help="target real: pick the device by its friendly name ('moq1 ring 1' or 'ring 1', the "
+        "form on the sticker) or the 4 hex characters; with --sim it sets the twin's "
+        "advertised name",
     )
     mcp.add_argument(
         "--recordings",

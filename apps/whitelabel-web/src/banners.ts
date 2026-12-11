@@ -35,7 +35,12 @@ export interface BannerInput {
   realDevice?: { unverified: boolean };
   /** The app went back to the twin because the real device did not work out. */
   fallback?: Fallback;
+  /** Say that an operating system may hold the device (a mac keeps a band as a mouse): the kind of
+   *  the brand's device ("band", "ring") or "device" when the brand has none. */
+  mouseHint?: string;
 }
+
+const MOUSE_KEY: Record<string, Key> = { band: "real.mouse.band", ring: "real.mouse.ring" };
 
 const FAILURE_KEY: Record<string, Key> = {
   unsupported: "banner.unsupported",
@@ -62,6 +67,9 @@ export function computeBanners(input: BannerInput): Banner[] {
       text: t(fb.reason === "lost" ? "real.fallback.lost" : "real.fallback.failed"),
       tryReal: true,
     });
+  }
+  if (fb && input.mouseHint) {
+    out.push({ id: "real-mouse", level: "info", text: t(MOUSE_KEY[input.mouseHint] ?? "real.mouse.device") });
   }
 
   const tr = input.transport;

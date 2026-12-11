@@ -2,7 +2,7 @@
 // module tabs and the "about this connection" panel. It owns the transport and the session and
 // hands modules a context. It contains no protocol code: bytes live in the SDK.
 
-import { CAPABILITY_IDS, type CapabilityId, type Codec, type DeviceId } from "@moq1/sdk";
+import { CAPABILITY_IDS, displayName, type CapabilityId, type Codec, type DeviceId } from "@moq1/sdk";
 import { aboutSections } from "./about";
 import { computeBanners } from "./banners";
 import type { Brand } from "./brand";
@@ -34,19 +34,31 @@ import { createServices, type Services } from "./services";
 import { Session, type Conditions } from "./session";
 import { HistoryStore, defaultStorage } from "./store";
 import {
+  brandKind,
   createTransport,
+  findKnownDevice,
   isEmbedded,
   isWebBluetoothSupported,
   pageEnv,
   twinSourceOf,
+  webBluetooth,
+  type BtDevice,
   type TwinSource,
   type Transport,
   type TransportKind,
   type TransportState,
 } from "./transport";
+import { versionOf } from "./versions";
 import { WebhookClient, type DeviceInfo } from "./webhook";
 
 const LINK_LOG_LENGTH = 30;
+
+/** What to show for a device-information text: its version number, a neutral line when it has none,
+ *  or "-" when it was not read. */
+function textLine(text: string | undefined): string {
+  if (text === undefined) return "-";
+  return versionOf(text) ?? t("about.readFromDevice");
+}
 
 /** A footer link to the site's legal page, opened at the disclaimer or the privacy text, in a new tab. */
 function legalLink(page: LegalPage): HTMLAnchorElement {
@@ -106,6 +118,11 @@ export class App {
   private focusAfterConnect = false;
   /** The real link was up at some point since the last connect (a later failure is a lost link). */
   private realWasUp = false;
+  /** A device this site was allowed before, of the brand's kind: offered as "reconnect to ...". */
+  private known: BtDevice | null = null;
+  private knownRun = 0;
+  /** The last real connect was a reconnect to such a device, not the chooser. */
+  private reconnecting = false;
   private notes: Message[];
   private readonly linkLog: string[] = [];
   private offSession: (() => void)[] = [];
@@ -189,10 +206,11 @@ export class App {
   /** Open the link to the twin (`sim`) or to a real device (`ble`). For `ble` this must run inside
    *  the click that the user made, because the browser's chooser needs that gesture. `fallback` is
    *  set only when the app comes back to the twin by itself, so the banner can say why. */
-  private async connect(kind: TransportKind, fallback: Fallback | null = null): Promise<void> {
+  private async connect(kind: TransportKind, fallback: Fallback | null = null, known: BtDevice | null = null): Promise<void> {
     const generation = ++this.generation;
     this.teardown();
     this.mode = kind;
+    if (kind === "ble") this.reconnecting = known !== null; // the fallback to the twin keeps what the last real attempt was
     this.unsupported = false;
     this.noticeOpen = false;
     this.fallback = fallback;
@@ -208,7 +226,12 @@ export class App {
       return;
     }
 
-    const transport = createTransport(kind);
+    // a brand made for one device gets the chooser of that kind only; a device this site was allowed
+    // before (the reconnect button) is connected to directly
+    const transport = createTransport(kind, undefined, undefined, {
+      ...(this.brand.device ? { brandDevice: this.brand.device } : {}),
+      ...(known ? { known } : {}),
+    });
     this.transport = transport;
     transport.onState((state) => {
       if (this.generation !== generation) return;
@@ -532,7 +555,8 @@ export class App {
         "div",
         { class: "facts" },
         this.target ? h("span", { "data-testid": "device-id" }, describeTarget(this.target)) : null,
-        texts.firmware ? h("span", { "data-testid": "firmware" }, t("bar.firmware", { version: texts.firmware })) : null,
+        // only the version number: the text itself holds the maker's model code and is never shown
+        versionOf(texts.firmware) ? h("span", { "data-testid": "firmware" }, t("bar.firmware", { version: versionOf(texts.firmware) ?? "" })) : null,
         battery
           ? h("span", { "data-testid": "battery" }, t(battery.charging ? "bar.batteryCharging" : "bar.battery", { level: battery.level }))
           : null,
@@ -586,6 +610,8 @@ export class App {
       // on a real device, say that the values are to be checked there while any capability is unverified
       realDevice: this.mode === "ble" && this.capabilities ? { unverified: this.hasUnverified() } : undefined,
       fallback: this.fallback ?? undefined,
+      // the chooser found nothing (or was closed), or a reconnect failed: a mac may hold the device
+      mouseHint: this.fallback && (this.fallback.reason === "cancelled" || (this.fallback.reason === "failed" && this.reconnecting)) ? (brandKind(this.brand.device) ?? "device") : undefined,
     });
     const fallbackHadFocus = this.banners.contains(document.activeElement) && /^banner-real-(cancelled|failed|lost)$/.test(document.activeElement?.getAttribute("data-testid") ?? "");
     fill(
@@ -622,6 +648,27 @@ export class App {
     this.renderBar();
     this.renderNotice();
     this.notice.querySelector<HTMLElement>('[data-testid="real-notice"]')?.focus();
+    void this.lookForKnown();
+  }
+
+  /** Look for a device this site was allowed before, of the brand's kind, and offer to reconnect to it
+   *  (the operating system may hold a band as a mouse, and then the chooser finds nothing). Never
+   *  blocks the notice; a browser without `getDevices` offers nothing. */
+  private async lookForKnown(): Promise<void> {
+    const run = ++this.knownRun;
+    this.known = null;
+    const found = await findKnownDevice(webBluetooth(), this.brand.device);
+    if (run !== this.knownRun || !this.noticeOpen) return;
+    this.known = found;
+    if (found) this.renderNotice();
+  }
+
+  /** "reconnect to ...": the same flow as "continue", with the remembered device and no chooser. */
+  private reconnectToKnown(): void {
+    const known = this.known;
+    if (!known) return;
+    this.focusAfterConnect = true;
+    void this.connect("ble", null, known);
   }
 
   private closeNotice(): void {
@@ -647,6 +694,9 @@ export class App {
             enabledModules: (this.gated?.enabled ?? []).map((m) => m.id),
             onContinue: () => this.continueToChooser(),
             onCancel: () => this.closeNotice(),
+            ...(this.known
+              ? { reconnect: { name: displayName(this.known.name, brandKind(this.brand.device) ?? undefined), onReconnect: () => this.reconnectToKnown() } }
+              : {}),
           })
         : null,
     );
@@ -690,8 +740,8 @@ export class App {
       [t("about.device"), this.target ? describeTarget(this.target) : "-"],
       [t("about.chosenBy"), this.resolution ? t(VIA_KEY[this.resolution.kind === "device" ? this.resolution.via : this.resolution.kind]) : "-"],
       [t("about.platform"), this.target?.platform ?? "-"],
-      [t("about.firmware"), texts.firmware ?? "-"],
-      [t("about.hardware"), texts.hardware ?? "-"],
+      [t("about.firmware"), textLine(texts.firmware)],
+      [t("about.hardware"), textLine(texts.hardware)],
     ];
     fill(
       this.about,

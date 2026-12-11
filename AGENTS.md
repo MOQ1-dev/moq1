@@ -61,9 +61,11 @@ model, are in [docs/agents/README.md](docs/agents/README.md).
 
 **at the stand, with real devices:** connect by friendly name, never by the advertised name (it
 holds a model code that must not be shown or written down). the four stand devices are "moq1 band 1",
-"moq1 band 2", "moq1 ring 1" and "moq1 ring 2": when the visitor says "connect to moq1 ring 1", run
+"moq1 band 2", "moq1 ring 1" and "moq1 ring 2" (the stickers say "band 1", "ring 1" and so on, and
+`--name` takes either form, any case): when the visitor says "connect to ring 1", run
 `moq1 device connect --name "moq1 ring 1"` (add `--device ring-qc-01` for a ring). `moq1 device
-scan` lists what is nearby under these names; a device not in the map shows as "moq1 ring · XXXX".
+scan` lists what is nearby under these names, only the kind of `--device` unless you add `--all`;
+a device not in the map shows as "moq1 ring · XXXX".
 the map is `stand/names.json`; [docs/real-device.md](docs/real-device.md) has the details.
 
 ## where the truth lives
