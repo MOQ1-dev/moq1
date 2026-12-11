@@ -12,6 +12,10 @@ export interface MockOptions {
   absent?: boolean;
   /** Report the page as not a secure context. */
   insecure?: boolean;
+  /** Which 16-bit service the unit advertises: FE00 (band, the default) or FEE7 (ring). */
+  advertise?: "band" | "ring";
+  /** Leave `watchAdvertisements` out, as most Chrome builds do without the flag. */
+  noWatch?: boolean;
 }
 
 export interface MockHandle {
@@ -54,10 +58,11 @@ export function installMock(opts: MockOptions): void {
     const indexPath = "/src/transport/index.ts";
     const twin = (await import(/* @vite-ignore */ twinPath)) as { ownHost(id: string): Promise<Host> };
     const index = (await import(/* @vite-ignore */ indexPath)) as {
-      mergedRequestOptions(): { filters: { services: string[] }[]; optionalServices: string[] };
+      mergedRequestOptions(): { filters: unknown[]; optionalServices: string[] };
     };
-    const options = index.mergedRequestOptions();
-    services = new Set([...options.filters.flatMap((f) => f.services), ...options.optionalServices].map((s) => s.toLowerCase()));
+    // after connecting the unit exposes what the app declared as optional (6e40fff0, de5bf728, 180a):
+    // not what it advertised
+    services = new Set(index.mergedRequestOptions().optionalServices.map((s) => s.toLowerCase()));
     const found = await twin.ownHost("band-qc-01");
     found.addNotifyListener((out) => {
       if (!connected) return;
@@ -102,6 +107,8 @@ export function installMock(opts: MockOptions): void {
     },
     connect: async () => {
       await load();
+      // a real GATT connect takes a while; the unit's advertisement is heard meanwhile
+      await new Promise((r) => setTimeout(r, 120));
       if (dead) throw err("NetworkError");
       connected = true;
       return server;
@@ -115,20 +122,59 @@ export function installMock(opts: MockOptions): void {
     },
   };
 
-  const device = {
-    name: opts.name ?? "twin behind a mock",
+  // What a real unit puts on the air (seen on hardware): manufacturer data (company 0x1234, payload
+  // starting fe e7) and a 16-bit service (FE00 for a band, FEE7 for a ring). Never the platform service.
+  const base = "-0000-1000-8000-00805f9b34fb";
+  const advUuids = [(opts.advertise === "ring" ? "0000fee7" : "0000fe00") + base];
+  const advMfr = new Map<number, DataView>([[0x1234, new DataView(Uint8Array.from([0xfe, 0xe7, 1, 2, 3, 4, 0xab, 0xcd]).buffer)]]);
+  type AdvListener = (ev: { uuids: string[]; manufacturerData: Map<number, DataView> }) => void;
+  const advListeners: AdvListener[] = [];
+  const fits = (filter: Record<string, unknown>): boolean => {
+    const svc = filter.services as string[] | undefined;
+    if (svc) return svc.every((s) => advUuids.includes(s.toLowerCase()));
+    const mfr = (filter.manufacturerData as { companyIdentifier: number; dataPrefix: ArrayLike<number> }[] | undefined) ?? [];
+    return mfr.some((m) => {
+      const raw = advMfr.get(m.companyIdentifier);
+      if (!raw) return false;
+      const bytes = new Uint8Array(raw.buffer);
+      return Array.from(m.dataPrefix).every((x, i) => bytes[i] === x);
+    });
+  };
+
+  const device: Record<string, unknown> = {
+    name: opts.name ?? "band_0001",
     gatt: server,
-    addEventListener: (_type: string, fn: () => void) => gone.push(fn),
-    removeEventListener: (_type: string, fn: () => void) => {
+    addEventListener: (type: string, fn: () => void) => {
+      if (type === "advertisementreceived") advListeners.push(fn as unknown as AdvListener);
+      else gone.push(fn);
+    },
+    removeEventListener: (type: string, fn: () => void) => {
+      if (type === "advertisementreceived") {
+        const j = advListeners.indexOf(fn as unknown as AdvListener);
+        if (j >= 0) advListeners.splice(j, 1);
+        return;
+      }
       const i = gone.indexOf(fn);
       if (i >= 0) gone.splice(i, 1);
     },
   };
+  if (!opts.noWatch) {
+    // Chrome's call, flag-dependent: the unit's advertisement arrives a moment later
+    device.watchAdvertisements = async () => {
+      setTimeout(() => {
+        for (const fn of [...advListeners]) fn({ uuids: advUuids, manufacturerData: advMfr });
+      }, 30);
+    };
+  }
 
   const bluetooth = {
     requestDevice: async (options: unknown) => {
-      requests.push(options);
+      // kept as plain data (byte arrays become number arrays) so the tests can read them back
+      requests.push(JSON.parse(JSON.stringify(options, (_k, v: unknown) => (v instanceof Uint8Array ? Array.from(v) : v))));
       if (opts.reject) throw err(opts.reject);
+      // like the browser's chooser: the unit is listed only when its advertisement fits one filter
+      const filters = ((options as { filters?: Record<string, unknown>[] }).filters ?? []) as Record<string, unknown>[];
+      if (!filters.some(fits)) throw err("NotFoundError");
       return device;
     },
     getAvailability: async () => true,

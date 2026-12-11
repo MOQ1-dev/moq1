@@ -132,7 +132,7 @@ def test_protocol_txt_field_lines_match_the_spec_for_the_band():
 
 def test_protocol_md_content(root):
     text = docs.generate(root)[f"{DEV_DIR}/protocol.md"]
-    assert "nothing in this spec is verified yet" in text
+    assert "no command, field or framing in this spec is verified yet" in text
     assert "6e400002-b5a3-f393-e0a9-e50e24dcca9e" in text  # GATT table
     assert "[ping](commands/ping.md)" in text
     assert "`0x02`" in text and "community" in text
@@ -143,7 +143,8 @@ def test_verified_warning_disappears_when_something_is_verified(tree, root):
     tree.cmd("ping")["source"] = ["community-src", "verify-src"]
     tree.write()
     assert (
-        "nothing in this spec is verified yet" not in docs.generate(root)[f"{DEV_DIR}/protocol.md"]
+        "no command, field or framing in this spec is verified yet"
+        not in docs.generate(root)[f"{DEV_DIR}/protocol.md"]
     )
 
 

@@ -2,7 +2,7 @@
 DEVICE band-qc-01 name=Screenless_activity_tracker category=band platform=qc-wireless maker=maker-a status=twin-only
 SUMMARY Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, battery and time sync over Bluetooth LE. Wellness only.
 CONF verified > vendor-doc|community > unknown
-WARNING nothing in this spec is verified yet
+WARNING no command, field or framing in this spec is verified yet
 FEATURES time-sync,battery,firmware-version,find-device,heart-rate,hrv,spo2,steps,sleep,temperature
 SENSOR bluetooth_soc kind=radio-soc part=Nordic_nRF54L15 conf=vendor-doc src=vendor-catalogue
 SENSOR ppg kind=optical-heart-rate-spo2 part=Goodix_GH3026 conf=vendor-doc src=vendor-catalogue
@@ -16,6 +16,10 @@ SERVICE big_data de5bf728-d711-4e47-af26-65e3012a5dc7 conf=vendor-doc src=commun
 SERVICE device_information 0000180a-0000-1000-8000-00805f9b34fb conf=vendor-doc src=community-client,vendor-sdk-android-code
   CHAR firmware_revision 00002a26-0000-1000-8000-00805f9b34fb role=read conf=vendor-doc src=community-client,vendor-sdk-android,vendor-sdk-android-code
   CHAR hardware_revision 00002a27-0000-1000-8000-00805f9b34fb role=read conf=vendor-doc src=community-client,vendor-sdk-android,vendor-sdk-android-code
+ADVERTISING platform_service_advertised=no conf=verified src=hardware-day
+  MANUFACTURER company=0x1234 prefix=FEE7 conf=verified src=hardware-day
+  ADV_SERVICE 0000fe00-0000-1000-8000-00805f9b34fb category=band conf=verified src=hardware-day
+  ADV_SERVICE 0000fee7-0000-1000-8000-00805f9b34fb category=ring conf=verified src=hardware-day
 FRAMING big_data kind=length-prefixed byte_order=little write=big_data.write notify=big_data.notify magic=0xBC header_length=6 length_field=length conf=vendor-doc src=community-api-notes,community-gadgetbridge,vendor-sdk-android-code
   CHECKSUM crc16-modbus field=check covers=payload conf=vendor-doc src=vendor-sdk-android-code,community-api-notes,community-gadgetbridge
   HDR 0 magic u8 conf=vendor-doc src=community-api-notes,community-gadgetbridge,vendor-sdk-android-code
@@ -201,6 +205,7 @@ GAP temperature :: No source gives the bytes of a live temperature reading, and 
 SRC community-api-notes kind=community link=https://colmi.puxtril.com title=Community BLE API notes (colmi.puxtril.com)
 SRC community-client kind=community link=https://github.com/tahnok/colmi_r02_client title=colmi_r02_client, open-source Python client and protocol notes
 SRC community-gadgetbridge kind=community link=https://github.com/Freeyourgadget/Gadgetbridge title=Gadgetbridge support for this protocol family (GitHub mirror, devices/colmi)
+SRC hardware-day kind=verification link=private title=Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)
 SRC vendor-catalogue kind=vendor-doc link=private title=Band maker product catalogue, page for this band (private copy)
 SRC vendor-sdk-android kind=vendor-doc link=private title=SDK platform vendor Android SDK guide and sample app (private copy, not redistributed)
 SRC vendor-sdk-android-code kind=vendor-doc link=private title=SDK platform vendor Android SDK package (private copy, not redistributed)

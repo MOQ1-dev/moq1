@@ -77,8 +77,11 @@ def test_nothing_is_verified(spec):
                 walk(v, f"{path}[{i}]")
 
     walk(spec, "")
-    assert found == []
-    assert not any(s["kind"] == "verification" for s in spec["sources"].values())
+    # the advertising section is verified (seen on real units); no command or field is
+    assert [p for p in found if not p.startswith(".advertising")] == []
+    assert not any(
+        s["kind"] == "verification" for k, s in spec["sources"].items() if k != "hardware-day"
+    )
 
 
 def test_every_packet_command_has_a_hex_example(spec):

@@ -50,8 +50,8 @@ data class SleepSummary(
 /** one day of a history, `dayOffset` 0 is today. */
 data class DayValue(val dayOffset: Int, val value: Int)
 
-/** a device found by the scan. */
-data class FoundDevice(val address: String, val name: String)
+/** a device found by the scan; `category` ("band", "ring") comes from the advertised service, null when it named none. */
+data class FoundDevice(val address: String, val name: String, val category: String? = null)
 
 /**
  * what the screens need from a device. an implementation turns these into protocol traffic over

@@ -26,17 +26,34 @@ from moq1.cliutil import to_jsonable
 from moq1.core.assembler import Assembler, AssemblyError
 from moq1.core.codec import Codec, Framing, LengthPrefixedFraming, decode_fields
 from moq1.device.ble import BleClient, BleError, Found
-from moq1.spec import find_root
+from moq1.spec import advertising, find_root
 
 log = logging.getLogger("moq1.device")
 
 LOG_LIMIT = 5000
+# a real ring took about 30 s to connect from a mac; the loopback ignores it
+DEFAULT_CONNECT_TIMEOUT = 45.0
 # state keys that mirror the answer of a GATT-read command, by spec command name
 STATE_ALIASES = {"firmware_version": "firmware", "hardware_version": "hardware"}
 
 
 def _hex(data: bytes) -> str:
     return bytes(data).hex(" ").upper()
+
+
+def _listing(devices: list[Found]) -> str:
+    """Address, category and rssi only: no device-supplied text, so it is safe in any output."""
+    return "; ".join(
+        f"{f.address} / {f.category or 'category unknown'} / rssi {f.rssi}" for f in devices
+    )
+
+
+def _names(devices: list[Found]) -> str:
+    """The advertised names for a person at a terminal (text mode only, see ``BleError.detail``):
+    quoted, escaped and shortened, never as running text."""
+    return "; ".join(
+        f"{f.address}: {repr(f.name[:40]) if f.name else '(no name)'}" for f in devices
+    )
 
 
 @dataclass
@@ -287,27 +304,96 @@ class DeviceSession:
     # --- connection
 
     async def scan(self, timeout: float = 5.0, all_devices: bool = False) -> list[Found]:
+        """Scan, then mark every advertisement against the spec's discovery rules: ``matches``,
+        ``matched_by`` and ``category`` (band or ring) come from ``advertising.classify``."""
         found = await self.client.scan(timeout, self.service_uuid)
+        for f in found:
+            hit = advertising.classify(self.spec, f.service_uuids, f.manufacturer_data)
+            f.matches = hit is not None
+            f.matched_by = list(hit.by) if hit else []
+            f.category = hit.category if hit else None
         return found if all_devices else [f for f in found if f.matches]
 
-    async def connect(self, address: str | None = None, timeout: float = 10.0) -> Found:
-        """Scan when no address; connect; subscribe to every notify characteristic in the spec."""
-        if address is None:
-            matches = await self.scan(timeout)
-            if not matches:
+    async def find(
+        self, timeout: float, address: str | None = None, name: str | None = None
+    ) -> Found:
+        """The device ``--address`` or ``--name`` names, in ONE scan that stops at the first
+        sighting (``BleClient.find``); ``connect`` then goes through it at once. It is quick and
+        needs no selection scan, because the selector already says which device."""
+
+        def wanted(f: Found) -> bool:
+            if address is not None:
+                return f.address.lower() == address.lower()
+            return (f.name or "").lower() == (name or "").lower()
+
+        found = await self.client.find(wanted, timeout, self.service_uuid)
+        if found is None:
+            if address is not None:
                 raise BleError(
-                    f"no device advertising service {self.service_uuid} found. Is the band "
-                    "charged, close, and not connected to a phone app? Try "
-                    "`moq1 device scan --all` to see everything nearby (docs/real-device.md)."
+                    f"address {address} was not seen in the scan just made (on macOS the "
+                    "identifier changes between scans). Use --name with the advertised name, or "
+                    "scan again (docs/real-device.md)."
                 )
-            target = matches[0]
+            raise BleError(
+                f"no device named {name!r} was seen in the scan just made. Check the name "
+                "with `moq1 device scan --all` (docs/real-device.md)."
+            )
+        hit = advertising.classify(self.spec, found.service_uuids, found.manufacturer_data)
+        found.matches = hit is not None
+        found.matched_by = list(hit.by) if hit else []
+        found.category = hit.category if hit else None
+        return found
+
+    def select(self, scanned: list[Found]) -> Found:
+        """Pick the one device of a scan that fits this session's device (the category of the
+        spec; a match with no category in its advertisement counts). Several: an error."""
+        mine = self.spec.get("category")
+        candidates = [f for f in scanned if f.matches and f.category in (None, mine)]
+        if not candidates:
+            what = f"a {mine}" if mine else "a device of this platform"
+            raise BleError(
+                f"no device that looks like {what} was found (manufacturer data or the 16-bit "
+                "service from the spec's advertising section). Is it charged, close, and not "
+                "connected to a phone app? Try `moq1 device scan --all` to see everything nearby "
+                "(docs/real-device.md)."
+            )
+        if len(candidates) > 1:
+            raise BleError(
+                f"{len(candidates)} devices could be the {mine or 'device'}: "
+                + _listing(candidates)
+                + ". Pick one with --name (the advertised name) or --address; "
+                "`moq1 device scan --all --json` shows the names.",
+                detail="advertised names: " + _names(candidates),
+            )
+        return candidates[0]
+
+    async def connect(
+        self,
+        address: str | None = None,
+        timeout: float = 10.0,
+        name: str | None = None,
+        connect_timeout: float | None = None,
+    ) -> Found:
+        """Scan fresh, pick a device, connect through that scan's device, subscribe to every
+        notify characteristic in the spec. With ``address`` or ``name``: one scan that finds that
+        device (``find``). Without: a selection scan that must see every match, see ``select``.
+
+        ``timeout`` is the scan time; ``connect_timeout`` (default: the same) is the connect
+        itself, which on a real ring took about 30 s from a mac."""
+        if address is not None and name is not None:
+            raise ValueError("give --address or --name, not both")
+        if connect_timeout is None:
+            connect_timeout = timeout
+        selector = address is not None or name is not None
+        if selector:
+            target = await self.find(timeout, address, name)
         else:
-            target = Found(address=address, name=None, rssi=None)
+            target = self.select(await self.scan(timeout, all_devices=True))
         self._open_capture(target.address)
         self.client.on_disconnect(self._on_disconnect)
         self._reassemblers.clear()
         try:
-            await self.client.connect(target.address, timeout)
+            await self.client.connect(target, connect_timeout)
             for ch in self.codec.chars.values():
                 if ch.role == "notify":
                     await self.client.start_notify(ch.uuid, self._on_notify)

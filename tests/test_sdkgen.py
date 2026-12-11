@@ -257,7 +257,8 @@ def test_scan_filter_comes_from_the_spec():
     platform = next(p for p in model.platforms if p.id == "qc-wireless")
     services = {s["name"]: s["uuid"].lower() for s in platform.spec["gatt"]["services"]}
     assert platform.scan.services == [services["uart"]]
-    assert platform.scan.optional_services == [services["big_data"], services["device_information"]]
+    # after connecting, every service of the platform may be used (the platform service included)
+    assert set(platform.scan.optional_services) == set(services.values())
 
 
 # ------------------------------------------ a new device needs no generator change

@@ -88,6 +88,8 @@ class AppViewModel(
     private val log: (String) -> Unit = {},
     /** the scope the clients of [clients] run in; it ends when this view model does. */
     private val clientScope: CoroutineScope? = null,
+    /** the capabilities of another device of the platform (a ring picked by a band config); tests replace it. */
+    private val capabilitiesOf: (String) -> DeviceCapabilities = DeviceCapabilities::fromSdk,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(UiState(gated = FeatureNeeds.gate(config.features, capabilities)))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -102,6 +104,9 @@ class AppViewModel(
     private var lastSampleAt = 0L
     private var lostCount = 0
     private var started = false
+
+    /** the capabilities of the device the client talks to: the app's own, or a picked ring's. */
+    private var active: DeviceCapabilities = capabilities
 
     /** call once when the screen first shows: the twin first, then the picker (or the notice without the permission). */
     fun start() {
@@ -162,7 +167,7 @@ class AppViewModel(
                 when (event) {
                     is ScanEvent.Seen -> {
                         val first = list.entries(now()).isEmpty()
-                        list.seen(event.device.address, event.device.name, event.rssi, now())
+                        list.seen(event.device.address, event.device.name, event.rssi, now(), event.device.category)
                         if (first) publish()
                     }
                     ScanEvent.BluetoothOff -> stopPickerWith(Status.BLUETOOTH_OFF)
@@ -210,7 +215,7 @@ class AppViewModel(
         stopPicker()
         log("picked name=${entry.name} address=${entry.address}")
         lostCount = 0
-        connect(FoundDevice(entry.address, entry.name))
+        connect(FoundDevice(entry.address, entry.name, entry.category))
     }
 
     /** "use the twin" in the picker: stop scanning and stay on (or go back to) the twin. */
@@ -264,7 +269,9 @@ class AppViewModel(
             var why = Status.NONE
             if (device != null) {
                 setStatus(Status.NONE, Phase.CONNECTING)
-                if (tryLink(links.realLink(device), Target.Real(device.address, device.name))) {
+                val talkTo = links.deviceFor(device.category)
+                if (talkTo != null && talkTo != config.device) log("picked a ${device.category}: talking to $talkTo")
+                if (tryLink(links.realLink(device), Target.Real(device.address, device.name), talkTo)) {
                     _ui.update { it.copy(status = Status.NONE) }
                     return@launch
                 }
@@ -289,7 +296,7 @@ class AppViewModel(
         _ui.update { it.copy(status = status, link = LinkState(phase)) }
     }
 
-    private suspend fun tryLink(candidate: Link, target: Target): Boolean {
+    private suspend fun tryLink(candidate: Link, target: Target, device: String? = null): Boolean {
         try {
             withTimeout(OPEN_TIMEOUT_MS) { candidate.open() }
         } catch (e: CancellationException) {
@@ -305,13 +312,17 @@ class AppViewModel(
         }
         // the twin's address is known only after open()
         val shown = if (target is Target.Twin && candidate is TwinSocketLink) Target.Twin(candidate.url ?: "") else target
-        attach(clients.create(candidate), candidate, shown)
+        // a picked device other than the app's own is gated on its own capabilities, so no command it does not offer is sent
+        val caps = if (device != null && device != config.device) capabilitiesOf(device) else capabilities
+        attach(clients.create(candidate, device), candidate, shown, caps)
         return true
     }
 
-    private suspend fun attach(c: DeviceClient, l: Link?, target: Target) {
+    private suspend fun attach(c: DeviceClient, l: Link?, target: Target, caps: DeviceCapabilities = capabilities) {
         client = c
         link = l
+        active = caps
+        _ui.update { it.copy(gated = FeatureNeeds.gate(config.features, caps)) }
         c.connect(target)
         val named = if (target is Target.Real) " name=${target.name}" else ""
         log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}$named")
@@ -347,9 +358,9 @@ class AppViewModel(
                 log("$name failed: ${e.message}")
             }
         }
-        if (capabilities.has("time_sync")) step("time sync") { c.syncTime() }
-        if (capabilities.has("battery")) step("battery") { c.readBattery() }
-        if (("live" in enabled || "workouts" in enabled) && capabilities.has("live_heart_rate")) {
+        if (active.has("time_sync")) step("time sync") { c.syncTime() }
+        if (active.has("battery")) step("battery") { c.readBattery() }
+        if (("live" in enabled || "workouts" in enabled) && active.has("live_heart_rate")) {
             step("live heart rate") { c.startLiveHeartRate() }
         }
         if ("sleep" in enabled) step("sleep") { loadSleep(c) }
@@ -362,8 +373,8 @@ class AppViewModel(
     }
 
     private suspend fun loadHistory(c: DeviceClient) {
-        val steps = if (capabilities.has("steps_history")) c.stepsHistory(HISTORY_DAYS) else emptyList()
-        val hr = if (capabilities.has("heart_rate_history")) c.heartRateHistory(HISTORY_DAYS) else emptyList()
+        val steps = if (active.has("steps_history")) c.stepsHistory(HISTORY_DAYS) else emptyList()
+        val hr = if (active.has("heart_rate_history")) c.heartRateHistory(HISTORY_DAYS) else emptyList()
         _ui.update { it.copy(steps = steps, heartRates = hr) }
     }
 

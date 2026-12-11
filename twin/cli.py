@@ -260,10 +260,27 @@ def _device_common(p: argparse.ArgumentParser, address: bool = True) -> None:
         help="use the loopback client (the twin) instead of Bluetooth; nothing touches the radio",
     )
     p.add_argument("--device", default=DEFAULT_DEVICE, help="device id or spec file")
-    p.add_argument("--name", help="with --sim: the advertised device name (default: the twin's)")
+    p.add_argument(
+        "--name",
+        help="pick the device with this advertised name (exact, any case); "
+        "with --sim it also sets the twin's advertised name",
+    )
     if address:
-        p.add_argument("--address", help="Bluetooth address or macOS UUID (default: first found)")
-    p.add_argument("--timeout", type=float, default=10.0, help="seconds to wait (default 10)")
+        p.add_argument(
+            "--address",
+            help="pick the device with this address or macOS UUID; it must be seen in the "
+            "scan made first (default: the one device that matches this device id)",
+        )
+    p.add_argument(
+        "--timeout", type=float, default=10.0, help="seconds to scan for the device (default 10)"
+    )
+    p.add_argument(
+        "--connect-timeout",
+        type=float,
+        default=45.0,
+        help="seconds to wait for the connection itself (default 45; a real ring took about "
+        "30 s to connect from a mac); the loopback ignores it",
+    )
     p.add_argument(
         "--capture-dir", help="where packet logs go (default: captures/ in the repo root)"
     )
@@ -346,8 +363,14 @@ def _add_mcp(sub) -> None:
     mcp.add_argument("device", nargs="?", default=DEFAULT_DEVICE, help="device id or spec file")
     mcp.add_argument("--target", choices=("twin", "real"), default="twin")
     mcp.add_argument("--sim", action="store_true", help="target real: use the loopback client")
-    mcp.add_argument("--address", help="target real: Bluetooth address or macOS UUID")
-    mcp.add_argument("--name", help="target real with --sim: the advertised device name")
+    mcp.add_argument(
+        "--address", help="target real: Bluetooth address or macOS UUID, seen in a fresh scan"
+    )
+    mcp.add_argument(
+        "--name",
+        help="target real: pick the device with this advertised name; with --sim it sets the "
+        "twin's advertised name",
+    )
     mcp.add_argument(
         "--recordings",
         metavar="DIR",

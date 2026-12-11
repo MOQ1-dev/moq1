@@ -7,8 +7,10 @@ import {
   availableCapabilities,
   createDeviceCodec,
   deviceCapabilities,
+  devicesOfCategory,
   hasCapability,
   identifyDevice,
+  matchAdvertisement,
   platformOf,
   requestDeviceOptions,
   scanFilter,
@@ -26,12 +28,45 @@ describe("registry", () => {
     const uart = services.find((s) => s.name === "uart");
     const scan = scanFilter("qc-wireless");
     expect(scan.services).toEqual([uart?.uuid]);
-    expect(scan.optionalServices).toEqual(
-      services.filter((s) => s.name !== "uart").map((s) => s.uuid),
-    );
+    // every service of the platform is optional (a real unit does not advertise the platform
+    // service, but exposes all of them after connecting)
+    expect(scan.optionalServices).toEqual(services.map((s) => s.uuid));
     const options = requestDeviceOptions("qc-wireless");
-    expect(options.filters).toEqual([{ services: [...scan.services] }]);
+    expect(options.filters).toEqual([
+      { services: [...scan.services] },
+      { manufacturerData: [{ companyIdentifier: 0x1234, dataPrefix: Uint8Array.from([0xfe, 0xe7]) }] },
+      { services: ["0000fe00-0000-1000-8000-00805f9b34fb"] },
+      { services: ["0000fee7-0000-1000-8000-00805f9b34fb"] },
+    ]);
     expect(options.optionalServices).toEqual([...scan.optionalServices]);
+    expect(scan.platformServiceAdvertised).toBe(false);
+    for (const prefix of ["6e40fff0", "de5bf728", "0000180a"]) {
+      expect(options.optionalServices.some((u) => u.startsWith(prefix)), prefix).toBe(true);
+    }
+  });
+
+  it("matches an advertisement and names the category from the 16-bit service", () => {
+    const mfr = new Map([[0x1234, new DataView(Uint8Array.from([0xfe, 0xe7, 1, 2, 3, 4, 5, 6]).buffer)]]);
+    const band = matchAdvertisement({ serviceUuids: ["0000FE00-0000-1000-8000-00805F9B34FB"], manufacturerData: mfr });
+    expect(band).toMatchObject({ platform: "qc-wireless", category: "band", matchedBy: ["manufacturerData", "categoryService"] });
+    expect(band?.devices).toEqual(devicesOfCategory("qc-wireless", "band"));
+    const ring = matchAdvertisement({ serviceUuids: ["0000fee7-0000-1000-8000-00805f9b34fb"] }, "qc-wireless");
+    expect(ring).toMatchObject({ category: "ring", matchedBy: ["categoryService"] });
+    expect(ring?.devices).toContain("ring-qc-01");
+    // manufacturer data alone proves the platform, not the category
+    expect(matchAdvertisement({ manufacturerData: mfr })).toMatchObject({ category: null, devices: [] });
+    // the platform service alone (the twin) matches without a category
+    expect(matchAdvertisement({ serviceUuids: [...scanFilter("qc-wireless").services] })).toMatchObject({ matchedBy: ["service"], category: null });
+  });
+
+  it("does not match other advertisements", () => {
+    expect(matchAdvertisement({})).toBeNull();
+    expect(matchAdvertisement({ serviceUuids: ["0000180f-0000-1000-8000-00805f9b34fb"] })).toBeNull();
+    const wrongPrefix = new Map([[0x1234, Uint8Array.from([0xfe, 0x00])]]);
+    expect(matchAdvertisement({ manufacturerData: wrongPrefix })).toBeNull();
+    const otherCompany = new Map([[0x4321, Uint8Array.from([0xfe, 0xe7])]]);
+    expect(matchAdvertisement({ manufacturerData: otherCompany })).toBeNull();
+    expect(matchAdvertisement({ serviceUuids: ["0000fe00-0000-1000-8000-00805f9b34fb"] }, "no-such" as never)).toBeNull();
   });
 
   it("has no identify rules for the band (no source for them)", () => {

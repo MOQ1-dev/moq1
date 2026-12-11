@@ -310,6 +310,35 @@ class _Checker:
         name = cmd.get("framing") or self.spec.get("default_framing", "")
         return name, self.spec.get("framings", {}).get(name)
 
+    def check_advertising(self) -> None:
+        """Advertised 16-bit services identify a category: one service per category, no UUID
+        twice; a device's category, when the list exists, must be in it."""
+        adv = self.spec.get("advertising")
+        if not isinstance(adv, dict):
+            return
+        seen_uuid: set[str] = set()
+        seen_cat: set[str] = set()
+        for i, svc in enumerate(adv.get("services") or []):
+            uuid = str(svc.get("uuid", "")).lower()
+            cat = svc.get("category")
+            if uuid in seen_uuid:
+                self.add(["advertising", "services", i, "uuid"], f"{uuid} is listed twice")
+            if cat in seen_cat:
+                self.add(
+                    ["advertising", "services", i, "category"],
+                    f"category {cat!r} has two advertised services; one identifies it",
+                )
+            seen_uuid.add(uuid)
+            seen_cat.add(cat)
+        cat = self.spec.get("category")
+        if self.spec.get("kind") == "device" and seen_cat and cat not in seen_cat:
+            self.add(
+                ["category"],
+                f"category {cat!r} has no advertised service in advertising.services "
+                f"({', '.join(sorted(map(str, seen_cat)))}); add one or the device cannot be "
+                "told apart by its advertisement",
+            )
+
     def check_references(self) -> None:
         spec, chars = self.spec, self._chars()
         framings = spec.get("framings", {})
@@ -966,6 +995,7 @@ def _validate_pairs(
     checker.check_sources()
     checker.check_verified(data)
     checker.check_references()
+    checker.check_advertising()
     checker.check_unique_ids()
     checker.check_all_fields()
     checker.check_all_examples()

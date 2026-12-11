@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { failureOf, isWebBluetoothSupported, WebBluetoothTransport, type BluetoothLike } from "../src/transport/webbluetooth";
+import { PLATFORM_IDS, scanFilter } from "@moq1/sdk";
+import {
+  failureOf,
+  isWebBluetoothSupported,
+  WebBluetoothTransport,
+  type BluetoothLike,
+} from "../src/transport/webbluetooth";
 import type { TransportState } from "../src/transport/types";
 import { flush } from "./helpers";
 
@@ -139,6 +145,113 @@ describe("WebBluetoothTransport", () => {
     await t.write("char-w", new Uint8Array([9, 8]));
     expect(server.chars.get("char-w")?.written).toEqual([[9, 8]]);
     expect([...(await t.read("char-r"))]).toEqual([72, 49]);
+  });
+
+  describe("the advertisement after the chooser", () => {
+    type AdvListener = (ev: { uuids?: string[]; manufacturerData?: Map<number, DataView> }) => void;
+
+    /** A device with `watchAdvertisements`, like Chrome's when the flag is on. */
+    function watched(opts: { reject?: boolean; neverAnswers?: boolean; uuids?: string[]; advertise?: boolean } = {}) {
+      const server = new FakeServer();
+      const { bluetooth } = fakeBluetooth(server);
+      let on: AdvListener | undefined;
+      const calls = { watch: 0, aborted: false, removed: 0 };
+      const m = scanFilter(PLATFORM_IDS[0]!).manufacturerData[0]!;
+      const mfr = new Map<number, DataView>([
+        [m.companyIdentifier, new DataView(Uint8Array.from([...m.dataPrefix, 1, 2, 3, 4, 5, 6]).buffer)],
+      ]);
+      const patched = {
+        requestDevice: vi.fn(async (o: unknown) => {
+          const device = (await (bluetooth.requestDevice as (o: unknown) => Promise<Record<string, unknown>>)(o)) as Record<string, unknown>;
+          device.watchAdvertisements = async (options?: { signal?: AbortSignal }) => {
+            calls.watch += 1;
+            options?.signal?.addEventListener("abort", () => (calls.aborted = true));
+            if (opts.reject) throw Object.assign(new Error("flag off"), { name: "NotSupportedError" });
+            if (opts.advertise !== false && !opts.neverAnswers) queueMicrotask(() => on?.({ uuids: opts.uuids ?? [], manufacturerData: mfr }));
+          };
+          const add = device.addEventListener as (t: string, l: never) => void;
+          const remove = device.removeEventListener as (t: string, l: never) => void;
+          device.addEventListener = (t: string, l: never) => (t === "advertisementreceived" ? (on = l as AdvListener) : add(t, l));
+          device.removeEventListener = (t: string, l: never) => {
+            if (t === "advertisementreceived") calls.removed += 1;
+            else remove(t, l);
+          };
+          return device;
+        }),
+      };
+      const fire = () => on?.({ uuids: opts.uuids ?? [], manufacturerData: mfr });
+      return { transport: make(patched as unknown as BluetoothLike), calls, requestDevice: patched.requestDevice, server, fire };
+    }
+
+    const scan = scanFilter(PLATFORM_IDS[0]!);
+    const categoryUuid = (category: string) => scan.categoryServices.find((c) => c.category === category)?.uuid ?? "missing";
+
+    it.each(["band", "ring"])("a %s advertisement puts that category on the identity, and the watch is stopped", async (category) => {
+      const { transport, calls } = watched({ uuids: [categoryUuid(category)] });
+      await transport.connect();
+      expect(transport.identity()).toMatchObject({ name: "Band X", platform: "p-1", category });
+      expect(calls.watch).toBe(1);
+      expect(calls.aborted).toBe(true);
+      expect(calls.removed).toBe(1);
+    });
+
+    it("manufacturer data alone does not name a category", async () => {
+      const { transport } = watched({ uuids: [] });
+      await transport.connect();
+      expect(transport.identity().category).toBeUndefined();
+    });
+
+    it("a silent device is not delayed by the watch: the connect finishes with no timer advanced, and the watch is cleaned up", async () => {
+      const { transport, calls } = watched({ neverAnswers: true });
+      await transport.connect(); // would hang under fake timers if it waited for the cap
+      expect(transport.state().status).toBe("connected");
+      expect(transport.identity().category).toBeUndefined();
+      expect(calls.aborted).toBe(true);
+      expect(calls.removed).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("a late advertisement after the connect is ignored", async () => {
+      const { transport, fire } = watched({ neverAnswers: true, uuids: [categoryUuid("ring")] });
+      await transport.connect();
+      fire();
+      expect(transport.identity().category).toBeUndefined();
+    });
+
+    it("disconnect during the watch ends it at once: timer, listener and the browser's scan", async () => {
+      const gate = new Promise<void>(() => undefined); // GATT never finishes
+      const { transport, calls, server } = watched({ neverAnswers: true });
+      server.connect = async () => {
+        await gate;
+        return server;
+      };
+      const connecting = transport.connect();
+      const settled = connecting.catch((e: unknown) => e);
+      await flush(20);
+      expect(calls.watch).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
+      expect(calls.aborted).toBe(false);
+      transport.disconnect();
+      expect(calls.aborted).toBe(true);
+      expect(calls.removed).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(transport.identity().category).toBeUndefined();
+      void settled;
+    });
+
+    it("ignores a watch that is refused, and connects as before", async () => {
+      const { transport } = watched({ reject: true });
+      await transport.connect();
+      expect(transport.state().status).toBe("connected");
+      expect(transport.identity().category).toBeUndefined();
+    });
+
+    it("a device without watchAdvertisements connects with no wait", async () => {
+      const server = new FakeServer();
+      const { transport } = { transport: make(fakeBluetooth(server).bluetooth) };
+      await transport.connect();
+      expect(transport.identity().category).toBeUndefined();
+    });
   });
 
   it("reports a NotFoundError from the GATT lookups as a gatt failure", async () => {

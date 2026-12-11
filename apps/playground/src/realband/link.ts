@@ -30,10 +30,14 @@ export interface BtDevice {
   addEventListener(type: "gattserverdisconnected", listener: () => void): void;
   removeEventListener(type: "gattserverdisconnected", listener: () => void): void;
 }
-/** The spec's scan filter, or (when the filter finds nothing on hardware day) every nearby device
- *  with the spec's services declared up front. */
+/** One chooser filter: by service, or by manufacturer data (what real units advertise). */
+export type RequestFilter =
+  | { services: string[] }
+  | { manufacturerData: { companyIdentifier: number; dataPrefix: Uint8Array }[] };
+/** The spec's scan filters, or (when they find nothing) every nearby device with the spec's
+ *  services declared up front. */
 export type RequestOptions =
-  | { filters: { services: string[] }[]; optionalServices: string[] }
+  | { filters: RequestFilter[]; optionalServices: string[] }
   | { acceptAllDevices: true; optionalServices: string[] };
 export interface BluetoothLike {
   requestDevice(options: RequestOptions): Promise<BtDevice>;

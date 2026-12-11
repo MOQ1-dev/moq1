@@ -124,6 +124,9 @@ class KotlinTarget(Target):
                         "scan": {
                             "services": p.scan.services,
                             "optionalServices": p.scan.optional_services,
+                            "manufacturerData": p.scan.manufacturer_data,
+                            "categoryServices": p.scan.category_services,
+                            "platformServiceAdvertised": p.scan.platform_service_advertised,
                         },
                         "devices": p.devices,
                     }

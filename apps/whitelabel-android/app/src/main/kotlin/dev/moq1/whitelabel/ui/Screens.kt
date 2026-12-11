@@ -233,7 +233,12 @@ private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onUseTwin: ()
             ) {
                 Column {
                     Text(entry.name, style = MaterialTheme.typography.bodyLarge)
-                    Muted(entry.address.takeLast(5))
+                    val kind = when (entry.category) {
+                        "band" -> stringResource(R.string.picker_kind_band)
+                        "ring" -> stringResource(R.string.picker_kind_ring)
+                        else -> null
+                    }
+                    Muted(if (kind != null) "$kind · ${entry.address.takeLast(5)}" else entry.address.takeLast(5))
                 }
                 SignalBars(entry.bars)
             }

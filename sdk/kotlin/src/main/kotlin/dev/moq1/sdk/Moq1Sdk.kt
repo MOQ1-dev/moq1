@@ -44,12 +44,40 @@ data class DeviceInfo(
     val identify: IdentifyRules?,
 )
 
+/** Manufacturer data a real unit advertises: company id and the payload's first bytes. */
+data class ManufacturerDataFilter(val companyIdentifier: Int, val dataPrefix: List<Int>) {
+    /** The prefix as bytes (for android's `ScanFilter.Builder.setManufacturerData`). */
+    fun prefixBytes(): ByteArray = ByteArray(dataPrefix.size) { dataPrefix[it].toByte() }
+}
+
+/** An advertised 16-bit service (full UUID, lower case) that names a device category. */
+data class CategoryService(val uuid: String, val category: String)
+
 /**
- * Scan filter of a platform. `services` are advertised by the device (use them as the scan
- * filter); `optionalServices` are the extra services of the platform and its devices, which an app
- * may need to read after connecting. All UUIDs are lower case.
+ * Scan filter of a platform. `services` is the platform service (the twin advertises it; real
+ * units do not when `platformServiceAdvertised` is false); real units match `manufacturerData` or
+ * one of `categoryServices`, which also tells band from ring. `optionalServices` are the services
+ * an app may need after connecting. All UUIDs are lower case.
  */
-data class ScanFilter(val services: List<String>, val optionalServices: List<String>)
+data class ScanFilter(
+    val services: List<String>,
+    val optionalServices: List<String>,
+    val manufacturerData: List<ManufacturerDataFilter> = emptyList(),
+    val categoryServices: List<CategoryService> = emptyList(),
+    val platformServiceAdvertised: Boolean = true,
+)
+
+/**
+ * An advertisement that matched a platform's scan filter. `matchedBy` holds "service",
+ * "manufacturerData" and/or "categoryService"; `category` is the category the advertised 16-bit
+ * service names (null when none did); `devices` are the registry's devices of that category.
+ */
+data class AdvertisementMatch(
+    val platform: String,
+    val matchedBy: List<String>,
+    val category: String?,
+    val devices: List<String>,
+)
 
 data class PlatformInfo(
     val id: String,
@@ -163,7 +191,25 @@ object Moq1Sdk {
             id = o.str("id") ?: "",
             name = o.str("name") ?: "",
             summary = o.str("summary") ?: "",
-            scan = ScanFilter(scan.strings("services") ?: emptyList(), scan.strings("optionalServices") ?: emptyList()),
+            scan =
+                ScanFilter(
+                    services = scan.strings("services") ?: emptyList(),
+                    optionalServices = scan.strings("optionalServices") ?: emptyList(),
+                    manufacturerData =
+                        (scan.list("manufacturerData") ?: emptyList()).map {
+                            val m = it.obj("manufacturerData entry")
+                            ManufacturerDataFilter(
+                                companyIdentifier = m.int("companyIdentifier") ?: 0,
+                                dataPrefix = (m.list("dataPrefix") ?: emptyList()).map { b -> (b as kotlinx.serialization.json.JsonPrimitive).content.toInt() },
+                            )
+                        },
+                    categoryServices =
+                        (scan.list("categoryServices") ?: emptyList()).map {
+                            val c = it.obj("categoryServices entry")
+                            CategoryService(c.str("uuid") ?: "", c.str("category") ?: "")
+                        },
+                    platformServiceAdvertised = scan.bool("platformServiceAdvertised") ?: true,
+                ),
             devices = o.strings("devices") ?: emptyList(),
         )
     }
@@ -211,8 +257,44 @@ object Moq1Sdk {
 
     fun platformInfo(platformId: String): PlatformInfo = known(data.platforms, "platform", platformId)
 
-    /** The scan filter of a platform: services the device advertises and the extra services. */
+    /** The scan filter of a platform: what its devices advertise and the extra services. */
     fun scanFilter(platformId: String): ScanFilter = platformInfo(platformId).scan
+
+    /** The registry's devices of one category on one platform, in id order. */
+    fun devicesOfCategory(platformId: String, category: String): List<String> =
+        deviceIds.filter { data.devices.getValue(it).let { d -> d.platform == platformId && d.category == category } }
+
+    /**
+     * Match one advertisement (its service UUIDs, any case, and its manufacturer data by company
+     * id) against the scan filters; the first platform that matches wins, or only `platformId`.
+     * Null when nothing matches. The category comes from the advertised 16-bit service alone.
+     */
+    fun matchAdvertisement(
+        serviceUuids: Collection<String>,
+        manufacturerData: Map<Int, ByteArray> = emptyMap(),
+        platformId: String? = null,
+    ): AdvertisementMatch? {
+        val uuids = serviceUuids.map { it.lowercase() }.toSet()
+        for (pid in platformIds) {
+            if (platformId != null && pid != platformId) continue
+            val scan = data.platforms.getValue(pid).scan
+            val by = ArrayList<String>()
+            if (scan.services.any { it in uuids }) by.add("service")
+            val mfr =
+                scan.manufacturerData.any { f ->
+                    val bytes = manufacturerData[f.companyIdentifier]
+                    bytes != null && bytes.size >= f.dataPrefix.size &&
+                        f.dataPrefix.indices.all { (bytes[it].toInt() and 0xFF) == f.dataPrefix[it] }
+                }
+            if (mfr) by.add("manufacturerData")
+            val cats = scan.categoryServices.filter { it.uuid in uuids }.map { it.category }.distinct()
+            if (cats.isNotEmpty()) by.add("categoryService")
+            if (by.isEmpty()) continue
+            val category = cats.singleOrNull()
+            return AdvertisementMatch(pid, by, category, category?.let { devicesOfCategory(pid, it) } ?: emptyList())
+        }
+        return null
+    }
 
     /** Packet command names of a device. */
     fun commandNames(deviceId: String): List<String> = known(data.commandNames, "device", deviceId)

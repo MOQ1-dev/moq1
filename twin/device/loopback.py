@@ -6,9 +6,11 @@ Used by ``moq1 device ... --sim`` and by tests. The radio is never touched. ``.h
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from moq1.core.engine import Outgoing
+from moq1.device import advert
 from moq1.device.ble import BleClient, BleError, Found, NotifyCallback
 from moq1.transports.base import HostError
 from moq1.transports.runner import build
@@ -29,6 +31,11 @@ class LoopbackBleClient(BleClient):
         self._link_listener = None
 
     def _service_uuids(self) -> list[str]:
+        """What it advertises, like a real unit: the category's 16-bit service. When the spec
+        has no advertising section, the platform's own services (the old behaviour)."""
+        if (self.spec.get("advertising") or {}).get("services"):
+            service = advert.category_service(self.spec)
+            return [service] if service else []
         services = (self.spec.get("gatt") or {}).get("services") or []
         return [str(s["uuid"]).lower() for s in services]
 
@@ -41,13 +48,24 @@ class LoopbackBleClient(BleClient):
                 rssi=-40,
                 service_uuids=uuids,
                 matches=service_uuid is not None and service_uuid.lower() in uuids,
+                manufacturer_data=advert.manufacturer_data(self.spec, self.device_id),
+                handle=self.address,
             )
         ]
 
-    async def connect(self, address: str, timeout: float) -> None:
-        if address != self.address:
+    async def find(
+        self, predicate: Callable[[Found], bool], timeout: float, service_uuid: str | None = None
+    ) -> Found | None:
+        for f in await self.scan(timeout, service_uuid):
+            if predicate(f):
+                f.fresh = True
+                return f
+        return None
+
+    async def connect(self, found: Found, timeout: float) -> None:
+        if found.address != self.address:
             raise BleError(
-                f"no simulated device at {address!r}; the loopback address is {self.address}"
+                f"no simulated device at {found.address!r}; the loopback address is {self.address}"
             )
         self.host.start_loop()
         if not self.host.twin.link_up:

@@ -16,13 +16,20 @@ export { InBrowserTransport, type TwinHostLike } from "./inbrowser";
 export { twinSourceOf, deviceFromSearch, isEmbedded, type TwinSource } from "./twin-source";
 export { WebBluetoothTransport, isWebBluetoothSupported, failureOf } from "./webbluetooth";
 
-/** Scan options that find a device of any platform in the registry. */
+/** Scan options that find a device of any platform in the registry: every platform's filters (by
+ *  service or by manufacturer data), without repeats, and the union of the optional services. */
 export function mergedRequestOptions(): WebBluetoothOptions["requestOptions"] {
-  const filters: { services: string[] }[] = [];
+  const filters: WebBluetoothOptions["requestOptions"]["filters"] = [];
+  const seen = new Set<string>();
   const optional = new Set<string>();
   for (const id of PLATFORM_IDS) {
     const options = requestDeviceOptions(id);
-    filters.push(...options.filters);
+    for (const filter of options.filters) {
+      const key = JSON.stringify(filter, (_k, v: unknown) => (v instanceof Uint8Array ? [...v] : v));
+      if (seen.has(key)) continue;
+      seen.add(key);
+      filters.push(filter);
+    }
     for (const uuid of options.optionalServices) optional.add(uuid);
   }
   return { filters, optionalServices: [...optional] };

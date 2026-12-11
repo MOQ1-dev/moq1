@@ -76,8 +76,12 @@ def test_ring_extends_the_platform_and_adds_only_what_differs(ring_spec):
 
 
 def test_nothing_is_verified_and_no_blood_pressure_or_glucose(ring_spec):
-    assert "verified" not in str(ring_spec).replace("verification", "")
-    assert not any(s["kind"] == "verification" for s in ring_spec["sources"].values())
+    # the platform's advertising section is verified (seen on real units); the device itself is not
+    own = {k: v for k, v in ring_spec.items() if k not in ("advertising", "sources")}
+    assert "verified" not in str(own).replace("verification", "")
+    assert not any(
+        s["kind"] == "verification" for k, s in ring_spec["sources"].items() if k != "hardware-day"
+    )
     root = find_root()
     hardware = (root / "devices" / "ring" / RING / "hardware.md").read_text(encoding="utf-8")
     for line in hardware.splitlines():

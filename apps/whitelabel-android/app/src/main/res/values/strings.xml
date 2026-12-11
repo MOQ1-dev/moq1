@@ -13,6 +13,8 @@
     <string name="picker_hint">pick the device whose name matches the sticker on it; ask the crew if unsure</string>
     <string name="picker_scanning">looking for devices nearby…</string>
     <string name="picker_signal">signal %1$d of 4</string>
+    <string name="picker_kind_band">band</string>
+    <string name="picker_kind_ring">ring</string>
     <string name="picker_use_twin">use the twin</string>
 
     <string name="status_scanning">looking for your band or ring…</string>

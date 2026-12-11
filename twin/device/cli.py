@@ -21,8 +21,8 @@ from moq1.cliutil import (
     fail,
     wants_json,
 )
-from moq1.device.ble import BleClient, BleError
-from moq1.device.session import DeviceSession, Result
+from moq1.device.ble import BleClient, BleError, Found
+from moq1.device.session import DEFAULT_CONNECT_TIMEOUT, DeviceSession, Result
 from moq1.spec import SpecError, find_root
 from moq1.transports.runner import load_twin_spec
 from moq1.untrusted import text_field_names, untrusted, wrap_result
@@ -51,7 +51,7 @@ def run(args: argparse.Namespace) -> int:
     try:
         return asyncio.run(handler(args, spec, prog))
     except BleError as e:
-        return fail(args, prog, str(e), EXIT_DEVICE, type=kind())
+        return fail(args, prog, str(e), EXIT_DEVICE, type=kind(), detail=e.detail)
     except TimeoutError as e:
         return fail(args, prog, f"timed out: {e}", EXIT_DEVICE, type=kind())
     except (ValueError, OSError) as e:  # unknown command, bad field values, bad hex, bad dir
@@ -73,6 +73,16 @@ def _session(args: argparse.Namespace, spec: dict[str, Any]) -> DeviceSession:
     return DeviceSession(make_client(args, spec), spec, capture_dir)
 
 
+async def _open(session: DeviceSession, args: argparse.Namespace) -> Found:
+    """Scan fresh, pick the device (``--address``, ``--name`` or the one match), connect."""
+    return await session.connect(
+        args.address,
+        args.timeout,
+        getattr(args, "name", None),
+        connect_timeout=getattr(args, "connect_timeout", DEFAULT_CONNECT_TIMEOUT),
+    )
+
+
 def _display(path: Path | None) -> str | None:
     if path is None:
         return None
@@ -86,20 +96,27 @@ async def _scan(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
     session = _session(args, spec)
     found = await session.scan(args.timeout, all_devices=args.all)
     if not found:
-        what = "devices" if args.all else f"devices advertising {session.service_uuid}"
+        what = "devices" if args.all else "devices that look like this platform"
         hint = "" if args.all else " (try --all; see docs/real-device.md)"
         return fail(args, prog, f"no {what} found{hint}", EXIT_DEVICE)
     lines = [
-        f"{'*' if f.matches else ' '} {f.address}  {f.rssi}  {f.name or '(no name)'}" for f in found
+        f"{'*' if f.matches else ' '} {f.address}  {f.rssi}  {f.name or '(no name)'}"
+        + (f"  [{f.category or 'category unknown'}]" if f.matches else "")
+        for f in found
     ]
     emit(
         args,
         {
             "simulated": session.simulated,
             "service_uuid": session.service_uuid,
-            "devices": [{**f.to_dict(), "name": untrusted(f.name, "device")} for f in found],
+            "devices": [
+                # category and matched_by are words from the spec's rules, not device text
+                {**f.to_dict(), "name": untrusted(f.name, "device")}
+                for f in found
+            ],
         },
-        f"{len(found)} device(s); * advertises {session.service_uuid}\n" + "\n".join(lines),
+        f"{len(found)} device(s); * matches the spec's advertising rules (band or ring)\n"
+        + "\n".join(lines),
     )
     return EXIT_OK
 
@@ -108,7 +125,7 @@ async def _connect(args: argparse.Namespace, spec: dict[str, Any], prog: str) ->
     notes: list[str] = []
     wait = min(args.timeout, REQUEST_WAIT)
     async with _session(args, spec) as session:
-        found = await session.connect(args.address, args.timeout)
+        found = await _open(session, args)
         for command, key in (("firmware_version", "firmware"), ("hardware_version", "hardware")):
             if command not in session.codec.commands:
                 notes.append(f"the spec has no {command} command; skipped")
@@ -193,7 +210,7 @@ async def _send(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
     async with _session(args, spec) as session:
         if command:
             session._known(command)  # fail on a bad name before connecting
-        await session.connect(args.address, args.timeout)
+        await _open(session, args)
         if raw is not None:
             result = await session.send_raw(raw, wait=args.wait)
         else:
@@ -248,7 +265,7 @@ async def _record(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> 
 
     async with _session(args, spec) as session:
         state.simulated = session.simulated
-        await session.connect(args.address, args.timeout)
+        await _open(session, args)
         if not wants_json(args):
             print(f"recording {seconds:g} s to {_display(out)} (Ctrl-C stops early)", flush=True)
         try:
@@ -293,7 +310,7 @@ async def _verify(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> 
         return fail(args, prog, f"{e}; verify needs a device id from this repository", EXIT_USAGE)
     probes: list[ProbeResult] | None = None
     async with _session(args, spec) as session:
-        await session.connect(args.address, args.timeout)
+        await _open(session, args)
         simulated = session.simulated
         verifier = Verifier(session)
         results = await verifier.run()

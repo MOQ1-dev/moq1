@@ -144,6 +144,73 @@ class AppViewModelTest {
         assertFalse(links.made.last().closed)
     }
 
+    /** picks a ring from a band config; the ring's capabilities are [ringCaps]. returns the ring's client and the view model. */
+    private fun pickRing(ringCaps: DeviceCapabilities): Pair<FakeDeviceClient, AppViewModel> {
+        val links = FakeLinks().apply { devicesByCategory["ring"] = "ring-qc-01" }
+        val ringClient = FakeDeviceClient(clock = { 0L })
+        val clients =
+            DeviceClientFactory(
+                CoroutineScope(Job() + dispatcher),
+                "band-qc-01",
+                protocol = ProtocolClientProvider { fake },
+                protocolFor = { ProtocolClientProvider { ringClient } },
+            )
+        val vm = AppViewModel(
+            config(), caps(), links, clients,
+            scanWindowMs = WINDOW_MS, now = { dispatcher.scheduler.currentTime }, log = { logs += it },
+            capabilitiesOf = { id -> if (id == "ring-qc-01") ringCaps else caps() },
+        )
+        vm.start()
+        dispatcher.scheduler.runCurrent()
+        val ring = FoundDevice("AA:BB:CC:DD:EE:07", "x", "ring")
+        hear(links, ring, -50)
+        vm.pick(ring.address)
+        dispatcher.scheduler.runCurrent()
+        return ringClient to vm
+    }
+
+    @Test
+    fun aPickedDeviceLackingACapabilityIsNeverSentThatCommand() {
+        val (ring, vm) = pickRing(caps(without = setOf("time_sync", "live_heart_rate")))
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+        assertFalse(ring.timeSynced)
+        assertFalse(ring.liveHeartRate)
+        // the ring's gating replaces the band config's
+        assertTrue(vm.ui.value.gated.hidden.any { "live_heart_rate" in it.missing })
+        assertTrue(fake.timeSynced) // the twin, a band, did get it
+    }
+
+    @Test
+    fun aPickedDeviceWithTheCapabilityIsSentTheCommand() {
+        val (ring, _) = pickRing(caps())
+        assertTrue(ring.timeSynced)
+    }
+
+    @Test
+    fun theCategoryReachesThePickerAndAPickedRingGetsTheRingClient() {
+        val links = FakeLinks().apply { devicesByCategory["ring"] = "ring-qc-01" }
+        val made = mutableListOf<String>()
+        val scope = CoroutineScope(Job() + dispatcher)
+        val clients =
+            DeviceClientFactory(
+                scope,
+                "band-qc-01",
+                protocol = ProtocolClientProvider { made += "band-qc-01"; fake },
+                protocolFor = { id -> ProtocolClientProvider { made += id; fake } },
+            )
+        val vm = AppViewModel(config(), caps(), links, clients, scanWindowMs = WINDOW_MS, now = { dispatcher.scheduler.currentTime }, log = { logs += it })
+        vm.start()
+        dispatcher.scheduler.runCurrent()
+        val ring = FoundDevice("AA:BB:CC:DD:EE:07", "x", "ring")
+        hear(links, ring, -50)
+        assertEquals(listOf("ring"), vm.ui.value.picker!!.entries.map { it.category })
+        made.clear() // the twin's client came first
+        vm.pick(ring.address)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("ring-qc-01"), made)
+        assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
+    }
+
     @Test
     fun openingThePickerAgainClearsAStaleBluetoothOffLine() {
         val (vm, links) = startWithPicker()

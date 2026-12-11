@@ -79,6 +79,11 @@ class FakeLinks(
         }
     }
 
+    /** the device id a picked category maps to; empty keeps the app's own device. */
+    val devicesByCategory = mutableMapOf<String, String>()
+
+    override fun deviceFor(category: String?): String? = category?.let { devicesByCategory[it] }
+
     override fun realLink(device: FoundDevice): Link {
         realAddresses += device.address
         return FakeLink(realOpens).also { made += it }

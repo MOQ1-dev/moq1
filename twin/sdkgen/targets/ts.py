@@ -137,6 +137,9 @@ class TsTarget(Target):
                 "scan": {
                     "services": p.scan.services,
                     "optionalServices": p.scan.optional_services,
+                    "manufacturerData": p.scan.manufacturer_data,
+                    "categoryServices": p.scan.category_services,
+                    "platformServiceAdvertised": p.scan.platform_service_advertised,
                 },
                 "devices": p.devices,
             }
@@ -167,12 +170,27 @@ class TsTarget(Target):
             "  readonly features: readonly string[];\n"
             "  readonly identify: IdentifyRules | null;\n"
             "}\n\n"
-            "/** Scan filter of a platform. `services` are advertised by the device (pass them as\n"
-            " *  the scan filter); `optionalServices` must be declared up front to be used after\n"
-            " *  connecting (Web Bluetooth `optionalServices`). All UUIDs are lower case. */\n"
+            "/** Manufacturer data a real unit advertises: company id and the payload's first bytes. */\n"
+            "export interface ManufacturerDataFilter {\n"
+            "  readonly companyIdentifier: number;\n"
+            "  readonly dataPrefix: readonly number[];\n"
+            "}\n\n"
+            "/** An advertised 16-bit service (full UUID) that names a device category. */\n"
+            "export interface CategoryService {\n"
+            "  readonly uuid: string;\n"
+            "  readonly category: string;\n"
+            "}\n\n"
+            "/** Scan filter of a platform. `services` is the platform service (the twin advertises\n"
+            " *  it; real units do not when `platformServiceAdvertised` is false); real units match\n"
+            " *  `manufacturerData` or one of `categoryServices`, which also tells band from ring.\n"
+            " *  `optionalServices` must be declared up front to be used after connecting (Web\n"
+            " *  Bluetooth `optionalServices`). All UUIDs are lower case. */\n"
             "export interface ScanFilter {\n"
             "  readonly services: readonly string[];\n"
             "  readonly optionalServices: readonly string[];\n"
+            "  readonly manufacturerData: readonly ManufacturerDataFilter[];\n"
+            "  readonly categoryServices: readonly CategoryService[];\n"
+            "  readonly platformServiceAdvertised: boolean;\n"
             "}\n\n"
             "export interface PlatformInfo {\n"
             "  readonly id: PlatformId;\n"

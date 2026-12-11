@@ -310,11 +310,42 @@ class BleLink(
 }
 
 /**
- * scans for the platform's scan service: a cold flow of every advertisement heard. collecting
- * starts the scan, cancelling the collection stops it.
+ * scans with the SDK's filters: a real unit's manufacturer data, its 16-bit category services and
+ * the platform service (what the twin advertises). a result is kept only when the SDK matches it,
+ * and carries the category the advertisement names. a cold flow of every advertisement heard:
+ * collecting starts the scan, cancelling the collection stops it. what a phone does with these
+ * filters on a real unit is to be checked on the real device.
  */
 @SuppressLint("MissingPermission") // the caller has checked BLUETOOTH_SCAN
-class BleScanner(private val context: Context, private val scanService: UUID) {
+class BleScanner(private val context: Context, private val spec: LinkSpec) {
+    private fun filters(): List<ScanFilter> {
+        val out = ArrayList<ScanFilter>()
+        for (m in spec.scan.manufacturerData) {
+            val prefix = m.prefixBytes()
+            val mask = ByteArray(prefix.size) { 0xFF.toByte() }
+            out.add(ScanFilter.Builder().setManufacturerData(m.companyIdentifier, prefix, mask).build())
+        }
+        for (service in spec.categoryServices + spec.scanService) {
+            out.add(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build())
+        }
+        return out
+    }
+
+    private fun toEvent(result: ScanResult): ScanEvent? {
+        val record = result.scanRecord
+        val uuids = record?.serviceUuids?.map { it.uuid } ?: emptyList()
+        val data = HashMap<Int, ByteArray>()
+        val sparse = record?.manufacturerSpecificData
+        if (sparse != null) for (i in 0 until sparse.size()) data[sparse.keyAt(i)] = sparse.valueAt(i)
+        val match = spec.match(uuids, data) ?: return null
+        val name = try {
+            record?.deviceName ?: result.device.name ?: "unknown"
+        } catch (_: SecurityException) {
+            "unknown"
+        }
+        return ScanEvent.Seen(FoundDevice(result.device.address, name, match.category), result.rssi)
+    }
+
     fun scan(): Flow<ScanEvent> = callbackFlow {
         val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
         if (scanner == null) {
@@ -322,16 +353,10 @@ class BleScanner(private val context: Context, private val scanService: UUID) {
             close()
             return@callbackFlow
         }
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(scanService)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         val cb = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
-                val name = try {
-                    result.scanRecord?.deviceName ?: result.device.name ?: "unknown"
-                } catch (_: SecurityException) {
-                    "unknown"
-                }
-                trySend(ScanEvent.Seen(FoundDevice(result.device.address, name), result.rssi))
+                toEvent(result)?.let { trySend(it) }
             }
 
             override fun onScanFailed(errorCode: Int) {
@@ -340,7 +365,7 @@ class BleScanner(private val context: Context, private val scanService: UUID) {
             }
         }
         try {
-            scanner.startScan(listOf(filter), settings, cb)
+            scanner.startScan(filters(), settings, cb)
         } catch (_: SecurityException) {
             trySend(ScanEvent.NoPermission)
             close()

@@ -324,9 +324,15 @@ and, for an agent's step, `command`; `run` lists those commands.
 ### `moq1 device ...`
 
 all actions take `--sim` (loopback: the same bridge code talks to an in-process twin; the radio
-is never touched), `--name TEXT` (with `--sim`: the advertised device name, for tests and evals
-that inject odd names; default `band-qc-01 (simulated)`), `--device D` (default `band-qc-01`),
-`--timeout S`, `--capture-dir DIR` and `--json`. all but `scan` take `--address A` (default: the first device found).
+is never touched), `--name TEXT` (pick the device advertising this exact name, any case; with
+`--sim` it also sets the twin's advertised name, for tests and evals that inject odd names;
+default `band-qc-01 (simulated)`), `--device D` (default `band-qc-01`), `--timeout S` (seconds to
+scan for the device, default 10), `--connect-timeout S` (seconds to wait for the connection
+itself, default 45: a real ring took about 30 s to connect from a mac; ignored with `--sim`),
+`--capture-dir DIR` and `--json`. all but `scan` take `--address A`. every action but `scan`
+scans first and connects to a device that scan saw, never to a remembered address: `--address`
+or `--name` picks it; with neither, the only match of the device's kind (band or ring) is used,
+and several matches end with exit 3 and a list asking for `--name` or `--address`.
 
 every packet sent or received is appended to a capture file, one JSON object per line, under
 `captures/` (gitignored). the `capture` key in each result gives its path. capture format:
@@ -349,7 +355,7 @@ every packet sent or received is appended to a capture file, one JSON object per
   "simulated": false,
   "service_uuid": "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
   "devices": [
-    {"address": "...", "name": {"untrusted": true, "source": "device", "value": "..."}, "rssi": -58, "service_uuids": ["6e40fff0-..."], "matches": true}
+    {"address": "...", "name": {"untrusted": true, "source": "device", "value": "..."}, "rssi": -58, "service_uuids": ["0000fe00-0000-1000-8000-00805f9b34fb"], "matches": true, "category": "band", "matched_by": ["manufacturer_data", "category_service"]}
   ]
 }
 ```
@@ -357,7 +363,10 @@ every packet sent or received is appended to a capture file, one JSON object per
 the advertised `name` is device-provided text, so it is marked untrusted (`null` when the device
 advertises none).
 
-without `--all` only devices advertising the spec's main service are listed. exit 3 when none.
+a device matches when its advertisement fits the spec's `advertising` section: the manufacturer
+data, a 16-bit service that names a category (`category`: `band` or `ring`, `null` when none
+did), or the spec's main service (`matched_by` lists which). real units do not advertise the main
+service. without `--all` only matches are listed. exit 3 when none.
 
 #### `moq1 device connect [--address A]`
 

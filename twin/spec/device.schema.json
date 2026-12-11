@@ -68,6 +68,7 @@
         "sensors": {"type": "array", "items": {"$ref": "#/$defs/sensor"}},
         "features": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/slug"}},
         "identify": {"$ref": "#/$defs/identify"},
+        "advertising": {"$ref": "#/$defs/advertising"},
         "sources": {
           "type": "object",
           "additionalProperties": false,
@@ -172,6 +173,62 @@
         "conflict": {"$ref": "#/$defs/conflict"}
       },
       "anyOf": [{"required": ["name_prefixes"]}, {"required": ["hardware_revision_prefixes"]}]
+    },
+
+    "advertising": {
+      "type": "object",
+      "required": ["description", "platform_service_advertised", "confidence", "source"],
+      "additionalProperties": false,
+      "description": "what a real unit advertises before connecting: what a scan filter can match, and how to tell device categories apart",
+      "properties": {
+        "description": {"$ref": "#/$defs/text"},
+        "platform_service_advertised": {
+          "type": "boolean",
+          "description": "false when the default framing's service is not in the advertisement (request it as an optional service)"
+        },
+        "local_name": {
+          "type": "object",
+          "required": ["description", "confidence", "source"],
+          "additionalProperties": false,
+          "properties": {
+            "description": {"$ref": "#/$defs/text"},
+            "confidence": {"$ref": "#/$defs/confidence"},
+            "source": {"$ref": "#/$defs/source"}
+          }
+        },
+        "manufacturer_data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["company_id", "data_prefix", "confidence", "source"],
+            "additionalProperties": false,
+            "properties": {
+              "company_id": {"type": "integer", "minimum": 0, "maximum": 65535},
+              "data_prefix": {"$ref": "#/$defs/hex"},
+              "description": {"type": "string"},
+              "confidence": {"$ref": "#/$defs/confidence"},
+              "source": {"$ref": "#/$defs/source"}
+            }
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["uuid", "category", "confidence", "source"],
+            "additionalProperties": false,
+            "properties": {
+              "uuid": {"$ref": "#/$defs/uuid"},
+              "category": {"$ref": "#/$defs/slug"},
+              "description": {"type": "string"},
+              "confidence": {"$ref": "#/$defs/confidence"},
+              "source": {"$ref": "#/$defs/source"}
+            }
+          }
+        },
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/source"}
+      }
     },
 
     "sensor": {

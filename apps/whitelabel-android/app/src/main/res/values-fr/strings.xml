@@ -13,6 +13,8 @@
     <string name="picker_hint">choisissez l’appareil dont le nom correspond à l’autocollant qu’il porte ; en cas de doute, demandez à l’équipe</string>
     <string name="picker_scanning">recherche d’appareils à proximité…</string>
     <string name="picker_signal">signal %1$d sur 4</string>
+    <string name="picker_kind_band">bracelet</string>
+    <string name="picker_kind_ring">bague</string>
     <string name="picker_use_twin">utiliser le jumeau</string>
 
     <string name="status_scanning">recherche de votre bracelet ou anneau…</string>

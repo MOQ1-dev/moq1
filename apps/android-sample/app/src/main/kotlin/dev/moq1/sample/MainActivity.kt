@@ -152,7 +152,15 @@ class MainActivity : Activity() {
         heartView.text = ""
         firmwareView.text = ""
 
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.UART_SERVICE))).build()
+        // real units advertise manufacturer data and a 16-bit service, not the uart service; the twin advertises the uart service
+        val prefix = byteArrayOf(Protocol.ADV_PREFIX_0.toByte(), Protocol.ADV_PREFIX_1.toByte())
+        val filters =
+            listOf(
+                ScanFilter.Builder().setManufacturerData(Protocol.ADV_COMPANY_ID, prefix, byteArrayOf(0xFF.toByte(), 0xFF.toByte())).build(),
+                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.ADV_SERVICE_BAND))).build(),
+                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.ADV_SERVICE_RING))).build(),
+                ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Protocol.UART_SERVICE))).build(),
+            )
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -172,7 +180,7 @@ class MainActivity : Activity() {
         scanCallback = callback
         scanning = true
         statusView.setText(R.string.scanning)
-        adapter.bluetoothLeScanner?.startScan(listOf(filter), settings, callback)
+        adapter.bluetoothLeScanner?.startScan(filters, settings, callback)
             ?: run {
                 scanning = false
                 logError("no ble scanner")

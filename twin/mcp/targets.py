@@ -707,7 +707,7 @@ class RealTarget(Target):
 
     async def start(self) -> None:
         from moq1.device.ble import BleError
-        from moq1.device.session import DeviceSession
+        from moq1.device.session import DEFAULT_CONNECT_TIMEOUT, DeviceSession
 
         if self.sim:
             from moq1.device.loopback import LoopbackBleClient
@@ -720,8 +720,10 @@ class RealTarget(Target):
         self.simulated = bool(self.client.simulated)
         self.session = DeviceSession(self.client, self.spec, self.capture_dir)
         try:
-            found = await self.session.connect(self.address)
-        except BleError as e:
+            found = await self.session.connect(
+                self.address, name=self.sim_name, connect_timeout=DEFAULT_CONNECT_TIMEOUT
+            )
+        except (BleError, ValueError) as e:
             raise TargetError(f"cannot connect: {e}") from e
         self.address = found.address
         self.advertised_name = found.name

@@ -2,13 +2,34 @@ package dev.moq1.sample
 
 /**
  * the few protocol values this sample needs, copied from the qc-wireless platform spec
- * (platforms/qc-wireless/platform.yaml). nothing here is verified on a real device yet:
- * every value is to be checked on the real device. a python test compares these constants
- * with the merged spec, so keep one `const val NAME = value` per line.
+ * (platforms/qc-wireless/platform.yaml). the protocol values (uuids, packets, commands) are not
+ * verified on a real device yet: to be checked on the real device. the advertising values were
+ * seen on real units (see below), but what a phone's scan does with them is also to be checked on
+ * the real device. a python test compares these constants with the merged spec, so keep one
+ * `const val NAME = value` per line.
  */
 object Protocol {
     /** gatt service `uart`. confidence: vendor-doc. */
     const val UART_SERVICE = "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"
+
+    /**
+     * advertising: manufacturer data company id a real unit sends. confidence: verified on one
+     * band and two rings (the platform service above is not advertised by real units, only by the
+     * twin); a phone's scan filter on these is to be checked on the real device.
+     */
+    const val ADV_COMPANY_ID = 0x1234
+
+    /** advertising: first byte of the manufacturer data payload. */
+    const val ADV_PREFIX_0 = 0xFE
+
+    /** advertising: second byte of the manufacturer data payload. */
+    const val ADV_PREFIX_1 = 0xE7
+
+    /** advertising: 16-bit service of a band (category band). */
+    const val ADV_SERVICE_BAND = "0000fe00-0000-1000-8000-00805f9b34fb"
+
+    /** advertising: 16-bit service of a ring (category ring). */
+    const val ADV_SERVICE_RING = "0000fee7-0000-1000-8000-00805f9b34fb"
 
     /** characteristic `uart.write` (app writes 16-byte packets). confidence: vendor-doc. */
     const val UART_WRITE = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"

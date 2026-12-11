@@ -48,6 +48,9 @@ export interface TransportIdentity {
   hardwareRevision?: string;
   /** Platform whose scan filter found the device (real transport). */
   platform?: string;
+  /** Category ("band", "ring") the advertisement named, when the browser let the app see one
+   *  (real transport). Only a hint for the "which device is this?" step. */
+  category?: string;
 }
 
 export interface ConnectionInfo {

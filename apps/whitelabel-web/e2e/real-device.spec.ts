@@ -76,13 +76,28 @@ test.describe("connect a real device", () => {
     await page.getByTestId("real-continue").click();
     // the chooser was called from the click, with the scan filter the SDK gives
     await expect.poll(() => requests(page)).toBe(1);
-    const asked = await page.evaluate(() => (window as unknown as { __bt: { requests: { filters: { services: string[] }[] }[] } }).__bt.requests[0]);
-    expect(asked?.filters.length).toBeGreaterThan(0);
+    type Filter = { services?: string[]; manufacturerData?: { companyIdentifier: number; dataPrefix: ArrayLike<number> }[] };
+    const asked = await page.evaluate(
+      () => (window as unknown as { __bt: { requests: { filters: Filter[]; optionalServices: string[] }[] } }).__bt.requests[0],
+    );
+    const filters = asked?.filters ?? [];
+    // the manufacturer-data filter, both 16-bit category services and the platform service (twin)
+    const mfr = filters.find((f) => f.manufacturerData);
+    expect(mfr?.manufacturerData?.[0]?.companyIdentifier).toBe(0x1234);
+    expect(Array.from(mfr?.manufacturerData?.[0]?.dataPrefix ?? [])).toEqual([0xfe, 0xe7]);
+    const services = filters.flatMap((f) => f.services ?? []).map((s) => s.toLowerCase());
+    expect(services).toContain("0000fe00-0000-1000-8000-00805f9b34fb");
+    expect(services).toContain("0000fee7-0000-1000-8000-00805f9b34fb");
+    expect(services.some((s) => s.startsWith("6e40fff0"))).toBe(true);
+    // what a connected unit exposes is declared up front
+    for (const prefix of ["6e40fff0", "de5bf728", "0000180a"]) {
+      expect(asked?.optionalServices.some((s) => s.toLowerCase().startsWith(prefix)), prefix).toBe(true);
+    }
     await pickBand(page);
 
     await expect(page.getByTestId("mode-sim")).toHaveText("back to the twin");
     await expect(page.getByTestId("mode-ble")).toHaveText("real device");
-    await expect(page.getByTestId("real-name")).toHaveText("twin behind a mock");
+    await expect(page.getByTestId("real-name")).toHaveText("band_0001");
     await expect(page.getByTestId("real-name")).toBeFocused(); // focus lands on the device name once it settles
     await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
     await expect(page.getByTestId("device-id")).toContainText("band-qc-01");
@@ -104,6 +119,32 @@ test.describe("connect a real device", () => {
     await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
     await expect.poll(() => bandConnected(page)).toBe(false);
     await expect(page.getByTestId("live-hr")).toHaveText(/^\d{2,3}$/);
+  });
+
+  test("a ring advertisement preselects ring-qc-01 in the pick step, which still asks", async ({ page }) => {
+    await open(page, { advertise: "ring" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect(page.getByTestId("device-picker")).toBeVisible();
+    await expect(page.getByTestId("device-picker")).toHaveValue("ring-qc-01");
+  });
+
+  test("a band advertisement keeps the band preselected, and without watchAdvertisements the pick starts from the brand device", async ({ page }) => {
+    await open(page, { advertise: "band" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect(page.getByTestId("device-picker")).toHaveValue("band-qc-01");
+    await page.getByTestId("mode-sim").click();
+
+    const second = await page.context().newPage();
+    const ringNoWatch: MockOptions = { advertise: "ring", noWatch: true };
+    await second.addInitScript(installMock, ringNoWatch);
+    await second.goto("/?lang=en");
+    await expect(second.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
+    await second.getByTestId("mode-ble").click();
+    await second.getByTestId("real-continue").click();
+    await expect(second.getByTestId("device-picker")).toHaveValue("band-qc-01"); // nothing heard: as before
+    await second.close();
   });
 
   test("a closed chooser goes back to the twin quietly, with a way to try again", async ({ page }) => {

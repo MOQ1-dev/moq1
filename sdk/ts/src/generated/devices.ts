@@ -26,12 +26,29 @@ export interface DeviceInfo {
   readonly identify: IdentifyRules | null;
 }
 
-/** Scan filter of a platform. `services` are advertised by the device (pass them as
- *  the scan filter); `optionalServices` must be declared up front to be used after
- *  connecting (Web Bluetooth `optionalServices`). All UUIDs are lower case. */
+/** Manufacturer data a real unit advertises: company id and the payload's first bytes. */
+export interface ManufacturerDataFilter {
+  readonly companyIdentifier: number;
+  readonly dataPrefix: readonly number[];
+}
+
+/** An advertised 16-bit service (full UUID) that names a device category. */
+export interface CategoryService {
+  readonly uuid: string;
+  readonly category: string;
+}
+
+/** Scan filter of a platform. `services` is the platform service (the twin advertises
+ *  it; real units do not when `platformServiceAdvertised` is false); real units match
+ *  `manufacturerData` or one of `categoryServices`, which also tells band from ring.
+ *  `optionalServices` must be declared up front to be used after connecting (Web
+ *  Bluetooth `optionalServices`). All UUIDs are lower case. */
 export interface ScanFilter {
   readonly services: readonly string[];
   readonly optionalServices: readonly string[];
+  readonly manufacturerData: readonly ManufacturerDataFilter[];
+  readonly categoryServices: readonly CategoryService[];
+  readonly platformServiceAdvertised: boolean;
 }
 
 export interface PlatformInfo {
@@ -61,9 +78,30 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
         "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"
       ],
       "optionalServices": [
+        "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
         "de5bf728-d711-4e47-af26-65e3012a5dc7",
         "0000180a-0000-1000-8000-00805f9b34fb"
-      ]
+      ],
+      "manufacturerData": [
+        {
+          "companyIdentifier": 4660,
+          "dataPrefix": [
+            254,
+            231
+          ]
+        }
+      ],
+      "categoryServices": [
+        {
+          "uuid": "0000fe00-0000-1000-8000-00805f9b34fb",
+          "category": "band"
+        },
+        {
+          "uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+          "category": "ring"
+        }
+      ],
+      "platformServiceAdvertised": false
     },
     "devices": [
       "band-qc-01",

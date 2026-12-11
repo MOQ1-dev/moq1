@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from moq1.spec import load_device
+from moq1.spec import load_device, load_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 PROTOCOL_KT = (
@@ -68,6 +68,17 @@ def test_uuids_match_spec(spec, consts):
     assert consts["FIRMWARE_REVISION"] == _char_uuid(
         spec, "device_information", "firmware_revision"
     )
+
+
+def test_advertising_constants_match_spec(consts):
+    adv = load_spec(ROOT / "platforms" / "qc-wireless" / "platform.yaml")["advertising"]
+    mfr = adv["manufacturer_data"][0]
+    assert _int(consts["ADV_COMPANY_ID"]) == mfr["company_id"]
+    prefix = bytes.fromhex(mfr["data_prefix"].replace(" ", ""))
+    assert bytes([_int(consts["ADV_PREFIX_0"]), _int(consts["ADV_PREFIX_1"])]) == prefix
+    by_category = {s["category"]: s["uuid"].lower() for s in adv["services"]}
+    assert consts["ADV_SERVICE_BAND"] == by_category["band"]
+    assert consts["ADV_SERVICE_RING"] == by_category["ring"]
 
 
 def test_cccd_is_the_bluetooth_standard_descriptor(consts):

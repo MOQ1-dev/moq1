@@ -27,7 +27,7 @@ from moq1.device.record import RecordState, record
 from moq1.device.session import DeviceSession
 from moq1.device.verify_report import MARKER, _redact, merged_text
 from moq1.docs import check as docs_check
-from moq1.docs.render import all_confidences
+from moq1.docs.render import protocol_confidences
 from moq1.spec import load_device, load_spec, merge_spec, read_yaml, resolve_target
 from moq1.spec.validate import validate_path
 
@@ -273,7 +273,7 @@ def test_verify_sim_report_and_no_upgrade(repo, tmp_path, capsys):
     assert all(status[c] == "skipped" for c in ("blink", "find_device", "realtime_keepalive"))
     # nothing written to the spec, nothing upgraded in the merged spec
     assert sha(repo / "devices/band/band-qc-01/device.yaml") == before
-    assert "verified" not in all_confidences(load_device("band-qc-01"))
+    assert "verified" not in protocol_confidences(load_device("band-qc-01"))
     report_dir = repo / "devices/band/band-qc-01/verification"
     assert payload["report"] == "devices/band/band-qc-01/verification/simulated.md"
     md = (report_dir / "simulated.md").read_text()
@@ -364,7 +364,8 @@ def test_real_run_upgrades_exactly_the_proven_targets(repo, real, tmp_path, caps
     assert report_md.is_file() and report_md.with_suffix(".json").is_file()
     # merged spec: exactly those nodes are verified, each with a verification source
     spec = load_device("band-qc-01")
-    assert count_verified(spec) == len(block)
+    # the platform's advertising section was already verified before the run (hardware day)
+    assert count_verified(spec) - count_verified(before) == len(block)
     key = f"verification-{today}"
     assert spec["sources"][key]["kind"] == "verification" and spec["sources"][key]["url"]
     for e in block:
@@ -635,7 +636,8 @@ def test_loader_applies_each_target_kind():
         )
     ]
     spec = device_with(entries)
-    assert count_verified(spec) == len(entries)
+    # the platform's advertising section is verified on its own (hardware day): not a record entry
+    assert count_verified(spec) - count_verified(device_with([])) == len(entries)
     for e in entries:
         node = resolve_target(spec, e["target"])
         assert node["confidence"] == "verified" and node["source"][-1] == "verification-2026-12-08"
@@ -711,4 +713,4 @@ def test_repo_device_yaml_has_no_verified_block():
     # real verification is not done yet; the committed spec must stay as written
     assert "verified" not in read_yaml(DEVICE_YAML)
     assert MARKER not in DEVICE_YAML.read_text()
-    assert "verified" not in all_confidences(load_spec(DEVICE_YAML))
+    assert "verified" not in protocol_confidences(load_spec(DEVICE_YAML))

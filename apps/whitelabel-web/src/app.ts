@@ -220,7 +220,7 @@ export class App {
     }
     if (this.generation !== generation) return;
 
-    let resolution = resolveDevice(kind, await readIdentity(transport));
+    let resolution = resolveDevice(kind, await readIdentity(transport), this.brand.device);
     if (resolution.kind === "pick") resolution = await this.pickDevice(resolution);
     if (this.generation !== generation) return;
     this.resolution = resolution;
@@ -324,7 +324,7 @@ export class App {
         this.redrawPicker = null;
         resolve({ kind: "none", note: msg("picker.cancelled") });
       };
-      let chosen: string | undefined = defaultCandidate(resolution.candidates, this.brand.device);
+      let chosen: string | undefined = defaultCandidate(resolution.candidates, resolution.preferred ?? this.brand.device);
       const draw = () => {
         const select = h(
           "select",

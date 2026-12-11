@@ -8,7 +8,7 @@ import { RealBandClient, applyPacket, clockValues, emptyValues, liveOverlay, typ
 import { REAL_TABLES } from "../src/realband/i18n.ts";
 import { LinkError, WebBluetoothLink, failureOf, webBluetooth } from "../src/realband/link.ts";
 import { scanOptions, serviceLookup } from "../src/realband/scan.ts";
-import { twinBluetooth } from "./twin-bluetooth.ts";
+import { advertisementOf, filterFits, twinBluetooth } from "./twin-bluetooth.ts";
 
 const hosts: TwinHost[] = [];
 const clients: RealBandClient[] = [];
@@ -152,6 +152,54 @@ describe("the real band, with the twin behind a mocked navigator.bluetooth", () 
     clients.push(client);
     await expect(client.start()).rejects.toBeInstanceOf(LinkError);
     await expect(client.start()).rejects.toMatchObject({ failure: "services" });
+  });
+});
+
+describe("finding a unit the way real ones advertise", () => {
+  const FE00 = "0000fe00-0000-1000-8000-00805f9b34fb";
+  const FEE7 = "0000fee7-0000-1000-8000-00805f9b34fb";
+
+  it("the chooser options carry the manufacturer-data filter, both 16-bit services, the platform service and the optional services", () => {
+    const options = scanOptions("band-qc-01", false);
+    if (!("filters" in options)) throw new Error("expected filters");
+    const uart = deviceSpec("band-qc-01").gatt.services[0]!.uuid;
+    expect(options.filters).toContainEqual({ services: [uart] });
+    expect(options.filters).toContainEqual({ services: [FE00] });
+    expect(options.filters).toContainEqual({ services: [FEE7] });
+    expect(options.filters).toContainEqual({ manufacturerData: [{ companyIdentifier: 0x1234, dataPrefix: Uint8Array.from([0xfe, 0xe7]) }] });
+    // every service of the unit is declared up front, since it shows them only after connecting
+    for (const svc of deviceSpec("band-qc-01").gatt.services) expect(options.optionalServices).toContain(svc.uuid.toLowerCase());
+    expect(options.optionalServices).toHaveLength(deviceSpec("band-qc-01").gatt.services.length);
+  });
+
+  for (const [deviceId, service] of [
+    ["band-qc-01", FE00],
+    ["ring-qc-01", FEE7],
+  ] as const) {
+    it(`${deviceId}: advertises ${service.slice(0, 8)} and manufacturer data, not the platform service, and is found by those filters only`, async () => {
+      const adv = advertisementOf(deviceId);
+      expect(adv.uuids).toEqual([service]);
+      expect([...(adv.manufacturerData.get(0x1234) ?? []).slice(0, 2)]).toEqual([0xfe, 0xe7]);
+      const options = scanOptions(deviceId, false);
+      if (!("filters" in options)) throw new Error("expected filters");
+      const uart = deviceSpec(deviceId).gatt.services[0]!.uuid;
+      expect(options.filters.filter((f) => filterFits(f, adv)).length).toBe(2); // manufacturer data + its 16-bit service
+      expect(filterFits({ services: [uart] }, adv)).toBe(false);
+      // a chooser asking only for the platform service lists nothing, as on the real units
+      const bt = twinBluetooth(twin(deviceId), deviceId);
+      await expect(bt.requestDevice({ filters: [{ services: [uart] }], optionalServices: [] })).rejects.toMatchObject({ name: "NotFoundError" });
+      // the twin advertises the platform service as well
+      expect(filterFits({ services: [uart] }, advertisementOf(deviceId, true))).toBe(true);
+    });
+  }
+
+  it("services show up after connecting: the platform service, the big-data service and device information", async () => {
+    const bt = twinBluetooth(twin("band-qc-01"), "band-qc-01");
+    const device = await bt.requestDevice(scanOptions("band-qc-01", false));
+    const server = await device.gatt!.connect();
+    const uuids = deviceSpec("band-qc-01").gatt.services.map((s) => s.uuid.toLowerCase());
+    for (const prefix of ["6e40fff0", "de5bf728", "0000180a"]) expect(uuids.some((u) => u.startsWith(prefix)), prefix).toBe(true);
+    for (const uuid of uuids) await expect(server.getPrimaryService(uuid)).resolves.toBeDefined();
   });
 });
 

@@ -64,13 +64,19 @@ def fail(
     message: str,
     code: int = EXIT_USAGE,
     type: str | None = None,
+    detail: str | None = None,
 ) -> int:
     """Report an error per the contract above and return the exit code.
 
     Streaming commands pass ``type="error"``: the record is then one compact JSON Lines object
     ``{"ok": false, "type": "error", "error": ...}``.
+
+    ``detail`` is for the person at the terminal only (stderr); it may hold device-supplied text
+    and never goes into the JSON.
     """
     print(f"{prog}: {message}", file=sys.stderr, flush=True)
+    if detail:
+        print(f"  {detail}", file=sys.stderr, flush=True)
     if wants_json(args):
         if type:
             print(dumps({"ok": False, "type": type, "error": message}, pretty=False), flush=True)

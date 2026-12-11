@@ -10,9 +10,30 @@
      "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"
     ],
     "optionalServices": [
+     "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
      "de5bf728-d711-4e47-af26-65e3012a5dc7",
      "0000180a-0000-1000-8000-00805f9b34fb"
-    ]
+    ],
+    "manufacturerData": [
+     {
+      "companyIdentifier": 4660,
+      "dataPrefix": [
+       254,
+       231
+      ]
+     }
+    ],
+    "categoryServices": [
+     {
+      "uuid": "0000fe00-0000-1000-8000-00805f9b34fb",
+      "category": "band"
+     },
+     {
+      "uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+      "category": "ring"
+     }
+    ],
+    "platformServiceAdvertised": false
    },
    "devices": [
     "band-qc-01",

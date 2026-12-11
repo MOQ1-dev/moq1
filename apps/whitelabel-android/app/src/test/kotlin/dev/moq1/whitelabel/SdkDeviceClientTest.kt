@@ -5,8 +5,10 @@ import dev.moq1.sdk.Moq1Sdk
 import dev.moq1.whitelabel.device.DayValue
 import dev.moq1.whitelabel.device.DemoValues
 import dev.moq1.whitelabel.device.DeviceClientFactory
+import dev.moq1.whitelabel.device.FakeDeviceClient
 import dev.moq1.whitelabel.device.Link
 import dev.moq1.whitelabel.device.LinkException
+import dev.moq1.whitelabel.device.ProtocolClientProvider
 import dev.moq1.whitelabel.device.LinkSpec
 import dev.moq1.whitelabel.device.Phase
 import dev.moq1.whitelabel.device.Readings
@@ -355,5 +357,47 @@ class SdkDeviceClientTest {
         val notify = codec.chars.values.filter { it.role == "notify" }.map { it.uuid }
         assertTrue(notify.size >= 2) // the main and the big-data channel
         assertEquals(notify, spec.notifyCharacteristics.map { it.toString() })
+    }
+
+    @Test
+    fun theScanMatchesRealAdvertisementsAndTheTwinThroughTheSdk() {
+        val spec = LinkSpec(device)
+        val bandService = java.util.UUID.fromString("0000fe00-0000-1000-8000-00805f9b34fb")
+        val ringService = java.util.UUID.fromString("0000fee7-0000-1000-8000-00805f9b34fb")
+        assertEquals("band", spec.match(listOf(bandService), emptyMap())?.category)
+        assertEquals("ring", spec.match(listOf(ringService), emptyMap())?.category)
+        val data = mapOf(0x1234 to byteArrayOf(0xFE.toByte(), 0xE7.toByte(), 1, 2, 3, 4, 5, 6))
+        assertNull(spec.match(emptyList(), data)?.category)
+        assertEquals(listOf("manufacturerData"), spec.match(emptyList(), data)?.matchedBy)
+        assertEquals(listOf("service"), spec.match(listOf(spec.scanService), emptyMap())?.matchedBy)
+        assertNull(spec.match(emptyList(), mapOf(0x4321 to byteArrayOf(0xFE.toByte(), 0xE7.toByte()))))
+        assertEquals(setOf(bandService, ringService), spec.categoryServices.toSet())
+    }
+
+    @Test
+    fun aPickedRingUsesTheRingDeviceAndAnUnnamedCategoryKeepsTheAppsOwn() {
+        val spec = LinkSpec(device)
+        assertEquals(device, spec.deviceFor(null))
+        assertEquals(device, spec.deviceFor("band"))
+        assertEquals("ring-qc-01", spec.deviceFor("ring"))
+        assertEquals(device, spec.deviceFor("no-such-category"))
+        assertTrue(LinkSpec.notifyOf("ring-qc-01").isNotEmpty())
+    }
+
+    @Test
+    fun theFactoryUsesTheProtocolClientOfAnotherDeviceWhenAsked() {
+        val made = mutableListOf<String>()
+        val factory =
+            DeviceClientFactory(
+                scope,
+                device,
+                protocol = ProtocolClientProvider { made += "own"; FakeDeviceClient(scope = scope) },
+                protocolFor = { id -> ProtocolClientProvider { made += id; FakeDeviceClient(scope = scope) } },
+            )
+        val link = ScriptedLink(codec) { _, _ -> }
+        factory.create(link)
+        factory.create(link, device)
+        factory.create(link, "ring-qc-01")
+        assertEquals(listOf("own", "own", "ring-qc-01"), made)
     }
 }

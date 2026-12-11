@@ -16,6 +16,15 @@ class DevicePickerTest {
     }
 
     @Test
+    fun theCategoryIsKeptWhenALaterPacketNamesNone() {
+        val list = PickerList()
+        list.seen("A", "x", -60, 0, "ring")
+        list.seen("A", "x", -60, 10, null)
+        list.seen("B", "y", -70, 0)
+        assertEquals(listOf("ring", null), list.entries(10).map { it.category })
+    }
+
+    @Test
     fun tiesGoByNameThenAddress() {
         val list = PickerList()
         list.seen("AA:00:00:00:00:09", "ring 1", -60, 0)

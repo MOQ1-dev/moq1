@@ -70,7 +70,12 @@ have no name rules yet (a note: to be checked on the real device).
   relative path: the app generator copies this folder to `apps/<name>/`, next to its siblings.
 - `device/`: the `DeviceClient` interface (what the screens need); the `Link` interface (bytes) with
   `BleLink` and `TwinSocketLink`; `SdkDeviceClient`, the protocol client built on the SDK's codec;
-  `LinkSpec` (scan service and notify characteristics, asked from the SDK); the fake client; and
+  `LinkSpec` (scan filters, advertisement matching and notify characteristics, all asked from the
+  SDK: real units are found by their manufacturer data or a 16-bit service, which also says band or
+  ring; the twin by the platform service; a ring picked by a band config talks as `ring-qc-01` and
+  the features and commands follow that device's capabilities, not the config's; a unit found by
+  manufacturer data alone has no label and is used as the config's device, to be checked on the
+  real device, as is how a phone scans a real unit); the fake client; and
   `DeviceClientFactory.kt`, which gives a link the protocol client and no link the simulated demo.
 - `AppViewModel.kt` and `ui/Screens.kt`: state and the one screen.
 - `res/values*/strings.xml`: english, brazilian portuguese, spanish and french, all lowercase. the

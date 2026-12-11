@@ -26,9 +26,9 @@ security → bluetooth); the first connect asks for it.
 1. open the playground and press **[R] real band** (next to the language switch). the panel opens
    above the twin's controls (side by side on a wide screen). it says what the page reads and
    where it goes before anything is asked.
-2. pick the device at the top (band or ring): its spec is the one the panel reads with. the spec
-   has no rule yet to tell band and ring apart from what they advertise, so the panel says which
-   spec it used.
+2. pick the device at the top (band or ring): its spec is the one the panel reads with, and the
+   panel says which spec it used. chrome's chooser cannot tell band from ring by itself (see
+   "what a real unit advertises" below), so the pick is yours.
 3. press **connect a real band**. the browser shows its own list of nearby devices; pick the band.
    if the band does not show up, tick **list every nearby device** and try again.
 4. the panel shows battery and charging, live heart rate, worn or not, today's steps, calories
@@ -58,10 +58,27 @@ serial-number string). the band's three services are not on it: the main command
 (`6e40fff0-...`), the big-data service (`de5bf728-...`) and the standard device information service
 (`0x180a`, of which the panel reads only the firmware and hardware revision texts, not the serial
 number). the scan filter is the spec's (`platforms/qc-wireless/platform.yaml`, through
-`requestDeviceOptions` in the SDK), and every other service is declared up front, as the API
-requires. what is not known until a real band is in hand: whether the band advertises the main
-service (if not, the filtered list is empty and "list every nearby device" is the way in), and
-whether macos lets chrome connect while another app holds the band.
+`requestDeviceOptions` in the SDK), and all three services are declared up front as optional
+services, as the API requires. whether macos lets chrome connect while another app holds the band
+is still to be checked on the real device.
+
+## what a real unit advertises (hardware day, 2026-12-11)
+
+seen on one band and two rings from a mac (a raw scan, then a read-only connect):
+
+- **the main service is not advertised.** none of the three puts `6e40fff0-...` in its
+  advertisement; it appears only after connecting. a chooser that filters on it alone is empty.
+- **all three carry manufacturer data** with company id `0x1234` whose payload starts `fe e7`.
+- **the band advertises the 16-bit service `FE00`, the rings `FEE7`.** that is how band and ring
+  differ before connecting (one band and two rings: likely the rule, not proven for every unit).
+- the name is a model prefix, an underscore and 4 hex digits; band and ring prefixes differ.
+
+so the chooser now asks for any of: the manufacturer data (`0x1234`, `fe e7`), `FE00`, `FEE7`,
+or the main service (which the twin's mock still uses), with the three services as optional
+services. chrome's chooser shows names, not which filter matched; where chrome can watch the
+chosen device's advertisements (`watchAdvertisements`, not on by default in every chrome), the
+white-label app preselects band or ring from `FE00` or `FEE7` in its "which device is this?" step,
+else it starts on the config's device. both are to be checked in chrome on the real device.
 
 ## how it is tested without a radio
 
@@ -87,8 +104,8 @@ about 15 minutes with the band (and 5 with the ring), after the terminal checks 
 4. press **connect a real band**. if macos asks whether chrome may use bluetooth, allow it.
    - the band is listed: pick it. write down the name it shows (for the identify rule, below).
    - the list is empty: close it, tick **list every nearby device**, connect again, pick the band.
-     write down that the band does not advertise the main service: the scan filter in the spec
-     needs a change (a spec correction, with this as the source).
+     write down that the filter on the manufacturer data and `FE00`/`FEE7` did not list it: the
+     spec's `advertising` section needs a change (a spec correction, with this as the source).
    - "did not offer the services of the spec": write down the exact text; the band may run
      another firmware. stop here and run `moq1 device scan` and `moq1 device verify` instead.
 5. once connected, compare with the band itself and with `moq1 device` later:

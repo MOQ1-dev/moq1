@@ -26,6 +26,9 @@ interface LinkFactory {
 
     fun realLink(device: FoundDevice): Link
 
+    /** the device id to talk to for a picked unit of this category; null keeps the app's own device. */
+    fun deviceFor(category: String?): String? = null
+
     fun twinLink(): Link
 
     /** true when the android 12 bluetooth permissions are granted. */
@@ -47,10 +50,13 @@ class AndroidLinkFactory(private val context: Context, private val spec: LinkSpe
             emit(ScanEvent.BluetoothOff)
             return@flow
         }
-        emitAll(BleScanner(context, spec.scanService).scan())
+        emitAll(BleScanner(context, spec).scan())
     }
 
-    override fun realLink(device: FoundDevice): Link = BleLink(context, device.address, spec.notifyCharacteristics)
+    override fun deviceFor(category: String?): String = spec.deviceFor(category)
+
+    override fun realLink(device: FoundDevice): Link =
+        BleLink(context, device.address, LinkSpec.notifyOf(spec.deviceFor(device.category)))
 
     override fun twinLink(): Link = TwinSocketLink(spec.notifyCharacteristics)
 }

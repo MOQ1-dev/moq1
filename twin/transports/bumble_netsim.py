@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hashlib
 import logging
 from collections.abc import Callable
 from typing import Any
 
 from moq1.core.engine import Outgoing
+from moq1.device.advert import advertising_data, stable_address
 from moq1.transports.base import HostError, Transport, TwinHost
 
 log = logging.getLogger("moq1.bumble")
@@ -49,14 +49,6 @@ def check_available() -> None:
         import bumble.device  # noqa: F401
     except ImportError as e:
         raise BumbleMissingError(f"bumble is not installed ({e}); {INSTALL_HINT}") from e
-
-
-def stable_address(device_id: str) -> str:
-    """A random static address (top two bits of the first byte set) derived from the device id,
-    so every device keeps its own address across runs."""
-    raw = bytearray(hashlib.sha256(f"moq1:{device_id}".encode()).digest()[:6])
-    raw[0] |= 0xC0
-    return ":".join(f"{b:02X}" for b in raw)
 
 
 def fit_name(name: str) -> str:
@@ -127,23 +119,16 @@ class BumbleNetsimTransport(Transport):
             device = Device.with_hci(self.advertised_name, Address(self.address), source, sink)
             device.add_services(self._build_services(host))
             await device.power_on()
-            from bumble.core import UUID
-
-            adv = AdvertisingData(
-                [
-                    (AdvertisingData.FLAGS, bytes([0x06])),
-                    (
-                        AdvertisingData.COMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
-                        bytes(UUID(self.service_uuid)),
-                    ),
-                ]
-            )
+            # like a real unit: flags, the category's 16-bit service and manufacturer data (all
+            # from the spec); the 128-bit platform service no longer fits next to them in 31
+            # bytes and real units do not advertise it either
+            adv = advertising_data(host.twin.spec, device_id, self.address)
             scan = AdvertisingData(
                 [(AdvertisingData.COMPLETE_LOCAL_NAME, self.advertised_name.encode("utf-8"))]
             )
             await device.start_advertising(
                 auto_restart=True,
-                advertising_data=bytes(adv),
+                advertising_data=adv,
                 scan_response_data=bytes(scan),
             )
         except BaseException as e:

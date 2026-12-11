@@ -74,18 +74,48 @@ to change your mind later: system settings > privacy & security > bluetooth, and
 terminal app on. if you answered "don't allow", enable it there and then quit and reopen the
 terminal. until you do, scans find nothing or fail with a permission message.
 
+## what a real unit advertises (hardware day, 2026-12-11)
+
+seen on one band and two rings, with a raw scan and a read-only connect from a mac:
+
+- **the main service (`6e40fff0-...`) is not advertised.** it shows up only after connecting,
+  with the big-data service (`de5bf728-...`) and device information (`180a`). a scan that filters
+  on the main service finds nothing real.
+- **every unit carries manufacturer data** with company id `0x1234` whose payload starts `fe e7`,
+  then 6 bytes; the last two are the last two bytes of the device's address.
+- **band or ring:** the band advertises the 16-bit service `FE00`, the rings `FEE7`. one band and
+  two rings, so this is likely the rule, not proven for every unit.
+- **the advertised name** is a model prefix, an underscore and 4 hex digits (the end of the
+  address). band and ring prefixes differ. the spec does not list the prefixes.
+
+`moq1 device scan` matches a device when it shows that manufacturer data, `FE00` or `FEE7` (or the
+main service, as the twin used to), and says `[band]` or `[ring]`. all of it is in the spec's
+`advertising` section (`platforms/qc-wireless/platform.yaml`), which the SDKs and apps read.
+
 ## addresses on macos
 
 macos does not show bluetooth MAC addresses. each device appears with a UUID that macos makes up
-for your machine. it is stable on that mac but different on another one. use it as the
-`--address` value.
+for your machine. on hardware day a UUID copied from an earlier scan did not connect ("not found",
+or a timeout), while a connect straight after a fresh scan worked at once. so `connect`, `send`,
+`record` and `verify` always scan first and connect to the device that scan saw:
+
+- with `--address UUID`, the device with that UUID in the fresh scan (an error if it is not seen);
+- with `--name NAME`, the device advertising that exact name (any case);
+- with neither, the one match of the right kind (`--device band-qc-01` takes bands only). with
+  several, it lists them and asks for `--name` or `--address`.
+
+`--name` is the easy one: the name stays the same between scans and between macs.
+
+be patient with the connect itself: from a mac, a real ring took about half a minute to connect
+(the scan before it is quick). keep the device close and let the command run.
 
 ## commands
 
 ```sh
-moq1 device scan                  # find bands advertising the spec's main service
+moq1 device scan                  # find bands and rings by what the spec says they advertise
 moq1 device scan --all            # list every Bluetooth device nearby
 moq1 device connect               # read firmware and hardware versions and battery
+moq1 device connect --name NAME   # the same, for the device advertising NAME
 moq1 device send battery          # send one command, print the decoded answers
 moq1 device send realtime_start data_type=heart_rate action=start --wait 5
 moq1 device send --hex HEX        # raw bytes, for experiments
@@ -101,8 +131,9 @@ to paste, what you should see) is in
 add `--sim` to rehearse it against the twin: that writes a report marked SIMULATED and changes
 nothing.
 
-without `--address`, `connect` and `send` use the first device found. with several bands around,
-run `scan` first and pass `--address`. add `--json` to any command for machine-readable output
+without `--address` or `--name`, `connect` and `send` use the only matching device of the right
+kind; with several around, run `scan` first and pass `--name` (see "addresses on macos"). add
+`--json` to any command for machine-readable output
 (see [cli.md](cli.md)).
 
 try the same thing without hardware:
@@ -129,8 +160,9 @@ elsewhere.
 **nothing found.**
 check the band is charged and awake, and close to the mac. check it is not connected to a phone
 app. run `moq1 device scan --all`: if other devices show up but not the band, the band is
-probably connected elsewhere or asleep. a band that never advertises the main service will not
-match without `--all`.
+probably connected elsewhere or asleep (a connected unit stops advertising). a unit that shows
+none of the spec's advertising marks (see "what a real unit advertises") will not match without
+`--all`.
 
 **permission or "not authorized" errors, or scans that always return nothing.**
 open system settings > privacy & security > bluetooth, enable your terminal app, restart the

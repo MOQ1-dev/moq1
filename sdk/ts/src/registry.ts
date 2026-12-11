@@ -73,16 +73,78 @@ export function scanFilter(platform: PlatformId): ScanFilter {
   return PLATFORMS[platform].scan;
 }
 
-/** Options for a Web Bluetooth `requestDevice` call that finds devices of a platform. */
+/** One Web Bluetooth `requestDevice` filter: by service, or by manufacturer data. */
+export type RequestDeviceFilter =
+  | { services: string[] }
+  | { manufacturerData: { companyIdentifier: number; dataPrefix: Uint8Array }[] };
+
+/** Options for a Web Bluetooth `requestDevice` call that finds devices of a platform: the
+ *  platform service (the twin advertises it), the manufacturer data and each category service
+ *  (what real units advertise), and every service as optional so it can be used once
+ *  connected, whichever filter matched. */
 export function requestDeviceOptions(platform: PlatformId): {
-  filters: { services: string[] }[];
+  filters: RequestDeviceFilter[];
   optionalServices: string[];
 } {
   const scan = PLATFORMS[platform].scan;
-  return {
-    filters: [{ services: [...scan.services] }],
-    optionalServices: [...scan.optionalServices],
-  };
+  const filters: RequestDeviceFilter[] = [{ services: [...scan.services] }];
+  for (const m of scan.manufacturerData) {
+    filters.push({
+      manufacturerData: [{ companyIdentifier: m.companyIdentifier, dataPrefix: Uint8Array.from(m.dataPrefix) }],
+    });
+  }
+  for (const c of scan.categoryServices) filters.push({ services: [c.uuid] });
+  return { filters, optionalServices: [...scan.optionalServices] };
+}
+
+/** The registry's devices of one category on one platform, in id order. */
+export function devicesOfCategory(platform: PlatformId, category: string): DeviceId[] {
+  return DEVICE_IDS.filter((id) => DEVICES[id].platform === platform && DEVICES[id].category === category);
+}
+
+/** What a scan saw of one device: advertised service UUIDs (any case) and manufacturer data by
+ *  company id (as Web Bluetooth's `advertisementreceived` event gives them). */
+export interface AdvertisementInput {
+  serviceUuids?: readonly string[];
+  manufacturerData?: ReadonlyMap<number, DataView | Uint8Array | ArrayLike<number>>;
+}
+
+export interface AdvertisementMatch {
+  readonly platform: PlatformId;
+  readonly matchedBy: readonly ("service" | "manufacturerData" | "categoryService")[];
+  /** The category the advertised 16-bit service names; null when none did. */
+  readonly category: string | null;
+  /** The registry's devices of that category. */
+  readonly devices: readonly DeviceId[];
+}
+
+function bytesOf(v: DataView | Uint8Array | ArrayLike<number>): ArrayLike<number> {
+  return v instanceof DataView ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : v;
+}
+
+/** Match one advertisement against the platforms' scan filters (or only `platform`); null when
+ *  nothing matches. The category comes from the advertised 16-bit service alone. */
+export function matchAdvertisement(input: AdvertisementInput, platform?: PlatformId): AdvertisementMatch | null {
+  const uuids = new Set((input.serviceUuids ?? []).map((u) => u.toLowerCase()));
+  for (const pid of Object.keys(PLATFORMS) as PlatformId[]) {
+    if (platform && pid !== platform) continue;
+    const scan = PLATFORMS[pid].scan;
+    const by: ("service" | "manufacturerData" | "categoryService")[] = [];
+    if (scan.services.some((u) => uuids.has(u))) by.push("service");
+    const mfr = scan.manufacturerData.some((f) => {
+      const raw = input.manufacturerData?.get(f.companyIdentifier);
+      if (!raw) return false;
+      const b = bytesOf(raw);
+      return b.length >= f.dataPrefix.length && f.dataPrefix.every((x, i) => b[i] === x);
+    });
+    if (mfr) by.push("manufacturerData");
+    const cats = [...new Set(scan.categoryServices.filter((c) => uuids.has(c.uuid)).map((c) => c.category))];
+    if (cats.length > 0) by.push("categoryService");
+    if (by.length === 0) continue;
+    const category = cats.length === 1 ? cats[0] : null;
+    return { platform: pid, matchedBy: by, category, devices: category ? devicesOfCategory(pid, category) : [] };
+  }
+  return null;
 }
 
 /** What an app learned about a connected device. */

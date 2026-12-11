@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Callable
 from typing import Any
 
 from moq1.device.ble import BleClient, BleError, Found, NotifyCallback
 
 HINT = "See docs/real-device.md (Bluetooth on, terminal allowed, band free of phone apps)."
+REFIND_SECONDS = 10.0  # the most the re-find before a connect waits for a new sighting
 _PERMISSION_WORDS = ("not authorized", "unauthorized", "permission", "denied", "not allowed")
 _POWER_WORDS = ("powered off", "turned off", "bluetooth is off", "not powered", "no adapter")
 
@@ -58,26 +60,73 @@ class BleakBleClient(BleClient):
         except Exception as e:
             raise _ble_error("scan", e) from e
         want = service_uuid.lower() if service_uuid else None
-        out: list[Found] = []
-        for address, (device, adv) in seen.items():
-            uuids = [str(u).lower() for u in (getattr(adv, "service_uuids", None) or [])]
-            name = getattr(adv, "local_name", None) or getattr(device, "name", None)
-            out.append(
-                Found(
-                    address=str(address),
-                    name=name,
-                    rssi=getattr(adv, "rssi", None),
-                    service_uuids=uuids,
-                    matches=want is not None and want in uuids,
-                )
-            )
+        out = [
+            self._make_found(device, adv, want, str(address))
+            for address, (device, adv) in seen.items()
+        ]
         out.sort(key=lambda f: f.rssi if f.rssi is not None else -999, reverse=True)
         return out
 
-    async def connect(self, address: str, timeout: float) -> None:
+    @staticmethod
+    def _make_found(device: Any, adv: Any, want: str | None, address: str | None = None) -> Found:
+        uuids = [str(u).lower() for u in (getattr(adv, "service_uuids", None) or [])]
+        return Found(
+            address=address if address is not None else str(getattr(device, "address", "")),
+            name=getattr(adv, "local_name", None) or getattr(device, "name", None),
+            rssi=getattr(adv, "rssi", None),
+            service_uuids=uuids,
+            matches=want is not None and want in uuids,
+            manufacturer_data={
+                int(k): bytes(v) for k, v in (getattr(adv, "manufacturer_data", None) or {}).items()
+            },
+            handle=device,
+        )
+
+    async def find(
+        self, predicate: Callable[[Found], bool], timeout: float, service_uuid: str | None = None
+    ) -> Found | None:
+        """One scanner call that stops at the first advertisement the predicate accepts; the
+        result is marked ``fresh`` so ``connect`` goes straight through its device."""
+        bleak = _bleak()
+        want = service_uuid.lower() if service_uuid else None
+        hit: list[Found] = []
+
+        def accept(device: Any, adv: Any) -> bool:
+            f = self._make_found(device, adv, want)
+            if predicate(f):
+                f.fresh = True
+                hit.append(f)
+                return True
+            return False
+
+        try:
+            device = await bleak.BleakScanner.find_device_by_filter(accept, timeout=timeout)
+        except Exception as e:
+            raise _ble_error("scan", e) from e
+        return hit[-1] if device is not None and hit else None
+
+    async def connect(self, found: Found, timeout: float) -> None:
         bleak = _bleak()
         self._closing = False
-        client = bleak.BleakClient(address, disconnected_callback=self._on_bleak_disconnect)
+        # Connect through a fresh sighting of the device: on the first hardware day the macOS
+        # identifiers from an earlier scan did not connect. So find that exact device again
+        # (stops at the first sighting; harmless and quick) and connect through what it returns;
+        # if it is not seen again, fall back to the scan's handle, then the bare address. A Found
+        # from `find` is already a fresh sighting: no second scan.
+        fresh = None
+        if not found.fresh:
+            try:
+                fresh = await bleak.BleakScanner.find_device_by_filter(
+                    lambda d, _adv: str(d.address) == found.address,
+                    timeout=min(timeout, REFIND_SECONDS),
+                )
+            except Exception:  # the connect below reports the same problem, clearly
+                fresh = None
+        if fresh is not None:
+            target = fresh
+        else:
+            target = found.handle if found.handle is not None else found.address
+        client = bleak.BleakClient(target, disconnected_callback=self._on_bleak_disconnect)
         self._client = client
         try:
             await asyncio.wait_for(client.connect(timeout=timeout), timeout + 5.0)
@@ -86,7 +135,18 @@ class BleakBleClient(BleClient):
             self._client = None
             with contextlib.suppress(Exception):
                 await client.disconnect()  # do not leave a half-open connection behind
-            raise _ble_error(f"connect to {address}", e) from e
+            # the message names the address only; the advertised name comes from the air, so it
+            # goes into `detail` (text mode), quoted, escaped and shortened
+            err = _ble_error(f"connect to {found.address}", e)
+            err.detail = f"advertised name: {found.name[:40]!r}" if found.name else None
+            if isinstance(e, TimeoutError):
+                # seen on hardware day: a real ring took about 30 s to connect from a mac
+                raise BleError(
+                    f"{err} A connect can take up to about half a minute: keep the device close "
+                    "and wait (--connect-timeout sets how long).",
+                    detail=err.detail,
+                ) from e
+            raise err from e
 
     def _on_bleak_disconnect(self, _client: Any) -> None:
         if not self._closing:

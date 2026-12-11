@@ -18,6 +18,12 @@ class ScanFilter:
 
     services: list[str]
     optional_services: list[str]
+    # Manufacturer data a real unit advertises: [{"companyIdentifier": int, "dataPrefix": [int]}].
+    manufacturer_data: list[dict[str, Any]] = field(default_factory=list)
+    # Advertised 16-bit services that name a category: [{"uuid": str, "category": str}].
+    category_services: list[dict[str, str]] = field(default_factory=list)
+    # False when real units do not advertise ``services`` (then it is in optional_services too).
+    platform_service_advertised: bool = True
 
 
 @dataclass

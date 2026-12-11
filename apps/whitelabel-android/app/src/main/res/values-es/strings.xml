@@ -13,6 +13,8 @@
     <string name="picker_hint">elige el dispositivo cuyo nombre coincide con la etiqueta que lleva; si tienes dudas, pregunta al equipo</string>
     <string name="picker_scanning">buscando dispositivos cercanos…</string>
     <string name="picker_signal">señal %1$d de 4</string>
+    <string name="picker_kind_band">pulsera</string>
+    <string name="picker_kind_ring">anillo</string>
     <string name="picker_use_twin">usar el gemelo</string>
 
     <string name="status_scanning">buscando tu pulsera o anillo…</string>

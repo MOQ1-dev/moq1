@@ -16,7 +16,15 @@ from moq1.sdkgen.errors import SdkError
 from moq1.sdkgen.model import DeviceModel, PlatformModel, ScanFilter, SdkModel
 from moq1.sdkgen.targets import TARGETS, Target
 from moq1.sdkgen.vectors import build_vectors
-from moq1.spec import SpecError, find_root, list_devices, list_platforms, load_spec, read_yaml
+from moq1.spec import (
+    SpecError,
+    advertising,
+    find_root,
+    list_devices,
+    list_platforms,
+    load_spec,
+    read_yaml,
+)
 
 _SPEC_FAULTS = (ValueError, KeyError, IndexError, TypeError)
 
@@ -51,9 +59,11 @@ def _services(spec: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def _scan_filter(platform: dict[str, Any], device_specs: list[dict[str, Any]]) -> ScanFilter:
-    """Primary services: the service of the default framing's write characteristic (what the
-    device advertises, as in ``moq1 device scan``). Optional: every other service of the
-    platform and of its devices, so they can be read after connecting."""
+    """Primary services: the service of the default framing's write characteristic (the twin
+    advertises it). Optional: every other service of the platform and of its devices, so they
+    can be read after connecting, and the primary one too when real units do not advertise it
+    (a device found by its manufacturer data or category service can then still use it).
+    Manufacturer data and category services come from the spec's ``advertising`` section."""
     framing = platform["framings"][platform["default_framing"]]
     primary_name = framing["write"].split(".")[0]
     by_name = dict(_services(platform))
@@ -63,7 +73,18 @@ def _scan_filter(platform: dict[str, Any], device_specs: list[dict[str, Any]]) -
     every: list[str] = [u for _, u in _services(platform)]
     for spec in device_specs:
         every += [u for _, u in _services(spec) if u not in every]
-    return ScanFilter(primary, [u for u in every if u not in primary])
+    rules = advertising.rules(platform)
+    optional = [u for u in every if not rules.platform_service_advertised or u not in primary]
+    return ScanFilter(
+        services=primary,
+        optional_services=optional,
+        manufacturer_data=[
+            {"companyIdentifier": m.company_id, "dataPrefix": list(m.prefix)}
+            for m in rules.manufacturer
+        ],
+        category_services=[{"uuid": u, "category": c} for u, c in rules.services.items()],
+        platform_service_advertised=rules.platform_service_advertised,
+    )
 
 
 def _identify(spec: dict[str, Any]) -> dict[str, Any] | None:

@@ -52,6 +52,15 @@ class DeviceClientFactory(
     /** where the protocol client's progress lines go. */
     log: (String) -> Unit = {},
     private val protocol: ProtocolClientProvider = ProtocolClientProvider { link -> SdkDeviceClient(deviceId, link, scope, log = log) },
+    /** the protocol client for another device of the platform (a ring picked by a band config). */
+    private val protocolFor: (String) -> ProtocolClientProvider = { id -> ProtocolClientProvider { link -> SdkDeviceClient(id, link, scope, log = log) } },
 ) {
-    fun create(link: Link?): DeviceClient = if (link != null) protocol.create(link) else DemoValues.client(scope)
+    private val ownDevice = deviceId
+
+    /** [device] is the device to talk to when it differs from the app's own; null or the same id uses the app's. */
+    fun create(link: Link?, device: String? = null): DeviceClient = when {
+        link == null -> DemoValues.client(scope)
+        device != null && device != ownDevice -> protocolFor(device).create(link)
+        else -> protocol.create(link)
+    }
 }

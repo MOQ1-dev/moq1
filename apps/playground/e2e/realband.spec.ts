@@ -11,6 +11,8 @@ interface MockOptions {
   reject?: string;
   /** Leave Web Bluetooth out of the browser altogether. */
   absent?: boolean;
+  /** Which 16-bit service the unit advertises: FE00 (band, the default) or FEE7 (ring). */
+  advertise?: "band" | "ring";
 }
 
 /** Runs in the page before its scripts. */
@@ -90,7 +92,26 @@ function installMock(opts: MockOptions): void {
     disconnect: () => {
       connected = false;
     },
-    getPrimaryService: async () => ({ getCharacteristic: async (c: string) => characteristic(c.toLowerCase()) }),
+    // like the browser: only a service declared as optional (or in the filter) may be opened; the
+    // unit itself holds the platform, big-data and device-information services
+    getPrimaryService: async (uuid: string) => {
+      const declared = new Set(
+        (requests as { optionalServices?: string[] }[]).flatMap((r) => r.optionalServices ?? []).map((s) => s.toLowerCase()),
+      );
+      if (!declared.has(uuid.toLowerCase())) throw err("SecurityError");
+      return { getCharacteristic: async (c: string) => characteristic(c.toLowerCase()) };
+    },
+  };
+  // What a real unit advertises (seen on hardware): manufacturer data, company 0x1234, payload starting
+  // fe e7, and a 16-bit service: FE00 for a band, FEE7 for a ring. Never the platform service.
+  const base = "-0000-1000-8000-00805f9b34fb";
+  const advUuids = [(opts.advertise === "ring" ? "0000fee7" : "0000fe00") + base];
+  const advPrefix = [0xfe, 0xe7];
+  const fits = (filter: Record<string, unknown>): boolean => {
+    const svc = filter.services as string[] | undefined;
+    if (svc) return svc.every((s) => advUuids.includes(s.toLowerCase()));
+    const mfr = (filter.manufacturerData as { companyIdentifier: number; dataPrefix: ArrayLike<number> }[] | undefined) ?? [];
+    return mfr.some((m) => m.companyIdentifier === 0x1234 && Array.from(m.dataPrefix).every((x, i) => advPrefix[i] === x));
   };
   const device = {
     name: opts.name ?? "twin behind a mock",
@@ -103,8 +124,12 @@ function installMock(opts: MockOptions): void {
   };
   const bluetooth = {
     requestDevice: async (options: unknown) => {
-      requests.push(options);
+      // kept as plain data (byte arrays become number arrays) so the tests can read them back
+      requests.push(JSON.parse(JSON.stringify(options, (_k, v: unknown) => (v instanceof Uint8Array ? Array.from(v) : v))));
       if (opts.reject) throw err(opts.reject);
+      // like the browser's chooser: the unit is listed only when its advertisement fits one filter
+      const filters = (options as { filters?: Record<string, unknown>[] }).filters;
+      if (filters && !filters.some(fits)) throw err("NotFoundError");
       return device;
     },
     getAvailability: async () => true,
@@ -168,7 +193,21 @@ test.describe("real band mode", () => {
     await ready(page);
     await connect(page);
     const asked = await page.evaluate(() => (window as unknown as { __bt: { requests: unknown[] } }).__bt.requests[0]);
-    expect(asked).toEqual({ filters: [{ services: ["6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"] }], optionalServices: expect.any(Array) });
+    // the platform service (the twin), the manufacturer data and both 16-bit services (real units); the
+    // mock lists the unit only through the last three, as a real one is
+    expect(asked).toEqual({
+      filters: [
+        { services: ["6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"] },
+        { manufacturerData: [{ companyIdentifier: 0x1234, dataPrefix: [0xfe, 0xe7] }] },
+        { services: ["0000fe00-0000-1000-8000-00805f9b34fb"] },
+        { services: ["0000fee7-0000-1000-8000-00805f9b34fb"] },
+      ],
+      optionalServices: expect.arrayContaining([
+        "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
+        expect.stringMatching(/^de5bf728/),
+        expect.stringMatching(/^0000180a/),
+      ]),
+    });
     await expect(page.getByTestId("real-spec")).toContainText("band-qc-01");
     await expect(page.getByTestId("real-permission")).toBeHidden();
     await expect(page.getByTestId("real-battery")).toHaveText(/^\d+%$/);
@@ -182,6 +221,16 @@ test.describe("real band mode", () => {
     await page.getByTestId("fault-not_worn").click();
     await expect(page.getByTestId("real-hr")).toHaveText("not worn");
     await expect(page.getByTestId("real-worn")).toHaveText("no");
+  });
+
+  test("a ring that advertises the ring service is found by the same options and read through the SDK codec", async ({ page }) => {
+    await ready(page, { advertise: "ring" });
+    await page.getByTestId("device-select").selectOption("ring-qc-01");
+    await page.getByTestId("real-toggle").click();
+    await page.getByTestId("real-connect").click();
+    await expect(page.getByTestId("real-status")).toHaveText("connected to twin behind a mock");
+    await expect(page.getByTestId("real-spec")).toContainText("ring-qc-01");
+    await expect(page.getByTestId("real-battery")).toHaveText(/^\d+%$/);
   });
 
   test("the studio preview follows the real band, and lets go on disconnect", async ({ page }) => {

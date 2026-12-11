@@ -29,9 +29,13 @@ ring 2. one app per device at a time.
    stickers on the devices.
 3. on the laptop, in chrome, open the hosted app https://moq1.dev/app/ and the playground's real
    band mode. check each device once, following `docs/real-band-browser.md`.
-4. write down which name chrome's chooser shows for each sticker. fill in the table:
+4. write down which name chrome's chooser shows for each sticker. each device advertises its own
+   name: a model prefix, an underscore and 4 hex digits (the end of its address), so two devices
+   of the same kind differ only in those 4 digits, and band names start differently from ring
+   names. the names are model codes: write them on the crew's private printed copy of this table,
+   never in this file or anywhere public.
 
-   | sticker | name shown in chrome's chooser | checked |
+   | sticker | name shown in chrome's chooser (private copy only) | checked |
    |---|---|---|
    | band 1 | | |
    | band 2 | | |
@@ -39,7 +43,9 @@ ring 2. one app per device at a time.
    | ring 2 | | |
 
    the visitor matches the chooser name to the sticker, so this table is what makes the stand
-   work. if two devices show the same name, tell the visitor to connect and look at the battery
+   work. the same names show in the android picker and in `moq1 device scan` (which also says
+   band or ring), and `moq1 device connect --name NAME` reaches one device by its name. if two
+   devices ever show the same name, tell the visitor to connect and look at the battery
    or the live data, and change the sticker note here.
 5. start the twin: `uvx --from . moq1 twin band-qc-01` (panel at http://localhost:4242).
 6. run the demo check: `uvx --from . moq1 demo --check`.
@@ -58,8 +64,8 @@ terminal). the next app needs port 5173; the twin on 4242 can stay, `moq1 app ne
 5. the app opens on the twin at http://localhost:5173. it works already, with simulated data.
 6. when a device is free, the visitor taps "connect real device", reads the notice, and picks the
    device in chrome's chooser whose name matches the sticker you give them. the app then asks
-   "which device is this?": it starts on the config's device; a band sticker is `band-qc-01`, a
-   ring sticker `ring-qc-01`.
+   "which device is this?": it starts on the config's device, or on what the device advertised
+   when chrome lets the app read it; a band sticker is `band-qc-01`, a ring sticker `ring-qc-01`.
 7. done: live heart rate on their own app.
 
 tell the visitor which device is theirs, and write it on a whiteboard so nobody takes it.
@@ -124,10 +130,11 @@ uses [docs/integrate/android.md](../integrate/android.md). if the visitor's setu
 15 minutes, switch them to the web track.
 
 the app opens on the twin and then shows a device picker: every band and ring nearby, with the
-name it advertises and a signal bar, nearest first. it never connects by itself, not even when it
-finds only one. give the visitor a free device and tell them to tap the row whose name matches the
-sticker on it (the names are in the sticker table above; the app's picker shows the same advertised
-names as chrome's chooser, to be checked on friday). two rows with the same name: the short code
+name it advertises, "band" or "ring" (from what it advertises) and a signal bar, nearest first.
+it never connects by itself, not even when it finds only one. give the visitor a free device and
+tell them to tap the row whose name matches the sticker on it (the names are on the private copy
+of the sticker table above; the app's picker shows the same advertised names as chrome's chooser,
+to be checked on a phone). two rows with the same name: the short code
 under the name tells them apart; hold the visitor's device closer, it moves to the top. on a real
 device the app has "switch device" (back to the picker) and "back to the twin": when the visitor is
 done, tap "back to the twin", then free the device as below. an empty list after about 10 seconds

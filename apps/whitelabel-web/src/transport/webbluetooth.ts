@@ -2,10 +2,11 @@
 // scan options, the platform scan services and a char-to-service lookup, all taken from the SDK:
 // no UUID is written here.
 
+import { matchAdvertisement, type RequestDeviceFilter } from "@moq1/sdk";
 import { msg, translate } from "../i18n";
 import { BaseTransport } from "./base";
 import { backoffDelay, DEFAULT_BACKOFF, type BackoffOptions } from "./backoff";
-import { TransportError, type ConnectionInfo, type FailureCode } from "./types";
+import { TransportError, type ConnectionInfo, type FailureCode, type TransportIdentity } from "./types";
 
 // Just the parts of the Web Bluetooth API this file uses (TypeScript's DOM lib does not ship it).
 interface BtCharacteristic {
@@ -26,21 +27,38 @@ interface BtServer {
   disconnect(): void;
   getPrimaryService(uuid: string): Promise<BtService>;
 }
+/** What Chrome's `advertisementreceived` event carries (the parts used here). */
+export interface BtAdvertisementEvent {
+  uuids?: readonly string[];
+  manufacturerData?: ReadonlyMap<number, DataView>;
+}
 interface BtDevice {
   name?: string;
   gatt?: BtServer;
+  /** Only in Chrome, and behind a flag in some versions: absent means "no advertisement to read". */
+  watchAdvertisements?(options?: { signal?: AbortSignal }): Promise<void>;
   addEventListener(type: "gattserverdisconnected", listener: () => void): void;
+  addEventListener(type: "advertisementreceived", listener: (ev: BtAdvertisementEvent) => void): void;
   removeEventListener(type: "gattserverdisconnected", listener: () => void): void;
-}
-export interface BluetoothLike {
-  requestDevice(options: {
-    filters: { services: string[] }[];
-    optionalServices: string[];
-  }): Promise<BtDevice>;
+  removeEventListener(type: "advertisementreceived", listener: (ev: BtAdvertisementEvent) => void): void;
 }
 
+/** One chooser filter: by service, or by manufacturer data (the shapes the SDK gives). */
+export type RequestFilter = RequestDeviceFilter;
+export interface RequestOptionsLike {
+  filters: RequestFilter[];
+  optionalServices: string[];
+}
+export interface BluetoothLike {
+  requestDevice(options: RequestOptionsLike): Promise<BtDevice>;
+}
+
+/** How long after the chooser the transport listens for the device's advertisement. Short on
+ *  purpose: the connect never waits longer than this for it. */
+export const ADVERTISEMENT_WAIT_MS = 1500;
+
 export interface WebBluetoothOptions {
-  requestOptions: { filters: { services: string[] }[]; optionalServices: string[] };
+  requestOptions: RequestOptionsLike;
   /** Platforms to try after connecting, to learn which one the device speaks. */
   platforms: readonly { id: string; services: readonly string[] }[];
   /** Service UUID that holds a characteristic UUID (from the specs). */
@@ -92,6 +110,8 @@ export class WebBluetoothTransport extends BaseTransport {
   private readonly subscribed = new Set<string>();
   private readonly listening = new WeakSet<BtCharacteristic>();
   private wantOpen = false;
+  /** Ends the running advertisement watch (see `startWatch`); null when none runs. */
+  private cancelWatch: (() => void) | null = null;
   /** Bumped by every connect() and disconnect(): work started under an older epoch is abandoned. */
   private epoch = 0;
   private attempt = 0;
@@ -121,13 +141,16 @@ export class WebBluetoothTransport extends BaseTransport {
       phase = "gatt";
       this.device = device;
       this.ident = { name: device.name };
+      this.startWatch(device, this.ident); // in parallel with GATT, never in front of it
       device.addEventListener("gattserverdisconnected", this.onGattDisconnected);
       this.wantOpen = true;
       await this.openGatt(epoch);
+      this.stopWatch();
     } catch (err) {
       // Closed or replaced meanwhile: whoever did that owns the state now; touch nothing.
       if (this.epoch !== epoch) throw new TransportError("cancelled", msg("err.connectionReplaced"));
       this.wantOpen = false;
+      this.stopWatch();
       this.detach();
       const code = failureOf(err, phase);
       this.setState({ status: "failed", failure: code, reason: describe(err) });
@@ -143,6 +166,7 @@ export class WebBluetoothTransport extends BaseTransport {
     const was = this.wantOpen || this.device !== null;
     this.epoch += 1;
     this.wantOpen = false;
+    this.stopWatch();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     const server = this.server;
@@ -184,6 +208,60 @@ export class WebBluetoothTransport extends BaseTransport {
   }
 
   // --- internals
+
+  /** Listen for the chosen device's advertisement while GATT connects, and put the category it
+   *  names (band or ring, by the 16-bit service) on `ident`. It never delays anything: the connect
+   *  does not wait for it, and it is stopped when GATT is ready, after `ADVERTISEMENT_WAIT_MS`, or
+   *  on disconnect. Browsers without `watchAdvertisements` (or with it off) give nothing; every
+   *  error is ignored. */
+  private startWatch(device: BtDevice, ident: TransportIdentity): void {
+    this.stopWatch();
+    if (typeof device.watchAdvertisements !== "function") return;
+    const control = new AbortController();
+    let done = false;
+    const stop = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        device.removeEventListener("advertisementreceived", onAdvertisement);
+      } catch {
+        // nothing to remove
+      }
+      try {
+        control.abort();
+      } catch {
+        // already stopped
+      }
+    };
+    const onAdvertisement = (ev: BtAdvertisementEvent) => {
+      if (done) return;
+      try {
+        const match = matchAdvertisement({ serviceUuids: ev.uuids, manufacturerData: ev.manufacturerData });
+        if (match?.category) {
+          ident.category = match.category;
+          stop();
+        }
+      } catch {
+        // an odd event: keep listening until the cap
+      }
+    };
+    const timer = setTimeout(stop, ADVERTISEMENT_WAIT_MS);
+    this.cancelWatch = stop;
+    try {
+      device.addEventListener("advertisementreceived", onAdvertisement);
+      Promise.resolve(device.watchAdvertisements({ signal: control.signal })).catch(stop);
+    } catch {
+      stop();
+    }
+  }
+
+  /** End the advertisement watch now: timer, listener and the browser's scan. */
+  private stopWatch(): void {
+    const cancel = this.cancelWatch;
+    this.cancelWatch = null;
+    cancel?.();
+  }
 
   private detach(): void {
     this.device?.removeEventListener("gattserverdisconnected", this.onGattDisconnected);

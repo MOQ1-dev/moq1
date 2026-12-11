@@ -10,13 +10,21 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 NotifyCallback = Callable[[str, bytes], None]  # (characteristic uuid, data)
 DisconnectCallback = Callable[[str], None]  # (reason)
 
 
 class BleError(Exception):
-    """A Bluetooth problem: adapter off, permission denied, not found, not connected, timeout."""
+    """A Bluetooth problem: adapter off, permission denied, not found, not connected, timeout.
+
+    ``detail`` is extra text for a person at a terminal that may hold device-supplied strings
+    (advertised names). It is shown in text mode only, never put into JSON output."""
+
+    def __init__(self, message: str = "", detail: str | None = None):
+        super().__init__(message)
+        self.detail = detail
 
 
 @dataclass
@@ -27,7 +35,14 @@ class Found:
     name: str | None
     rssi: int | None
     service_uuids: list[str] = field(default_factory=list)
-    matches: bool = False  # advertises the service UUID the scan asked for
+    matches: bool = False  # the advertisement fits the spec's discovery rules
+    # what the advertisement carried, so the session can classify it against the spec
+    manufacturer_data: dict[int, bytes] = field(default_factory=dict)
+    category: str | None = None  # "band" or "ring" when the advertised 16-bit service says so
+    matched_by: list[str] = field(default_factory=list)  # "service", "manufacturer_data", ...
+    # the client's own handle for connecting (a bleak BLEDevice); never serialised
+    handle: Any = field(default=None, repr=False, compare=False)
+    fresh: bool = False  # came from `BleClient.find`: just sighted, connect through it at once
 
     def to_dict(self) -> dict:
         return {
@@ -36,6 +51,8 @@ class Found:
             "rssi": self.rssi,
             "service_uuids": list(self.service_uuids),
             "matches": self.matches,
+            "category": self.category,
+            "matched_by": list(self.matched_by),
         }
 
 
@@ -46,11 +63,23 @@ class BleClient(ABC):
 
     @abstractmethod
     async def scan(self, timeout: float, service_uuid: str | None) -> list[Found]:
-        """Advertisements seen within ``timeout`` s; ``matches`` set for ``service_uuid``."""
+        """Advertisements seen within ``timeout`` s, with their service uuids, manufacturer data
+        and the client's connect handle. ``matches`` is only a hint here (``service_uuid`` seen);
+        the session classifies every advertisement against the spec."""
 
     @abstractmethod
-    async def connect(self, address: str, timeout: float) -> None:
-        """Connect to ``address``; raises ``BleError`` on failure."""
+    async def find(
+        self, predicate: Callable[[Found], bool], timeout: float, service_uuid: str | None = None
+    ) -> Found | None:
+        """The first advertisement the predicate accepts, in a single scan that stops there;
+        None when none was seen within ``timeout`` s. The result is marked ``fresh``."""
+
+    @abstractmethod
+    async def connect(self, found: Found, timeout: float) -> None:
+        """Connect to a device from a scan that just ran; raises ``BleError`` on failure.
+
+        Always pass the ``Found`` of a fresh scan: on macOS the address is an identifier that
+        changes between scans, so the scan's own handle is what connects."""
 
     @abstractmethod
     async def disconnect(self) -> None:

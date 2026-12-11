@@ -141,10 +141,14 @@ uvx --from ".[android]" moq1 twin ring-qc-01 --android --json
   emulator. the module itself imports without bumble.
 - `--netsim SPEC` is a bumble transport spec (default `android-netsim`). the twin adds
   `name=<device id>` so netsim lists the chip by device id, unless the spec already has a name.
-- it advertises the flags, the uart service UUID (the service of the default framing's write
-  characteristic) and, in the scan response, the local name `<device id> (simulated)`, cut to fit
-  31 bytes. the address is a random static address derived from the device id: stable across
-  runs, and different for the band and the ring, so both can run at once.
+- it advertises like a real unit, with everything taken from the spec's `advertising` section:
+  the flags, the 16-bit service of the device's category (band or ring) and manufacturer data
+  (the company id, the listed prefix, 4 bytes derived from the device id and the last two bytes
+  of the address). the 128-bit uart service is not advertised: it would not fit next to them in
+  31 bytes, and real units do not advertise it either (it is there once connected). the scan
+  response carries the local name `<device id> (simulated)`, cut to fit 31 bytes. the address is a
+  random static address derived from the device id: stable across runs, and different for the
+  band and the ring, so both can run at once.
 - the GATT server has every service and characteristic of the merged spec. write characteristics
   accept write and write without response and go to `host.write`; notify characteristics are
   pushed to subscribed centrals only; read characteristics are answered by `host.read` (an ATT

@@ -121,9 +121,10 @@ def _readme_text(root: Path, devices: list[tuple[Path, dict[str, Any]]]) -> str 
 
 
 def _verified_count(spec: dict[str, Any]) -> int:
-    """Number of spec objects whose confidence is `verified`."""
+    """Number of protocol objects whose confidence is `verified` (the advertisement, seen on a
+    real unit, proves nothing about the bytes it answers, so it is not counted)."""
     n = 0
-    stack: list[Any] = [spec]
+    stack: list[Any] = [{k: v for k, v in spec.items() if k != "advertising"}]
     while stack:
         obj = stack.pop()
         if isinstance(obj, dict):

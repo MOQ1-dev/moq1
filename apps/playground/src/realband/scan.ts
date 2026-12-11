@@ -20,7 +20,7 @@ export function scanOptions(deviceId: DeviceId, everyDevice: boolean): RequestOp
   const base = requestDeviceOptions(platformOf(deviceId));
   if (!everyDevice) return base;
   const services = new Set<string>(base.optionalServices);
-  for (const f of base.filters) for (const s of f.services) services.add(s);
+  for (const f of base.filters) if ("services" in f) for (const s of f.services) services.add(s);
   for (const svc of deviceSpec(deviceId).gatt.services) services.add(svc.uuid.toLowerCase());
   return { acceptAllDevices: true, optionalServices: [...services] };
 }

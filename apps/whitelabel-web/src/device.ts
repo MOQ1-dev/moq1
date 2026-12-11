@@ -10,6 +10,7 @@ import {
   createCodec,
   deviceCapabilities,
   deviceSpec,
+  devicesOfCategory,
   identifyDevice,
   platformSpec,
   type CapabilityId,
@@ -25,7 +26,7 @@ import type { Transport, TransportIdentity, TransportKind } from "./transport/ty
 export type Resolution =
   | { kind: "device"; deviceId: DeviceId; platform: PlatformId; via: "twin" | "identify" | "sole-device" | "picked" }
   /** Several devices of the platform fit: ask the user. */
-  | { kind: "pick"; platform: PlatformId; candidates: DeviceId[] }
+  | { kind: "pick"; platform: PlatformId; candidates: DeviceId[]; preferred?: DeviceId }
   /** Platform known, device not: only platform-level commands are used. */
   | { kind: "platform"; platform: PlatformId; note: Message }
   | { kind: "none"; note: Message };
@@ -51,7 +52,7 @@ function isPlatform(id: string | undefined): id is PlatformId {
 
 /** Decide which device spec to use. Simulated: the device the twin runs. Real: the identify rules
  *  of the specs; if nothing matches, the platform's only device, else the user picks. */
-export function resolveDevice(kind: TransportKind, identity: TransportIdentity): Resolution {
+export function resolveDevice(kind: TransportKind, identity: TransportIdentity, brandDevice?: string): Resolution {
   const platform = isPlatform(identity.platform)
     ? identity.platform
     : PLATFORM_IDS.length === 1
@@ -80,7 +81,13 @@ export function resolveDevice(kind: TransportKind, identity: TransportIdentity):
   if (devices.length === 1 && devices[0]) {
     return { kind: "device", deviceId: devices[0], platform, via: "sole-device" };
   }
-  if (devices.length > 1) return { kind: "pick", platform, candidates: [...devices] };
+  if (devices.length > 1) {
+    // the advertisement named a category: start the picker on a device of it (still a pick, not a guess)
+    // when the brand/config device already has that category keep it, else the first device of it
+    const ofCategory: readonly string[] = identity.category ? devicesOfCategory(platform, identity.category) : [];
+    const preferred = (brandDevice !== undefined && ofCategory.includes(brandDevice) ? brandDevice : ofCategory[0]) as DeviceId | undefined;
+    return { kind: "pick", platform, candidates: [...devices], ...(preferred ? { preferred } : {}) };
+  }
   return { kind: "platform", platform, note: msg("device.platformOnly", { platform }) };
 }
 

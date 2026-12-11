@@ -33,10 +33,73 @@ class RegistryTest {
         val uart = services.first { it.name == "uart" }
         val scan = Moq1Sdk.scanFilter(PlatformIds.QC_WIRELESS)
         assertEquals(listOf(uart.uuid.lowercase()), scan.services)
+        // after connecting, every service of the platform may be used (the platform service included)
+        assertTrue(scan.optionalServices.containsAll(services.map { it.uuid.lowercase() }))
+    }
+
+    // --- advertising
+
+    private val bandService = "0000fe00-0000-1000-8000-00805f9b34fb"
+    private val ringService = "0000fee7-0000-1000-8000-00805f9b34fb"
+    private val platformService = "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e"
+    private val realManufacturerData = mapOf(0x1234 to byteArrayOf(0xFE.toByte(), 0xE7.toByte(), 1, 2, 3, 4, 5, 6))
+
+    @Test
+    fun theScanFilterCarriesWhatRealUnitsAdvertise() {
+        val scan = Moq1Sdk.scanFilter(PlatformIds.QC_WIRELESS)
+        assertFalse(scan.platformServiceAdvertised)
+        assertEquals(listOf(platformService), scan.services.map { it.lowercase() }.filter { it.startsWith("6e40fff0") })
+        assertEquals(1, scan.manufacturerData.size)
+        val m = scan.manufacturerData.single()
+        assertEquals(0x1234, m.companyIdentifier)
+        assertEquals(listOf(0xFE, 0xE7), m.dataPrefix)
+        assertEquals(listOf(0xFE.toByte(), 0xE7.toByte()), m.prefixBytes().toList())
         assertEquals(
-            services.filter { it.name != "uart" }.map { it.uuid.lowercase() },
-            scan.optionalServices.take(services.size - 1),
+            setOf(CategoryService(bandService, "band"), CategoryService(ringService, "ring")),
+            scan.categoryServices.toSet(),
         )
+    }
+
+    @Test
+    fun aBandAdvertisingFe00IsABand() {
+        val match = Moq1Sdk.matchAdvertisement(listOf(bandService.uppercase()))!!
+        assertEquals(PlatformIds.QC_WIRELESS, match.platform)
+        assertEquals(listOf("categoryService"), match.matchedBy)
+        assertEquals("band", match.category)
+        assertEquals(listOf(DeviceIds.BAND_QC_01), match.devices)
+    }
+
+    @Test
+    fun aRingAdvertisingFee7IsARing() {
+        val match = Moq1Sdk.matchAdvertisement(listOf(ringService), realManufacturerData)!!
+        assertEquals(listOf("manufacturerData", "categoryService"), match.matchedBy)
+        assertEquals("ring", match.category)
+        assertEquals(listOf(DeviceIds.RING_QC_01), match.devices)
+        assertEquals(listOf(DeviceIds.RING_QC_01), Moq1Sdk.devicesOfCategory(PlatformIds.QC_WIRELESS, "ring"))
+    }
+
+    @Test
+    fun manufacturerDataAloneMatchesWithoutACategory() {
+        val match = Moq1Sdk.matchAdvertisement(emptyList(), realManufacturerData)!!
+        assertEquals(listOf("manufacturerData"), match.matchedBy)
+        assertNull(match.category)
+        assertEquals(emptyList<String>(), match.devices)
+    }
+
+    @Test
+    fun aWrongCompanyOrPrefixDoesNotMatch() {
+        assertNull(Moq1Sdk.matchAdvertisement(emptyList(), mapOf(0x4321 to byteArrayOf(0xFE.toByte(), 0xE7.toByte(), 1))))
+        assertNull(Moq1Sdk.matchAdvertisement(emptyList(), mapOf(0x1234 to byteArrayOf(0xFE.toByte(), 0x00, 1))))
+        assertNull(Moq1Sdk.matchAdvertisement(emptyList(), mapOf(0x1234 to byteArrayOf(0xFE.toByte()))))
+        assertNull(Moq1Sdk.matchAdvertisement(listOf("0000180a-0000-1000-8000-00805f9b34fb")))
+        assertNull(Moq1Sdk.matchAdvertisement(listOf(bandService), platformId = "nope"))
+    }
+
+    @Test
+    fun thePlatformServiceAloneMatchesByService() {
+        val match = Moq1Sdk.matchAdvertisement(listOf(platformService))!!
+        assertEquals(listOf("service"), match.matchedBy)
+        assertNull(match.category)
     }
 
     @Test

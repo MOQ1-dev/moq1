@@ -25,7 +25,7 @@ Wellness smart ring: heart rate, HRV, SpO2, skin temperature, steps, sleep, batt
 
 ## confidence
 
-> **nothing in this spec is verified yet.** no field has been proven on a real device. treat every byte below as a claim from its sources.
+> **no command, field or framing in this spec is verified yet.** no byte has been proven on a real device. treat every byte below as a claim from its sources.
 
 - `verified`: proven on the real device
 - `vendor-doc`: stated in the maker's or SDK vendor's documents
@@ -47,6 +47,22 @@ every field lists its sources by id (see the sources table at the end).
 | `device_information` | | `0000180a-0000-1000-8000-00805f9b34fb` | | `vendor-doc` | `community-client`, `vendor-sdk-android-code` |
 | | `firmware_revision` | `00002a26-0000-1000-8000-00805f9b34fb` | read | `vendor-doc` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code` |
 | | `hardware_revision` | `00002a27-0000-1000-8000-00805f9b34fb` | read | `vendor-doc` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code` |
+
+## advertising
+
+What a real unit puts in its advertisement, seen on one band and two rings. None of them advertises the uart service (6e40fff0) in its advertisement; it shows up only after connecting, together with big_data and device_information. So a scan filter must match the manufacturer data or the 16-bit service below, and an app must list the platform's services as optional services to use them once connected. The twin advertises the same way (and keeps the uart service too).
+
+| what | value | confidence | sources |
+|---|---|---|---|
+| platform service in the advertisement | no (request it as optional) | `verified` | `hardware-day` |
+| manufacturer data | company `0x1234`, payload starts `FE E7` | `verified` | `hardware-day` |
+| 16-bit service, band | `0000fe00-0000-1000-8000-00805f9b34fb` | `verified` | `hardware-day` |
+| 16-bit service, ring | `0000fee7-0000-1000-8000-00805f9b34fb` | `verified` | `hardware-day` |
+| local name | A model prefix, an underscore and 4 hex digits, the last two bytes of the device address. The band's prefix and the rings' prefix differ, but they are model codes, so the spec does not list them; tell band from ring by the advertised 16-bit service. | `verified` | `hardware-day` |
+
+- Company id 0x1234 (4660), payload FE E7 followed by 6 bytes ending in the last two bytes of the device address (the 4 hex digits of the advertised name). Seen on all three units.
+- The 16-bit service FE00, advertised by the band. Seen on one band only: likely the rule for every band of this platform, not proven for all of them.
+- The 16-bit service FEE7, advertised by both rings (the band exposes a FEE7 GATT service after connecting, but does not advertise it). Seen on two rings: likely the rule for every ring of this platform, not proven for all of them.
 
 ## framing
 
@@ -161,6 +177,7 @@ error flag: mask 0x80 (confidence **unknown (unconfirmed)**, sources `community-
 | `community-api-notes` | community | Community BLE API notes (colmi.puxtril.com) | [https://colmi.puxtril.com](https://colmi.puxtril.com) |
 | `community-client` | community | colmi_r02_client, open-source Python client and protocol notes | [https://github.com/tahnok/colmi_r02_client](https://github.com/tahnok/colmi_r02_client) |
 | `community-gadgetbridge` | community | Gadgetbridge support for this protocol family (GitHub mirror, devices/colmi) | [https://github.com/Freeyourgadget/Gadgetbridge](https://github.com/Freeyourgadget/Gadgetbridge) |
+| `hardware-day` | verification | Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes) | private, not redistributed |
 | `vendor-ring-guide` | vendor-doc | SDK platform vendor ring guide, touch control, device support and temperature sections (private copy, not redistributed) | private, not redistributed |
 | `vendor-sdk-android` | vendor-doc | SDK platform vendor Android SDK guide and sample app (private copy, not redistributed) | private, not redistributed |
 | `vendor-sdk-android-code` | vendor-doc | SDK platform vendor Android SDK package (private copy, not redistributed) | private, not redistributed |

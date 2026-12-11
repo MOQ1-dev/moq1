@@ -42,7 +42,58 @@ export const PLATFORM_SPECS = {
         "title": "SDK platform vendor Android SDK package (private copy, not redistributed)",
         "description": "The vendor's Android SDK package for this protocol family. Used for facts only (command ids, offsets, values); no vendor code or text is included or redistributed. Cited by the role of the part that states a fact. Written for the vendor's ring products; the band is assumed to share it.",
         "private": true
+      },
+      "hardware-day": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
+        "private": true
       }
+    },
+    "advertising": {
+      "description": "What a real unit puts in its advertisement, seen on one band and two rings. None of them advertises the uart service (6e40fff0) in its advertisement; it shows up only after connecting, together with big_data and device_information. So a scan filter must match the manufacturer data or the 16-bit service below, and an app must list the platform's services as optional services to use them once connected. The twin advertises the same way (and keeps the uart service too).",
+      "platform_service_advertised": false,
+      "local_name": {
+        "description": "A model prefix, an underscore and 4 hex digits, the last two bytes of the device address. The band's prefix and the rings' prefix differ, but they are model codes, so the spec does not list them; tell band from ring by the advertised 16-bit service.",
+        "confidence": "verified",
+        "source": [
+          "hardware-day"
+        ]
+      },
+      "manufacturer_data": [
+        {
+          "company_id": 4660,
+          "data_prefix": "FE E7",
+          "description": "Company id 0x1234 (4660), payload FE E7 followed by 6 bytes ending in the last two bytes of the device address (the 4 hex digits of the advertised name). Seen on all three units.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "services": [
+        {
+          "uuid": "0000fe00-0000-1000-8000-00805f9b34fb",
+          "category": "band",
+          "description": "The 16-bit service FE00, advertised by the band. Seen on one band only: likely the rule for every band of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        },
+        {
+          "uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+          "category": "ring",
+          "description": "The 16-bit service FEE7, advertised by both rings (the band exposes a FEE7 GATT service after connecting, but does not advertise it). Seen on two rings: likely the rule for every ring of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "confidence": "verified",
+      "source": [
+        "hardware-day"
+      ]
     },
     "gatt": {
       "services": [
@@ -2910,6 +2961,11 @@ export const DEVICE_SPECS = {
         "description": "The vendor's Android SDK package for this protocol family. Used for facts only (command ids, offsets, values); no vendor code or text is included or redistributed. Cited by the role of the part that states a fact. Written for the vendor's ring products; the band is assumed to share it.",
         "private": true
       },
+      "hardware-day": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
+        "private": true
+      },
       "vendor-user-manual": {
         "kind": "vendor-doc",
         "title": "Band maker user manual (private copy, not redistributed)",
@@ -2920,6 +2976,52 @@ export const DEVICE_SPECS = {
         "title": "Band maker product catalogue, page for this band (private copy)",
         "private": true
       }
+    },
+    "advertising": {
+      "description": "What a real unit puts in its advertisement, seen on one band and two rings. None of them advertises the uart service (6e40fff0) in its advertisement; it shows up only after connecting, together with big_data and device_information. So a scan filter must match the manufacturer data or the 16-bit service below, and an app must list the platform's services as optional services to use them once connected. The twin advertises the same way (and keeps the uart service too).",
+      "platform_service_advertised": false,
+      "local_name": {
+        "description": "A model prefix, an underscore and 4 hex digits, the last two bytes of the device address. The band's prefix and the rings' prefix differ, but they are model codes, so the spec does not list them; tell band from ring by the advertised 16-bit service.",
+        "confidence": "verified",
+        "source": [
+          "hardware-day"
+        ]
+      },
+      "manufacturer_data": [
+        {
+          "company_id": 4660,
+          "data_prefix": "FE E7",
+          "description": "Company id 0x1234 (4660), payload FE E7 followed by 6 bytes ending in the last two bytes of the device address (the 4 hex digits of the advertised name). Seen on all three units.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "services": [
+        {
+          "uuid": "0000fe00-0000-1000-8000-00805f9b34fb",
+          "category": "band",
+          "description": "The 16-bit service FE00, advertised by the band. Seen on one band only: likely the rule for every band of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        },
+        {
+          "uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+          "category": "ring",
+          "description": "The 16-bit service FEE7, advertised by both rings (the band exposes a FEE7 GATT service after connecting, but does not advertise it). Seen on two rings: likely the rule for every ring of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "confidence": "verified",
+      "source": [
+        "hardware-day"
+      ]
     },
     "gatt": {
       "services": [
@@ -5843,11 +5945,62 @@ export const DEVICE_SPECS = {
         "description": "The vendor's Android SDK package for this protocol family. Used for facts only (command ids, offsets, values); no vendor code or text is included or redistributed. Cited by the role of the part that states a fact. Written for the vendor's ring products; the band is assumed to share it.",
         "private": true
       },
+      "hardware-day": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
+        "private": true
+      },
       "vendor-ring-guide": {
         "kind": "vendor-doc",
         "title": "SDK platform vendor ring guide, touch control, device support and temperature sections (private copy, not redistributed)",
         "private": true
       }
+    },
+    "advertising": {
+      "description": "What a real unit puts in its advertisement, seen on one band and two rings. None of them advertises the uart service (6e40fff0) in its advertisement; it shows up only after connecting, together with big_data and device_information. So a scan filter must match the manufacturer data or the 16-bit service below, and an app must list the platform's services as optional services to use them once connected. The twin advertises the same way (and keeps the uart service too).",
+      "platform_service_advertised": false,
+      "local_name": {
+        "description": "A model prefix, an underscore and 4 hex digits, the last two bytes of the device address. The band's prefix and the rings' prefix differ, but they are model codes, so the spec does not list them; tell band from ring by the advertised 16-bit service.",
+        "confidence": "verified",
+        "source": [
+          "hardware-day"
+        ]
+      },
+      "manufacturer_data": [
+        {
+          "company_id": 4660,
+          "data_prefix": "FE E7",
+          "description": "Company id 0x1234 (4660), payload FE E7 followed by 6 bytes ending in the last two bytes of the device address (the 4 hex digits of the advertised name). Seen on all three units.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "services": [
+        {
+          "uuid": "0000fe00-0000-1000-8000-00805f9b34fb",
+          "category": "band",
+          "description": "The 16-bit service FE00, advertised by the band. Seen on one band only: likely the rule for every band of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        },
+        {
+          "uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+          "category": "ring",
+          "description": "The 16-bit service FEE7, advertised by both rings (the band exposes a FEE7 GATT service after connecting, but does not advertise it). Seen on two rings: likely the rule for every ring of this platform, not proven for all of them.",
+          "confidence": "verified",
+          "source": [
+            "hardware-day"
+          ]
+        }
+      ],
+      "confidence": "verified",
+      "source": [
+        "hardware-day"
+      ]
     },
     "gatt": {
       "services": [

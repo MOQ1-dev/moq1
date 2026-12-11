@@ -135,6 +135,43 @@ def all_confidences(obj: Any) -> set[str]:
     return out
 
 
+def _advertising_md(adv: dict[str, Any] | None) -> list[str]:
+    """The "advertising" section of protocol.md: what a scan filter can match."""
+    if not adv:
+        return []
+    L = ["## advertising", "", one_line(adv["description"]), ""]
+    L += [
+        "| what | value | confidence | sources |",
+        "|---|---|---|---|",
+        f"| platform service in the advertisement | "
+        f"{'yes' if adv['platform_service_advertised'] else 'no (request it as optional)'} "
+        f"| {conf_md(adv)} | {src_md(adv)} |",
+    ]
+    for m in adv.get("manufacturer_data", []):
+        L.append(
+            f"| manufacturer data | company `0x{m['company_id']:04X}`, payload starts "
+            f"`{hexdump(m['data_prefix'])}` | {conf_md(m)} | {src_md(m)} |"
+        )
+    for s in adv.get("services", []):
+        L.append(
+            f"| 16-bit service, {s['category']} | `{s['uuid']}` | {conf_md(s)} | {src_md(s)} |"
+        )
+    name = adv.get("local_name")
+    if name:
+        L.append(f"| local name | {cell(name['description'])} | {conf_md(name)} | {src_md(name)} |")
+    notes = [m for m in adv.get("manufacturer_data", []) if m.get("description")]
+    notes += [s for s in adv.get("services", []) if s.get("description")]
+    L.append("")
+    L += [f"- {one_line(n['description'])}" for n in notes]
+    return L + ([""] if notes else [])
+
+
+def protocol_confidences(spec: dict[str, Any]) -> set[str]:
+    """Confidences of the protocol (gatt, framing, commands, fields), without the advertisement:
+    a unit seen advertising proves nothing about the bytes it answers."""
+    return all_confidences({k: v for k, v in spec.items() if k != "advertising"})
+
+
 def all_conflicts(obj: Any, label: str = "") -> list[tuple[str, dict[str, Any]]]:
     """Every object under ``obj`` that carries a ``conflict``, with a readable label."""
     out: list[tuple[str, dict[str, Any]]] = []
@@ -260,10 +297,11 @@ def render_command(spec: dict[str, Any], cmd: dict[str, Any], plat: str, dev: st
         "[protocol.md](../protocol.md).",
         "",
     ]
-    if "verified" not in all_confidences(spec):
+    if "verified" not in protocol_confidences(spec):
         L += [
-            "> **nothing in this spec is verified on a real device yet.** values marked "
-            "**unknown (unconfirmed)** are disputed or unsourced; do not depend on them silently.",
+            "> **no command or field in this spec is verified on a real device yet.** "
+            "values marked **unknown (unconfirmed)** are disputed or unsourced; "
+            "do not depend on them silently.",
             "",
         ]
     L += [one_line(cmd["summary"]), ""]
@@ -510,10 +548,10 @@ def render_protocol_md(spec: dict[str, Any], plat: str, dev: str) -> str:
             )
         L.append("")
     L += ["## confidence", ""]
-    if "verified" not in all_confidences(spec):
+    if "verified" not in protocol_confidences(spec):
         L += [
-            "> **nothing in this spec is verified yet.** no field has been proven on a real "
-            "device. treat every byte below as a claim from its sources.",
+            "> **no command, field or framing in this spec is verified yet.** no byte has been "
+            "proven on a real device. treat every byte below as a claim from its sources.",
             "",
         ]
     L += [f"- `{k}`: {v}" for k, v in LEVELS] + [""]
@@ -532,7 +570,8 @@ def render_protocol_md(spec: dict[str, Any], plat: str, dev: str) -> str:
                 f"| | `{ch['name']}` | `{ch['uuid']}` | {ch['role']} "
                 f"| {conf_md(ch)} | {src_md(ch)} |"
             )
-    L += ["", "## framing", ""]
+    L += [""] + _advertising_md(spec.get("advertising"))
+    L += ["## framing", ""]
     for name in sorted(spec["framings"]):
         L += _framing_md(name, spec["framings"][name], name == spec["default_framing"])
     for title, key in (("commands", "commands"), ("notifications", "notifications")):
@@ -622,8 +661,8 @@ def render_protocol_txt(spec: dict[str, Any], plat: str, dev: str) -> str:
         f"SUMMARY {one_line(spec['summary'])}",
         "CONF verified > vendor-doc|community > unknown",
     ]
-    if "verified" not in all_confidences(spec):
-        L.append("WARNING nothing in this spec is verified yet")
+    if "verified" not in protocol_confidences(spec):
+        L.append("WARNING no command, field or framing in this spec is verified yet")
     if spec.get("features"):
         L.append(f"FEATURES {','.join(spec['features'])}")
     for s in spec.get("sensors", []):
@@ -637,6 +676,24 @@ def render_protocol_txt(spec: dict[str, Any], plat: str, dev: str) -> str:
             L.append(
                 f"  CHAR {ch['name']} {ch['uuid']} role={ch['role']} conf={conf(ch)} "
                 f"src={src_txt(ch)}"
+            )
+    adv = spec.get("advertising")
+    if adv:
+        L.append(
+            f"ADVERTISING platform_service_advertised="
+            f"{'yes' if adv['platform_service_advertised'] else 'no'} "
+            f"conf={conf(adv)} src={src_txt(adv)}"
+        )
+        for m in adv.get("manufacturer_data", []):
+            L.append(
+                f"  MANUFACTURER company=0x{m['company_id']:04X} "
+                f"prefix={''.join(m['data_prefix'].split()).upper()} "
+                f"conf={conf(m)} src={src_txt(m)}"
+            )
+        for s in adv.get("services", []):
+            L.append(
+                f"  ADV_SERVICE {s['uuid']} category={s['category']} "
+                f"conf={conf(s)} src={src_txt(s)}"
             )
     for name in sorted(spec["framings"]):
         fr = spec["framings"][name]
