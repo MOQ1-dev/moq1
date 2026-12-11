@@ -694,7 +694,7 @@ class RealTarget(Target):
         self.spec = spec
         self.codec = Codec(spec)
         self.text_names = text_field_names(spec) | {"firmware", "hardware"}
-        self.advertised_name: str | None = None
+        self.name_shown: Any = None
         self.sim_name = name  # loopback only: the advertised name to inject
         self.address = address
         self.sim = sim
@@ -726,7 +726,9 @@ class RealTarget(Target):
         except (BleError, ValueError) as e:
             raise TargetError(f"cannot connect: {e}") from e
         self.address = found.address
-        self.advertised_name = found.name
+        # a device of the family shows its friendly name (stand name map), never its advertised
+        # name; anything else its advertised name, marked as untrusted
+        self.name_shown = found.label if found.matches else untrusted(found.name, "device")
         await self._initial_reads()
 
     async def _initial_reads(self, wait: float = 2.0) -> None:
@@ -763,7 +765,7 @@ class RealTarget(Target):
             "connected": connected,
             "link_up": connected,
             "address": self.address,
-            "name": untrusted(self.advertised_name, "device"),
+            "name": self.name_shown,
             "state": wrap_values(to_jsonable(self.session.state), self.text_names),
         }
         if self.notes:

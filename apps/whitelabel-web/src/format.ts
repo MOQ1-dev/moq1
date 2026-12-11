@@ -6,6 +6,14 @@ import { fmtDate, fmtDateTime, t } from "./i18n";
 
 export { fmtDate as formatDate, fmtDateTime as formatDateTime };
 
+/** What the live heart-rate number shows. The first reading after a start takes about 30 s and
+ *  the answers before it carry 0, so while the measurement runs and no value above 0 has come,
+ *  it says so instead of showing a zero or a dash. With no measurement running: a dash. */
+export function heartRateText(value: number | null, running: boolean): string {
+  if (value !== null && value > 0) return String(value);
+  return running ? t("live.warmup") : "--";
+}
+
 /** 3725000 ms -> "1:02:05"; 65000 ms -> "1:05". */
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));

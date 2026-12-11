@@ -2,7 +2,8 @@
 # Devices `extends: qc-wireless` and add or override only what differs.
 # Schema: twin/spec/device.schema.json. Check with `moq1 validate`.
 # Every fact carries `confidence` (verified | community | vendor-doc | unknown) and `source`
-# (keys of `sources:` below). Nothing here is `verified` until the real-device bridge proves it.
+# (keys of `sources:` below). Protocol facts become `verified` only through a device's
+# `verified:` block, written by the real-device bridge.
 # Provenance: documented from the cited community projects and the vendor's private SDK material,
 # read for facts and written in our own words; no vendor code or text is included or
 # redistributed. Testing against a real unit's Bluetooth traffic comes next (`moq1 device verify`).
@@ -59,6 +60,12 @@ sources:
     title: >-
       Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two
       rings from the Mac (private notes)
+    private: true
+  hardware-day-sessions:
+    kind: verification
+    title: >-
+      Hardware day 2026-12-11, `moq1 device verify` and `moq1 device record` on one band and one
+      ring from the Mac (reports under each device's verification folder; captures private)
     private: true
 
 advertising:
@@ -301,6 +308,16 @@ commands:
         confidence: vendor-doc
         source: [community-client, community-gadgetbridge, vendor-sdk-android-code]
         vendor_ref: "Android SDK set-time request (fields from the phone's default calendar, local time zone)"
+      - when: answer seen on real devices
+        behaviour: >-
+          A band and a ring each sent "2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23" (command
+          byte 0x2F, not in this spec) right after a set_time request, then the set_time answer
+          (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known:
+          set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01
+          answer.
+        value: 0x2F
+        confidence: unknown
+        source: [hardware-day-sessions]
     confidence: vendor-doc
     source: [community-client, community-api-notes, community-gadgetbridge, vendor-sdk-ios, vendor-sdk-android, vendor-sdk-android-code]
     vendor_ref: "Android SDK constants (set-time id 0x01), set-time request, set-time answer parser; iOS guide §3.1"
@@ -348,9 +365,9 @@ commands:
     id: 0x10
     summary: Flash the device's light twice. No answer.
     description: >-
-      The command byte is disputed: the community client sends 0x10, the community API notes list
-      0x0F. The client's value is used here; which one this band accepts is unknown. The vendor
-      SDKs have no blink call at all (the nearest is a vibration on pairing).
+      The community client sends 0x10, the community API notes list 0x0F. On hardware day a
+      person watched the light: a band flashed for both bytes, a ring only for 0x10. Use 0x10.
+      The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).
     direction: app-to-device
     request:
       fields: []
@@ -365,12 +382,14 @@ commands:
         source: [community-client]
     edge_cases:
       - when: command byte 0x0F
-        behaviour: The community API notes list 0x0F for blink. The twin uses 0x10 and ignores 0x0F.
+        behaviour: >-
+          The community API notes list 0x0F for blink. A real band flashed for 0x0F too; a real
+          ring did not. Both answered 0x0F with the error flag set (0x8F). The twin uses 0x10 and ignores 0x0F.
         value: 0x0F
         confidence: unknown
-        source: [community-api-notes]
+        source: [community-api-notes, hardware-day-sessions]
     confidence: unknown
-    source: [community-client, community-api-notes]
+    source: [community-client, community-api-notes, hardware-day-sessions]
 
   - name: reboot
     id: 0x08
@@ -491,9 +510,26 @@ commands:
         confidence: unknown
         source: [community-client]
       - when: not worn
-        behaviour: Answers carry error_code 1 and value 0.
+        behaviour: >-
+          Answers carry error_code 1 and value 0. Seen on a band and a ring lying off the wrist
+          (error_code 1 once, then 0 with value 0).
         confidence: community
-        source: [community-gadgetbridge]
+        source: [community-gadgetbridge, hardware-day-sessions]
+      - when: first answers after a start
+        behaviour: >-
+          On real devices the first answers carry value 0 for a while: the first non-zero heart
+          rate came about 26 s after the start on a band and on a ring. Show "measuring" until
+          then, not a zero.
+        confidence: unknown
+        source: [hardware-day-sessions]
+      - when: error answer to the first start
+        behaviour: >-
+          A ring once answered the first heart-rate start with "9E EE 00 00 00 00 00 00 00 00 00
+          00 00 00 00 8C" (the keep-alive byte 0x1E with the error flag set); a start a minute
+          later streamed normally. What the error means is not known. Clients retry the start
+          once, about 2 s later.
+        confidence: unknown
+        source: [hardware-day-sessions]
     confidence: vendor-doc
     source: [community-client, community-api-notes, community-gadgetbridge, vendor-sdk-ios, vendor-sdk-android, vendor-sdk-android-code]
     vendor_ref: "Android SDK constants (start id 0x69), measurement request, measurement answer parser; Android guide p.22-24"
@@ -1178,6 +1214,16 @@ notifications:
           confidence: vendor-doc
           source: [vendor-sdk-ios]
           vendor_ref: "iOS SDK enum header (device report enum, HRV 0x2B)"
+        - kind: ring_report_3e
+          match: {offset: 1, equals: 0x3E}
+          description: >-
+            Seen on a real ring right after a battery request, before the battery answer (0x03),
+            which followed and decoded: "73 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 B1". The
+            payload was all zeros; its meaning is not known and no source names it. The band
+            never sent it. Clients ignore it.
+          fields: []
+          confidence: unknown
+          source: [hardware-day-sessions]
     examples:
       - name: battery 80 percent, charging
         response: ["73 0C 50 01 00 00 00 00 00 00 00 00 00 00 00 D0"]

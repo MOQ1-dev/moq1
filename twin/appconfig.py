@@ -515,8 +515,8 @@ then open `http://localhost:5173/?lang={lang}`.
 ## what is simulated
 
 the twin is a simulator: every heart rate, step count and night of sleep you see is made up.
-nothing in the device specs is verified on a real band yet, so the fields this app uses have a
-confidence below `verified` (the app shows it for the ones that matter).
+only a few commands in the device specs are verified on a real band and ring so far, so most
+fields this app uses have a confidence below `verified` (the app shows it for the ones that matter).
 
 ## connect a real device
 
@@ -525,8 +525,8 @@ the browser's own chooser opens. if the device does not connect, the app goes ba
 itself. web bluetooth needs a secure page: `http://localhost:5173` is one, a plain `http://`
 address on your network is not. on an android phone, forward the port over usb: open
 `chrome://inspect/#devices` on the laptop, add the rule 5173 to localhost:5173, then open
-`http://localhost:5173` in chrome on the phone (steps in `docs/agents/studio.md`). nothing in the
-specs is verified on hardware yet.
+`http://localhost:5173` in chrome on the phone (steps in `docs/agents/studio.md`). only a few
+commands in the specs are verified on hardware so far.
 
 {preview}
 
@@ -818,9 +818,9 @@ in the android emulator the twin can also be a bluetooth peripheral:
 
 ## what is simulated
 
-the twin and the app's offline demo make up every heart rate, step count and night of sleep. nothing
-in the device specs is verified on a real band or ring yet, so every field this app reads has a
-confidence below `verified`: to be checked on the real device.
+the twin and the app's offline demo make up every heart rate, step count and night of sleep. only a
+few commands in the device specs are verified on a real band or ring so far, so most fields this
+app reads have a confidence below `verified`: to be checked on the real device.
 
 {preview}
 

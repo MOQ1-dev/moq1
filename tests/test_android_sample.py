@@ -95,6 +95,11 @@ def test_command_ids_match_spec(spec, consts):
     assert _int(consts["CMD_REALTIME_START"]) == _command(spec, "realtime_start")["id"]
 
 
+def test_error_flag_mask_matches_framing(spec, consts):
+    framing = spec["framings"][spec["default_framing"]]
+    assert _int(consts["ERROR_FLAG_MASK"]) == framing["error_flag"]["mask"]
+
+
 def test_realtime_enums_match_spec(spec, consts):
     cmd = _command(spec, "realtime_start")
     assert _int(consts["DATA_TYPE_HEART_RATE"]) == _enum_key(cmd, "data_type", "heart_rate")

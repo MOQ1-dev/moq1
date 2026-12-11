@@ -43,7 +43,7 @@ private class GattResult(val status: Int, val value: ByteArray? = null)
  * a BLE connection to a band or ring as a [Link] (android 12+: needs BLUETOOTH_CONNECT, which the
  * caller has checked). gatt operations run one at a time: each waits for its callback before the
  * next starts. a connection that drops is retried [maxReconnects] times; after that [failures]
- * reports it. nothing here is verified on a real device yet.
+ * reports it. only a few commands are verified on a real device so far.
  */
 @SuppressLint("MissingPermission") // permissions are checked by AndroidLinkFactory before a link is made
 class BleLink(

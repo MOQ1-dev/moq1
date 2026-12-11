@@ -82,8 +82,25 @@ class TsTarget(Target):
             base + "capabilities.ts": self._capabilities(model),
             base + "commands.ts": self._commands(model),
             base + "examples.ts": self._examples(model),
+            base + "names.ts": self._names(model),
             base + "index.ts": self._index(),
         }
+
+    # ------------------------------------------------------------------------- names.ts
+
+    def _names(self, model: SdkModel) -> str:
+        return (
+            f"{HEADER}\n"
+            "/** Friendly names of the stand's real devices (from stand/names.json), keyed by the\n"
+            " *  last 4 hex characters of the advertised name (upper case). An empty suffix is a\n"
+            " *  slot to fill in later and matches nothing. */\n"
+            "export interface StandName {\n"
+            "  readonly suffix: string;\n"
+            "  readonly name: string;\n"
+            '  readonly category: "band" | "ring";\n'
+            "}\n\n"
+            f"export const STAND_NAMES: readonly StandName[] = {_json(model.stand_names)};\n"
+        )
 
     # ------------------------------------------------------------------------- specs.ts
 
@@ -327,4 +344,5 @@ class TsTarget(Target):
             'export * from "./capabilities";\n'
             'export * from "./commands";\n'
             'export * from "./examples";\n'
+            'export * from "./names";\n'
         )

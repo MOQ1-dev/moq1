@@ -148,8 +148,8 @@ builder, and build the web or android app in the meantime. the full options and 
 the generated web app starts on the twin. in chrome or edge (desktop, or chrome on android) its top
 bar has a **connect real device** button. it opens a notice that says what the app reads (battery,
 firmware and hardware version, and what the enabled modules need: heart rate, steps, sleep, history),
-that it sets the device's clock, that nothing leaves the browser tab, and that nothing in the spec is
-verified on hardware yet. only after "continue to the chooser" does the browser show its own device
+that it sets the device's clock, that nothing leaves the browser tab, and that only a few commands in the
+spec are verified on hardware so far. only after "continue to the chooser" does the browser show its own device
 list. after the chooser the app asks **which device is this?** (band or ring: the specs have no
 rule yet to tell them apart from what the device advertises); it starts on the config's `device`,
 so the builder only changes it when the device in their hand is the other kind. if the chooser is
@@ -211,7 +211,7 @@ never breaks the page.
 the studio does not change the rules of [AGENTS.md](../../AGENTS.md):
 
 - the preview and the generated app run on the **twin**: everything they show is simulated, and
-  nothing in the specs is `verified` on a real band yet. say so, and check the `confidence` of
+  only a few commands in the specs are `verified` on a real band and ring so far. say so, and check the `confidence` of
   every field the app relies on.
 - before the app stores or sends health data, run the compliance checklist for the config's
   countries (`moq1 compliance <region> --json`, MCP `compliance_checklist`; the region of each

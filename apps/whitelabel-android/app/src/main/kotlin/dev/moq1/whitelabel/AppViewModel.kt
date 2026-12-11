@@ -56,6 +56,8 @@ data class UiState(
     /** null = the picker is closed. */
     val picker: PickerUi? = null,
     val link: LinkState = LinkState(),
+    /** the friendly name of the real device the app is on (from the stand name map), else null. */
+    val connectedName: String? = null,
     val status: Status = Status.NONE,
     /** the notice that comes before the system's bluetooth permission dialog. */
     val showNotice: Boolean = false,
@@ -322,7 +324,10 @@ class AppViewModel(
         client = c
         link = l
         active = caps
-        _ui.update { it.copy(gated = FeatureNeeds.gate(config.features, caps)) }
+        // a real device's name here is the picker's friendly name, never the advertised one
+        _ui.update {
+            it.copy(gated = FeatureNeeds.gate(config.features, caps), connectedName = (target as? Target.Real)?.name)
+        }
         c.connect(target)
         val named = if (target is Target.Real) " name=${target.name}" else ""
         log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}$named")

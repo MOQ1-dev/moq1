@@ -103,6 +103,10 @@ class SdkDeviceClient(
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
     /** where progress lines go; never values (readings are health data). */
     private val log: (String) -> Unit = {},
+    /** wait before the one repeat of a live start that was answered with an error flag. */
+    private val startRetryMs: Long = 2_000,
+    /** an error answer counts only this long after a start was sent. */
+    private val startRetryWindowMs: Long = 5_000,
 ) : DeviceClient {
     private val codec = Moq1Sdk.codec(deviceId)
 
@@ -123,6 +127,16 @@ class SdkDeviceClient(
     /** the live heart rate was started and not stopped: it must be started again after a reconnect. */
     @Volatile
     private var liveOn = false
+
+    /** when the live start was sent, whether it was already repeated, and the repeat waiting. */
+    @Volatile
+    private var startedAtMs = 0L
+
+    @Volatile
+    private var startRetried = false
+
+    @Volatile
+    private var retryStart: Job? = null
 
     // --- connect and disconnect
 
@@ -187,8 +201,19 @@ class SdkDeviceClient(
     // --- the live heart rate
 
     override suspend fun startLiveHeartRate() {
-        send(Spec.LIVE_START, mapOf("data_type" to Spec.HEART_RATE, "action" to Spec.ACTION_START))
+        retryStart?.cancel()
+        retryStart = null
+        startRetried = false
+        startedAtMs = clock()
+        // on before the send, so an error answer that arrives during the send is not ignored
+        val wasOn = liveOn
         liveOn = true
+        try {
+            send(Spec.LIVE_START, mapOf("data_type" to Spec.HEART_RATE, "action" to Spec.ACTION_START))
+        } catch (e: Throwable) {
+            liveOn = wasOn
+            throw e
+        }
         if (!codec.commands.containsKey(Spec.LIVE_KEEPALIVE)) return
         keepalive?.cancel()
         keepalive = scope.launch {
@@ -205,8 +230,39 @@ class SdkDeviceClient(
         }
     }
 
+    /**
+     * an answer to the start (or a keep-alive) with the spec's error flag, in the first seconds of
+     * the measurement: one ring answered its first start that way and streamed after a second one.
+     * the start is sent once more after a short wait, never more than once per start.
+     */
+    private fun onErrorAnswer(command: String?) {
+        if (!liveOn || startRetried || retryStart != null) return
+        if (command != Spec.LIVE_START && command != Spec.LIVE_KEEPALIVE) return
+        if (clock() - startedAtMs > startRetryWindowMs) return
+        startRetried = true
+        retryStart = scope.launch {
+            delay(startRetryMs)
+            try {
+                if (liveOn) {
+                    startedAtMs = clock()
+                    send(Spec.LIVE_START, mapOf("data_type" to Spec.HEART_RATE, "action" to Spec.ACTION_START))
+                    log("live heart rate started again after an error answer")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log("live heart rate not started again: ${e.message}")
+            } finally {
+                // only this job's own handle: a newer start may have set its own meanwhile
+                if (retryStart === coroutineContext[Job]) retryStart = null
+            }
+        }
+    }
+
     override suspend fun stopLiveHeartRate() {
         liveOn = false
+        retryStart?.cancel()
+        retryStart = null
         keepalive?.cancel()
         keepalive = null
         // the stop action of the same command that started it; best effort, a lost link is fine
@@ -358,6 +414,13 @@ class SdkDeviceClient(
     }
 
     private fun onMessage(raw: ByteArray, framing: String) {
+        val flagged = codec.errorAnswer(raw, framing)
+        if (flagged != null) {
+            // not decoded: the spec's error flag is set on the command byte
+            log("error answer to ${flagged.command ?: "command id ${flagged.id}"}")
+            onErrorAnswer(flagged.command)
+            return
+        }
         val decoded = try {
             codec.decode(raw, Direction.RESPONSE, framing)
         } catch (e: CodecError) {

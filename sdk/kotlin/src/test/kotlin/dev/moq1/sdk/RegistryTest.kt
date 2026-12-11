@@ -169,9 +169,16 @@ class RegistryTest {
     }
 
     @Test
-    fun nothingIsVerifiedOnARealBandYet() {
-        for (cap in Moq1Sdk.capabilities(band).values) assertNotEquals("verified", cap.confidence)
-        assertEquals("unknown", Moq1Sdk.capabilities(band).getValue("temperature").confidence)
+    fun onlyWhatHardwareDayProvedIsVerified() {
+        val caps = Moq1Sdk.capabilities(band)
+        val verified = caps.filterValues { it.confidence == "verified" }.keys
+        assertEquals(
+            setOf("battery", "firmware_version", "hardware_version", "sleep_history", "spo2_history"),
+            verified,
+        )
+        assertNotEquals("verified", caps.getValue("live_heart_rate").confidence)
+        assertNotEquals("verified", caps.getValue("time_sync").confidence)
+        assertEquals("unknown", caps.getValue("temperature").confidence)
     }
 
     // --- codec by name

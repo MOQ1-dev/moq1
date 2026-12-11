@@ -68,7 +68,7 @@
     },
     "confidence": {
       "enum": ["verified", "vendor-doc", "community", "unknown"],
-      "description": "The lowest confidence among the spec entries the values rely on (see sdk/README.md). Nothing is verified on a real band yet."
+      "description": "The lowest confidence among the spec entries the values rely on (see sdk/README.md). Only a few commands are verified on a real band and ring so far."
     },
     "provenance": {
       "type": "object",

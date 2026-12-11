@@ -50,7 +50,7 @@ examples or the twin.
 | what | status |
 |---|---|
 | twin | speaks the whole spec: 19 commands the app sends and 1 report the ring sends (20 in total). run it: `uvx --from . moq1 twin ring-qc-01`. |
-| real ring | nothing is verified on a real ring yet. |
+| real ring | only a few commands are verified on a real ring so far (2026-12-11: firmware and hardware version, the step-history request; the heart-rate, HRV, sleep, SpO2 and temperature history, touch control and device support requests were answered and decoded, but their fields were not checked one by one); live heart rate, battery, set_time and most fields are not. see [verification/](verification/). |
 | skin temperature | the scale of the raw value is unknown: the sources disagree. see the gaps in [protocol.md](protocol.md). |
 | touch control | layouts come from the maker's ring guide and library; the twin's answers to a write are a guess. |
 | sleep, SpO2, HRV history | inherited from the platform. the ring guide does not mention them, so a real ring may not answer. |

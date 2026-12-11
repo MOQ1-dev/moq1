@@ -75,13 +75,18 @@ def test_ring_extends_the_platform_and_adds_only_what_differs(ring_spec):
         )
 
 
-def test_nothing_is_verified_and_no_blood_pressure_or_glucose(ring_spec):
-    # the platform's advertising section is verified (seen on real units); the device itself is not
-    own = {k: v for k, v in ring_spec.items() if k not in ("advertising", "sources")}
-    assert "verified" not in str(own).replace("verification", "")
-    assert not any(
-        s["kind"] == "verification" for k, s in ring_spec["sources"].items() if k != "hardware-day"
-    )
+def test_only_hardware_day_is_verified_and_no_blood_pressure_or_glucose(ring_spec):
+    by_name = {c["name"]: c for c in ring_spec["commands"]}
+    # proven on 2026-12-11
+    for name in ("firmware_version", "hardware_version", "sleep_history", "spo2_history"):
+        assert by_name[name]["confidence"] == "verified", name
+    assert by_name["temperature_history"]["confidence"] == "verified"
+    assert by_name["touch_control"]["confidence"] == "verified"
+    # not proven
+    for name in ("realtime_start", "set_time", "blink", "find_device"):
+        assert by_name[name]["confidence"] != "verified", name
+    kinds = {k for k, s in ring_spec["sources"].items() if s["kind"] == "verification"}
+    assert kinds <= {"hardware-day", "hardware-day-sessions", "verification-2026-12-11"}, kinds
     root = find_root()
     hardware = (root / "devices" / "ring" / RING / "hardware.md").read_text(encoding="utf-8")
     for line in hardware.splitlines():

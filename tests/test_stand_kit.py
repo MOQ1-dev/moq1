@@ -40,6 +40,13 @@ def test_check_fails_when_a_file_is_stale_or_missing(tmp_path):
     assert kit.main(["--check", "--out", str(tmp_path)]) == 1
 
 
+def test_no_footer_lines_and_the_new_stand_line():
+    assert kit.CHALLENGE.endswith("a real band or ring, here.")
+    for name, svg in kit.build_all().items():
+        assert "wellness" not in svg, name
+        assert "4 languages" not in svg, name
+
+
 def test_output_is_deterministic():
     assert kit.build_all() == kit.build_all()
 

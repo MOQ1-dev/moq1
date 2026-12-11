@@ -278,7 +278,7 @@ describe("UI text goes through the dictionary", () => {
     expect(formatMinutes(95)).toBe("1 h 35 min");
     const cap = { available: true, confidence: "community" } as unknown as CapabilityView;
     expect(confidenceNote([[t("confidence.heartRate"), cap]])).toBe(
-      "confiança da especificação: frequência cardíaca community. nada aqui foi verificado numa pulseira real ainda.",
+      "confiança da especificação: frequência cardíaca community. só alguns campos foram verificados em hardware real até agora.",
     );
     expect(lastDeliveryText(null)).toBe("nenhum envio ainda.");
     expect(lastDeliveryText({ at: 0, ok: false, event: "workout.finished", status: 500 })).toContain("workout.finished");

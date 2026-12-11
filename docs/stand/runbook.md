@@ -29,24 +29,29 @@ ring 2. one app per device at a time.
    stickers on the devices.
 3. on the laptop, in chrome, open the hosted app https://moq1.dev/app/ and the playground's real
    band mode. check each device once, following `docs/real-band-browser.md`.
-4. write down which name chrome's chooser shows for each sticker. each device advertises its own
-   name: a model prefix, an underscore and 4 hex digits (the end of its address), so two devices
-   of the same kind differ only in those 4 digits, and band names start differently from ring
-   names. the names are model codes: write them on the crew's private printed copy of this table,
-   never in this file or anywhere public.
+4. check the name map. each device advertises its own name: a model prefix, an underscore and 4
+   hex digits (the end of its address). the prefix is a model code that we never show, so every
+   one of our apps, the CLI and the agents show a friendly name instead, from the stand name map
+   (`stand/names.json`): the friendly name is keyed by those last 4 hex digits, the suffix. two
+   devices of the same kind differ only in the suffix.
 
-   | sticker | name shown in chrome's chooser (private copy only) | checked |
-   |---|---|---|
-   | band 1 | | |
-   | band 2 | | |
-   | ring 1 | | |
-   | ring 2 | | |
+   | sticker | friendly name (what apps, the CLI and agents show) | suffix (last 4 hex of the advertised name) | checked |
+   |---|---|---|---|
+   | band 1 | moq1 band 1 | AD96 | |
+   | band 2 | moq1 band 2 | (fill in the morning) | |
+   | ring 1 | moq1 ring 1 | B65A | |
+   | ring 2 | moq1 ring 2 | 35D2 | |
 
-   the visitor matches the chooser name to the sticker, so this table is what makes the stand
-   work. the same names show in the android picker and in `moq1 device scan` (which also says
-   band or ring), and `moq1 device connect --name NAME` reaches one device by its name. if two
-   devices ever show the same name, tell the visitor to connect and look at the battery
-   or the live data, and change the sticker note here.
+   chrome's chooser cannot be changed: it shows the advertised name, which ends in the suffix.
+   the visitor picks the entry that ends in the suffix of their sticker, and our apps then show
+   the friendly name. the android picker and `moq1 device scan` show the friendly names directly
+   (and say band or ring), and `moq1 device connect --name "moq1 ring 1"` reaches one device by its
+   friendly name (the 4-hex suffix works too). to fill in band 2: scan once, read the suffix of
+   the new band, put it in `stand/names.json` (the empty slot for "moq1 band 2"), run
+   `uv run moq1 sdk` so the apps and SDKs follow, and write it in the table above. a device that
+   is not in the map shows as "moq1 band · XXXX" or "moq1 ring · XXXX" with its own suffix. if two
+   devices ever share a suffix, tell the visitor to connect and look at the battery or the live
+   data, and change the sticker note here.
 5. start the twin: `uvx --from . moq1 twin band-qc-01` (panel at http://localhost:4242).
 6. run the demo check: `uvx --from . moq1 demo --check`.
 7. open https://moq1.dev/stand on the laptop, ready for visitors.
@@ -63,7 +68,8 @@ terminal). the next app needs port 5173; the twin on 4242 can stay, `moq1 app ne
    `moq1 app new --from moq1.app.json --platform web`.
 5. the app opens on the twin at http://localhost:5173. it works already, with simulated data.
 6. when a device is free, the visitor taps "connect real device", reads the notice, and picks the
-   device in chrome's chooser whose name matches the sticker you give them. the app then asks
+   device in chrome's chooser whose name ends in the suffix of the sticker you give them (the table
+   above). the app then shows the friendly name, and asks
    "which device is this?": it starts on the config's device, or on what the device advertised
    when chrome lets the app read it; a band sticker is `band-qc-01`, a ring sticker `ring-qc-01`.
 7. done: live heart rate on their own app.
@@ -98,6 +104,13 @@ when a visitor is done:
    check on friday and write it here: band: ______ ring: ______
 4. wait 10 seconds before the next visitor takes it.
 
+after a session, macos may keep the band connected as an input device. the band then stops
+advertising, so it can be missing from the list of nearby devices. the CLI finds a band the
+mac already holds (it asks the system for connected devices when its scan finds nothing), so
+`moq1 device` commands should still work; not yet checked on a real unit. chrome's chooser may not list it: on the stand laptop, if a band
+no longer shows in chrome's chooser, switch the laptop's bluetooth off and on again (or power-cycle
+the band), then open the chooser again.
+
 ## when bluetooth fails
 
 go down the list:
@@ -129,12 +142,11 @@ the phone). do not improvise commands. an existing android app that only wants t
 uses [docs/integrate/android.md](../integrate/android.md). if the visitor's setup takes more than
 15 minutes, switch them to the web track.
 
-the app opens on the twin and then shows a device picker: every band and ring nearby, with the
-name it advertises, "band" or "ring" (from what it advertises) and a signal bar, nearest first.
-it never connects by itself, not even when it finds only one. give the visitor a free device and
-tell them to tap the row whose name matches the sticker on it (the names are on the private copy
-of the sticker table above; the app's picker shows the same advertised names as chrome's chooser,
-to be checked on a phone). two rows with the same name: the short code
+the app opens on the twin and then shows a device picker: every band and ring nearby, with its
+friendly name (from the name map above), "band" or "ring" (from what it advertises) and a signal
+bar, nearest first. it never connects by itself, not even when it finds only one. give the visitor
+a free device and tell them to tap the row whose friendly name is on the sticker (to be checked on
+a phone). two rows with the same name: the short code
 under the name tells them apart; hold the visitor's device closer, it moves to the top. on a real
 device the app has "switch device" (back to the picker) and "back to the twin": when the visitor is
 done, tap "back to the twin", then free the device as below. an empty list after about 10 seconds

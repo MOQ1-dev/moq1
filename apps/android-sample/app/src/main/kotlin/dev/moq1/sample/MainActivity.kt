@@ -20,6 +20,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Button
 import android.widget.LinearLayout
@@ -52,6 +53,9 @@ class MainActivity : Activity() {
     private val queue = ArrayDeque<() -> Boolean>()
     private var busy = false
     private var heartStarted = false
+    private var heartRetried = false
+    private var heartStartedAt = 0L
+    private val retryHeartRunnable = Runnable { if (gatt != null) sendHeartStart() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +85,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         main.removeCallbacks(stopScanRunnable)
+        main.removeCallbacks(retryHeartRunnable)
         stopScan(timedOut = false)
         val g = gatt
         gatt = null
@@ -148,6 +153,8 @@ class MainActivity : Activity() {
         queue.clear()
         busy = false
         heartStarted = false
+        heartRetried = false
+        main.removeCallbacks(retryHeartRunnable)
         batteryView.text = ""
         heartView.text = ""
         firmwareView.text = ""
@@ -166,7 +173,15 @@ class MainActivity : Activity() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 if (!scanning) return // only the first result is used
                 stopScan(timedOut = false)
-                val name = result.scanRecord?.deviceName ?: result.device.name ?: "unknown"
+                // the friendly name (stand name map): the advertised name is never shown or logged
+                val advertised = result.scanRecord?.deviceName ?: result.device.name
+                val services = result.scanRecord?.serviceUuids?.map { it.uuid.toString() } ?: emptyList()
+                val category = when {
+                    Protocol.ADV_SERVICE_BAND in services -> "band"
+                    Protocol.ADV_SERVICE_RING in services -> "ring"
+                    else -> null
+                }
+                val name = StandNames.displayName(advertised, category)
                 log("found name=$name address=${result.device.address}")
                 runOnUiThread { statusView.text = getString(R.string.found, name) }
                 connect(result.device)
@@ -204,6 +219,9 @@ class MainActivity : Activity() {
     }
 
     private fun connect(device: BluetoothDevice) {
+        heartStarted = false
+        heartRetried = false
+        main.removeCallbacks(retryHeartRunnable)
         gatt = device.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }
 
@@ -308,6 +326,7 @@ class MainActivity : Activity() {
                 log("disconnected")
                 g.close()
                 runOnUiThread {
+                    main.removeCallbacks(retryHeartRunnable) // a stale retry must not fire on a new link
                     if (gatt === g) gatt = null
                     queue.clear()
                     busy = false
@@ -371,6 +390,23 @@ class MainActivity : Activity() {
         opDone()
     }
 
+    private fun sendHeartStart() {
+        heartStartedAt = SystemClock.elapsedRealtime()
+        // action 1 is the spec's primary value; see conflict C02 in Protocol.
+        enqueue { writePacket(Protocol.realtimeRequest(Protocol.DATA_TYPE_HEART_RATE, Protocol.ACTION_START)) }
+    }
+
+    /**
+     * one error answer to the first start is tolerated: in the first seconds after the start, send
+     * it again once, 2 s later. a second error answer is only logged.
+     */
+    private fun retryHeartStartOnce() {
+        if (!heartStarted || heartRetried) return
+        if (SystemClock.elapsedRealtime() - heartStartedAt > START_RETRY_WINDOW_MS) return
+        heartRetried = true
+        main.postDelayed(retryHeartRunnable, START_RETRY_DELAY_MS)
+    }
+
     private fun handleNotification(bytes: ByteArray) {
         Protocol.parseBattery(bytes)?.let { battery ->
             log("battery level=${battery.level} charging=${battery.charging}")
@@ -383,10 +419,16 @@ class MainActivity : Activity() {
             }
             if (!heartStarted) {
                 heartStarted = true
-                // action 1 is the spec's primary value; see conflict C02 in Protocol.
-                enqueue { writePacket(Protocol.realtimeRequest(Protocol.DATA_TYPE_HEART_RATE, Protocol.ACTION_START)) }
+                runOnUiThread { heartView.text = getString(R.string.heart_rate_measuring) }
+                sendHeartStart()
                 enqueue { readFirmware() }
             }
+            return
+        }
+        // only realtime_start is checked: this sample sends no keep-alive, so none can be answered
+        if (Protocol.isErrorAnswerToRealtime(bytes)) {
+            logError("error answer to the live start")
+            retryHeartStartOnce()
             return
         }
         Protocol.parseRealtime(bytes)?.let { rt ->
@@ -406,5 +448,7 @@ class MainActivity : Activity() {
         private const val TAG = "MOQ1Sample"
         private const val REQUEST_PERMISSIONS = 1
         private const val SCAN_TIMEOUT_MS = 20_000L
+        private const val START_RETRY_DELAY_MS = 2_000L
+        private const val START_RETRY_WINDOW_MS = 5_000L
     }
 }

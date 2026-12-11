@@ -5,7 +5,7 @@ web bluetooth: no install, no phone, no server. it uses the same protocol layer 
 else: the TS SDK's codec, built from `device.yaml`, encodes the requests and decodes the answers.
 the mac (or pc) talks to the band over its own bluetooth, as `moq1 device` does in a terminal.
 
-today nothing in the spec is verified on a real band, so treat every value as "to be checked".
+only a few commands are verified on a real band and ring so far (live heart rate is not), so treat every value as "to be checked".
 the twin stays the reference.
 
 ## where it works
@@ -80,6 +80,16 @@ chosen device's advertisements (`watchAdvertisements`, not on by default in ever
 white-label app preselects band or ring from `FE00` or `FEE7` in its "which device is this?" step,
 else it starts on the config's device. both are to be checked in chrome on the real device.
 
+## friendly names
+
+chrome's chooser cannot be changed: it lists devices by the name they advertise, a model prefix
+that ends in 4 hex digits. pick the entry that ends in the suffix on the device's sticker (the
+table in `docs/stand/runbook.md`). once connected, the white-label app's top bar and the playground
+panel show the friendly name instead, such as `moq1 ring 1`, from the stand name map
+(`stand/names.json`, carried by the SDK as `friendlyName`); a device that is not in the map shows as
+`moq1 band · XXXX` or `moq1 ring · XXXX` with its own suffix. the advertised name itself is never
+shown by our apps. see [real-device.md](real-device.md) for the CLI side.
+
 ## how it is tested without a radio
 
 CI never touches a radio. the tests put the twin behind a mocked `navigator.bluetooth`: the
@@ -89,6 +99,14 @@ code runs on top: `apps/playground/test/realband.test.ts` (the client and the li
 of each device) and `apps/playground/e2e/realband.spec.ts` (the whole page: toggle, permission
 text, chooser, values, the studio following, a dropped link coming back, refusals, four
 languages, no other origin).
+
+## troubleshooting
+
+**the chooser no longer lists the band after an earlier session.** macos can keep a band connected
+as an input device, after which it stops advertising; chrome may then not list it (its chooser
+asks the system for already connected devices only for services in the filter, and we have not
+checked this on a real unit), so switch the computer's bluetooth off and on, or power-cycle the
+band, and open the chooser again.
 
 ## hardware day: the browser check
 

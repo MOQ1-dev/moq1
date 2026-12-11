@@ -175,7 +175,8 @@ def test_cli_bad_usage_exits_2(tmp_path: Path, capsys):
 def test_band_capabilities():
     caps = _band().capabilities
     assert caps["sleep_history"]["available"] is True
-    assert caps["sleep_history"]["confidence"] == "vendor-doc"
+    assert caps["sleep_history"]["confidence"] == "verified"  # hardware day, 2026-12-11
+    assert caps["live_heart_rate"]["confidence"] != "verified"
     assert "reason" not in caps["sleep_history"]
     temp = caps["temperature"]
     assert temp["available"] is False

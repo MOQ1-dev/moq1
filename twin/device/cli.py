@@ -65,7 +65,8 @@ def make_client(args: argparse.Namespace, spec: dict[str, Any]) -> BleClient:
         return LoopbackBleClient(spec, name=getattr(args, "name", None))
     from moq1.device.bleak_client import BleakBleClient
 
-    return BleakBleClient()
+    # the "found already connected to this mac" line goes to stderr in text mode only
+    return BleakBleClient(notice=(lambda _line: None) if wants_json(args) else None)
 
 
 def _session(args: argparse.Namespace, spec: dict[str, Any]) -> DeviceSession:
@@ -81,6 +82,12 @@ async def _open(session: DeviceSession, args: argparse.Namespace) -> Found:
         getattr(args, "name", None),
         connect_timeout=getattr(args, "connect_timeout", DEFAULT_CONNECT_TIMEOUT),
     )
+
+
+def shown_name(found: Found) -> Any:
+    """The name of a device for ``--json``: the friendly name of a device of the family, never
+    its advertised name; for a device outside the family the advertised name, marked untrusted."""
+    return found.label if found.matches else untrusted(found.name, "device")
 
 
 def _display(path: Path | None) -> str | None:
@@ -100,7 +107,7 @@ async def _scan(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
         hint = "" if args.all else " (try --all; see docs/real-device.md)"
         return fail(args, prog, f"no {what} found{hint}", EXIT_DEVICE)
     lines = [
-        f"{'*' if f.matches else ' '} {f.address}  {f.rssi}  {f.name or '(no name)'}"
+        f"{'*' if f.matches else ' '} {f.address}  {f.rssi}  {f.label or '(no name)'}"
         + (f"  [{f.category or 'category unknown'}]" if f.matches else "")
         for f in found
     ]
@@ -110,8 +117,10 @@ async def _scan(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
             "simulated": session.simulated,
             "service_uuid": session.service_uuid,
             "devices": [
-                # category and matched_by are words from the spec's rules, not device text
-                {**f.to_dict(), "name": untrusted(f.name, "device")}
+                # category and matched_by are words from the spec's rules, not device text; a
+                # device of the family shows its friendly name (ours), anything else its
+                # advertised name, marked as untrusted
+                {**f.to_dict(), "name": shown_name(f)}
                 for f in found
             ],
         },
@@ -146,7 +155,7 @@ async def _connect(args: argparse.Namespace, spec: dict[str, Any], prog: str) ->
         payload = {
             "simulated": session.simulated,
             "address": found.address,
-            "name": untrusted(found.name, "device"),
+            "name": shown_name(found),
             "firmware": untrusted(firmware, "device"),
             "hardware": untrusted(hardware, "device"),
             "battery": battery,
@@ -155,7 +164,7 @@ async def _connect(args: argparse.Namespace, spec: dict[str, Any], prog: str) ->
     if notes:
         payload["notes"] = notes
     text = [
-        f"connected to {found.name or found.address}{' (simulated)' if session.simulated else ''}",
+        f"connected to {found.label or found.address}{' (simulated)' if session.simulated else ''}",
         f"  firmware: {firmware}",
         f"  hardware: {hardware}",
         f"  battery:  {battery}",

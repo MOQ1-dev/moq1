@@ -6,7 +6,7 @@
 // Shown only where Web Bluetooth exists (desktop Chrome and Edge on a secure page); the CI tests put
 // the twin behind a mocked navigator.bluetooth, so no radio is ever touched there.
 
-import type { DeviceId } from "@moq1/sdk";
+import { DEVICES, displayName, type DeviceId } from "@moq1/sdk";
 import type { Snapshot } from "@moq1/twin";
 import { h } from "./dom.ts";
 import type { Lang } from "./lang.ts";
@@ -215,7 +215,8 @@ class RealBand implements RealBandHandle {
       return;
     }
     this.client = client;
-    const name = link.name || this.t("noName");
+    // the friendly name (stand name map): the advertised name holds a model code and is never shown
+    const name = link.name ? displayName(link.name, DEVICES[deviceId].category) : this.t("noName");
     client.on((ev) => {
       if (this.client !== client) return;
       if (ev.type === "values") {

@@ -17,8 +17,8 @@ language.
 - the app starts on the twin, a simulator that speaks the same protocol as the real device. every
   heart rate, step count and night of sleep it shows there is made up. the app marks simulated
   values as such.
-- with a real band or ring, the values are real but **nothing in the specs is verified on hardware
-  yet**: every field the app reads has a confidence below `verified`. tell the human: "to be
+- with a real band or ring, the values are real but **only a few commands in the specs are verified on
+  hardware so far** (live heart rate is not): most fields the app reads have a confidence below `verified`. tell the human: "to be
   checked on the real device".
 - modules the android app does not have yet are **preview only**: `moq1 app new` lists them.
 
@@ -134,12 +134,13 @@ sticker. **one app per device at a time**: ask the crew which one is free, and b
 device in the config (`device` in `moq1.app.json`: a band app for a band, a ring app for a ring).
 
 the app opens on the twin. with the permission given and bluetooth on, it shows a device picker:
-every band or ring nearby that advertises the platform's service, with the name it advertises and
-a signal bar, nearest first, refreshed while the picker is open. **it never connects by itself**,
-not even when only one device is listed. **only the human can do this:** tap the device whose
-name matches the sticker on it (ask the crew if unsure; the short code under a name tells two
-devices with the same name apart, and the nearest one is at the top). the advertised names of the
-real devices are to be checked on the real device. if the list stays empty for about 10 seconds,
+every band or ring nearby that advertises the platform's service, with its friendly name (from the
+stand name map, `stand/names.json`: "moq1 ring 1" and so on; the advertised name is never shown)
+and a signal bar, nearest first, refreshed while the picker is open. **it never connects by
+itself**, not even when only one device is listed. **only the human can do this:** tap the device
+whose friendly name is on the sticker (ask the crew if unsure; the short code under a name tells two
+devices with the same name apart, and the nearest one is at the top). the friendly names on a phone
+are to be checked on the real device. if the list stays empty for about 10 seconds,
 the picker says no device was found and offers the twin.
 
 the top bar shows which link is in use (real device, twin, or simulated demo). on a real device it

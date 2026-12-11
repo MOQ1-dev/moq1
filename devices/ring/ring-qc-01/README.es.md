@@ -55,7 +55,7 @@ ni en la documentación, ni en las plantillas, ni en los ejemplos, ni en el twin
 | qué | estado |
 |---|---|
 | twin | habla toda la especificación: 19 comandos que envía la app y 1 informe que envía el anillo (20 en total). ejecútalo: `uvx --from . moq1 twin ring-qc-01`. |
-| anillo real | todavía no se ha verificado nada en un anillo real. |
+| anillo real | solo unos pocos comandos están verificados en un anillo real (2026-12-11: versión de firmware y de hardware, la petición del historial de pasos; las peticiones de historial de ritmo cardíaco, HRV, sueño, SpO2 y temperatura, control táctil y funciones del dispositivo se respondieron y decodificaron, pero sus campos no se comprobaron uno a uno); el ritmo cardíaco en vivo, la batería, set_time y la mayoría de los campos no. ver [verification/](verification/). |
 | temperatura de la piel | la escala del valor en bruto es desconocida: las fuentes discrepan. mira las lagunas en [protocol.md](protocol.md). |
 | control por toque | los formatos vienen de la guía y la biblioteca del fabricante; las respuestas del twin a una escritura son una conjetura. |
 | histórico de sueño, SpO2 y HRV | heredados de la plataforma. la guía del anillo no los menciona, así que un anillo real podría no responder. |

@@ -122,7 +122,8 @@ def test_cli_scan_sim_marks_matches_and_category(capsys):
         "manufacturer_data",
         "category_service",
     ]
-    assert dev["name"]["untrusted"] is True  # the advertised name stays marked
+    # a device of the family shows its friendly name, never the advertised one
+    assert dev["name"] == "moq1 ring" and "simulated" not in json.dumps(dev["name"])
     assert "handle" not in dev
 
 

@@ -130,6 +130,8 @@ data class FramingSpec(
     val write: String? = null,
     val notify: String? = null,
     val checksum: ChecksumSpec? = null,
+    /** Mask of the error flag on the command byte, when the spec names one. */
+    val errorFlagMask: Int? = null,
 )
 
 data class CharacteristicSpec(val name: String, val uuid: String, val role: String)
@@ -176,6 +178,15 @@ data class Decoded(
     val warnings: List<String>,
     /** Things this packet relies on whose confidence is unknown in the spec. */
     val unknownFields: List<String> = emptyList(),
+    val raw: ByteArray = ByteArray(0),
+)
+
+/** An answer with the error flag set on its command byte (see `Codec.errorAnswer`). */
+data class ErrorAnswer(
+    /** The command id with the flag cleared. */
+    val id: Int,
+    /** The command that id belongs to, when the spec has one. */
+    val command: String?,
     val raw: ByteArray = ByteArray(0),
 )
 
@@ -274,6 +285,7 @@ internal object SpecReader {
             headerLength = o.int("header_length"),
             write = o.str("write"),
             notify = o.str("notify"),
+            errorFlagMask = o.sub("error_flag")?.int("mask"),
             checksum = o.sub("checksum")?.let { c ->
                 val covers = c["covers"]
                 ChecksumSpec(

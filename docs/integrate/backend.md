@@ -5,8 +5,8 @@ to it, let the **white-label web app** talk to the band and send the results to 
 app then reads the data from your backend like any other.
 
 read [README.md](README.md) first for the routes and the confidence caveat. the white-label app
-can run against the twin (simulated) or a real band over web bluetooth in chrome. nothing in the
-spec is verified on a real band yet.
+can run against the twin (simulated) or a real band over web bluetooth in chrome. only a few
+commands are verified on a real band and ring so far.
 
 ## what you get
 

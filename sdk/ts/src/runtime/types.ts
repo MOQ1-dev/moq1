@@ -104,6 +104,8 @@ export interface FramingSpec {
   readonly write?: string;
   readonly notify?: string;
   readonly checksum?: ChecksumSpec;
+  /** The bit of the command byte a device may set on an answer (confidence in the spec). */
+  readonly error_flag?: { readonly mask: number };
 }
 
 export interface CharacteristicSpec {

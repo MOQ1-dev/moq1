@@ -1,4 +1,4 @@
-"""band-qc-01: the merged spec covers the core wellness set and nothing is marked verified."""
+"""band-qc-01: the merged spec covers the core wellness set; only hardware-day facts are verified"""
 
 from __future__ import annotations
 
@@ -63,25 +63,23 @@ def test_every_declared_feature_has_a_command_or_gap(spec):
     }  # fmt: skip
 
 
-def test_nothing_is_verified(spec):
-    found = []
-
-    def walk(obj, path):
-        if isinstance(obj, dict):
-            if obj.get("confidence") == "verified":
-                found.append(path)
-            for k, v in obj.items():
-                walk(v, f"{path}.{k}")
-        elif isinstance(obj, list):
-            for i, v in enumerate(obj):
-                walk(v, f"{path}[{i}]")
-
-    walk(spec, "")
-    # the advertising section is verified (seen on real units); no command or field is
-    assert [p for p in found if not p.startswith(".advertising")] == []
-    assert not any(
-        s["kind"] == "verification" for k, s in spec["sources"].items() if k != "hardware-day"
-    )
+def test_only_what_hardware_day_proved_is_verified(spec):
+    by_name = {c["name"]: c for c in spec["commands"]}
+    # proven on 2026-12-11
+    for name in (
+        "battery",
+        "firmware_version",
+        "hardware_version",
+        "sleep_history",
+        "spo2_history",
+    ):
+        assert by_name[name]["confidence"] == "verified", name
+    # not proven: live heart rate, the clock, the light, find-device
+    for name in ("realtime_start", "set_time", "blink", "find_device"):
+        assert by_name[name]["confidence"] != "verified", name
+    # every verification source is a hardware-day one
+    kinds = {k: s["kind"] for k, s in spec["sources"].items() if s["kind"] == "verification"}
+    assert set(kinds) <= {"hardware-day", "hardware-day-sessions", "verification-2026-12-11"}, kinds
 
 
 def test_every_packet_command_has_a_hex_example(spec):

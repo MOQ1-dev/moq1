@@ -805,7 +805,7 @@ def test_app_new_points_to_connect_real_device_and_the_phone_route(tmp_path, mon
     assert code == 0 and "connect real device" in out and "docs/agents/studio.md" in out
     readme = (root / "apps" / "peak-club" / "README.md").read_text(encoding="utf-8")
     assert "## connect a real device" in readme and "chrome://inspect/#devices" in readme
-    assert "http://localhost:5173" in readme and "verified on hardware yet" in readme
+    assert "http://localhost:5173" in readme and "verified on hardware so far" in readme
 
 
 def test_app_new_outside_apps_and_invalid_files_exit_2(tmp_path, monkeypatch, capsys):

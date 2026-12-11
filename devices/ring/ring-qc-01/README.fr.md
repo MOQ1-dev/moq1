@@ -56,7 +56,7 @@ glycémie : ni dans la documentation, ni dans les modèles, ni dans les exemples
 | quoi | état |
 |---|---|
 | twin | parle toute la spécification : 19 commandes envoyées par l'application et 1 rapport envoyé par l'anneau (20 au total). lancez-le : `uvx --from . moq1 twin ring-qc-01`. |
-| anneau réel | rien n'a encore été vérifié sur un vrai anneau. |
+| anneau réel | seules quelques commandes sont vérifiées sur un vrai anneau (2026-12-11 : versions firmware et matériel, la demande d'historique des pas ; les demandes d'historique de fréquence cardiaque, HRV, sommeil, SpO2 et température, de commande tactile et de fonctions de l'appareil ont reçu une réponse décodée, mais leurs champs n'ont pas été vérifiés un par un) ; pas la fréquence cardiaque en direct, la batterie, set_time ni la plupart des champs. voir [verification/](verification/). |
 | température de la peau | l'échelle de la valeur brute est inconnue : les sources divergent. voir les lacunes dans [protocol.md](protocol.md). |
 | commande par toucher | les formats viennent du guide et de la bibliothèque du fabricant ; les réponses du twin à une écriture sont une supposition. |
 | historique sommeil, SpO2 et HRV | hérités de la plateforme. le guide de l'anneau ne les mentionne pas : un vrai anneau pourrait ne pas répondre. |

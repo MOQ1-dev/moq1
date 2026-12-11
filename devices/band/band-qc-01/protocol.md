@@ -24,8 +24,6 @@ Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, batt
 
 ## confidence
 
-> **no command, field or framing in this spec is verified yet.** no byte has been proven on a real device. treat every byte below as a claim from its sources.
-
 - `verified`: proven on the real device
 - `vendor-doc`: stated in the maker's or SDK vendor's documents
 - `community`: stated by community projects
@@ -37,15 +35,15 @@ every field lists its sources by id (see the sources table at the end).
 
 | service | characteristic | UUID | role | confidence | sources |
 |---|---|---|---|---|---|
-| `uart` | | `6e40fff0-b5a3-f393-e0a9-e50e24dcca9e` | | `vendor-doc` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `vendor-sdk-ios` |
-| | `write` | `6e400002-b5a3-f393-e0a9-e50e24dcca9e` | write | `vendor-doc` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code` |
-| | `notify` | `6e400003-b5a3-f393-e0a9-e50e24dcca9e` | notify | `vendor-doc` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code` |
+| `uart` | | `6e40fff0-b5a3-f393-e0a9-e50e24dcca9e` | | `verified` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `vendor-sdk-ios`, `verification-2026-12-11` |
+| | `write` | `6e400002-b5a3-f393-e0a9-e50e24dcca9e` | write | `verified` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `verification-2026-12-11` |
+| | `notify` | `6e400003-b5a3-f393-e0a9-e50e24dcca9e` | notify | `verified` | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `verification-2026-12-11` |
 | `big_data` | | `de5bf728-d711-4e47-af26-65e3012a5dc7` | | `vendor-doc` | `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `vendor-sdk-ios` |
 | | `write` | `de5bf72a-d711-4e47-af26-65e3012a5dc7` | write | `vendor-doc` | `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code` |
 | | `notify` | `de5bf729-d711-4e47-af26-65e3012a5dc7` | notify | `vendor-doc` | `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code` |
-| `device_information` | | `0000180a-0000-1000-8000-00805f9b34fb` | | `vendor-doc` | `community-client`, `vendor-sdk-android-code` |
-| | `firmware_revision` | `00002a26-0000-1000-8000-00805f9b34fb` | read | `vendor-doc` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code` |
-| | `hardware_revision` | `00002a27-0000-1000-8000-00805f9b34fb` | read | `vendor-doc` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code` |
+| `device_information` | | `0000180a-0000-1000-8000-00805f9b34fb` | | `verified` | `community-client`, `vendor-sdk-android-code`, `verification-2026-12-11` |
+| | `firmware_revision` | `00002a26-0000-1000-8000-00805f9b34fb` | read | `verified` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code`, `verification-2026-12-11` |
+| | `hardware_revision` | `00002a27-0000-1000-8000-00805f9b34fb` | read | `verified` | `community-client`, `vendor-sdk-android`, `vendor-sdk-android-code`, `verification-2026-12-11` |
 
 ## advertising
 
@@ -111,10 +109,10 @@ Every command and answer is exactly 16 bytes: command id, 14 payload bytes, chec
 | byte order | little |
 | write characteristic | `uart.write` |
 | notify characteristic | `uart.notify` |
-| confidence | `vendor-doc` |
-| sources | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code` |
+| confidence | `verified` |
+| sources | `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `verification-2026-12-11` |
 
-checksum: sum8: sum of bytes 0 to 14, low 8 bits, stored at offset 15 (confidence `vendor-doc`, sources `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`).
+checksum: sum8: sum of bytes 0 to 14, low 8 bits, stored at offset 15 (confidence `verified`, sources `community-client`, `community-api-notes`, `community-gadgetbridge`, `vendor-sdk-android-code`, `verification-2026-12-11`).
 Sum of bytes 0 to 14, keep the low 8 bits. The vendor app drops any 16-byte answer whose last byte does not match, without telling the user.
 
 error flag: mask 0x80 (confidence **unknown (unconfirmed)**, sources `community-api-notes`, `community-client`, `community-gadgetbridge`, `vendor-sdk-android-code`). Bit 7 of the command byte is named the error flag in the vendor code and in one community source. The vendor app clears it before matching the answer to its command and never acts on it; one client rejects any command byte of 0x7F or more; a third ignores it. No error payload is documented anywhere, so what the band means by it is still unknown.
@@ -125,22 +123,22 @@ error flag: mask 0x80 (confidence **unknown (unconfirmed)**, sources `community-
 
 | name | id | direction | answer | confidence |
 |---|---|---|---|---|
-| [battery](commands/battery.md) | `0x03` | app-to-device | single | `vendor-doc` |
+| [battery](commands/battery.md) | `0x03` | app-to-device | single | `verified` |
 | [blink](commands/blink.md) | `0x10` | app-to-device | none | **unknown (unconfirmed)** |
 | [find_device](commands/find_device.md) | `0x50` | app-to-device | none | `vendor-doc` |
-| [firmware_version](commands/firmware_version.md) | `read device_information.firmware_revision` | app-to-device | read | `vendor-doc` |
-| [hardware_version](commands/hardware_version.md) | `read device_information.hardware_revision` | app-to-device | read | `vendor-doc` |
-| [heart_rate_history](commands/heart_rate_history.md) | `0x15` | app-to-device | multi-packet | `vendor-doc` |
-| [heart_rate_settings](commands/heart_rate_settings.md) | `0x16` | app-to-device | single | `vendor-doc` |
-| [hrv_history](commands/hrv_history.md) | `0x39` | app-to-device | multi-packet | `vendor-doc` |
+| [firmware_version](commands/firmware_version.md) | `read device_information.firmware_revision` | app-to-device | read | `verified` |
+| [hardware_version](commands/hardware_version.md) | `read device_information.hardware_revision` | app-to-device | read | `verified` |
+| [heart_rate_history](commands/heart_rate_history.md) | `0x15` | app-to-device | multi-packet | `verified` |
+| [heart_rate_settings](commands/heart_rate_settings.md) | `0x16` | app-to-device | single | `verified` |
+| [hrv_history](commands/hrv_history.md) | `0x39` | app-to-device | multi-packet | `verified` |
 | [realtime_keepalive](commands/realtime_keepalive.md) | `0x1E` | app-to-device | none | `vendor-doc` |
 | [realtime_start](commands/realtime_start.md) | `0x69` | app-to-device | stream | `vendor-doc` |
 | [realtime_stop](commands/realtime_stop.md) | `0x6A` | app-to-device | none | `vendor-doc` |
 | [reboot](commands/reboot.md) | `0x08` | app-to-device | none | `vendor-doc` |
 | [set_time](commands/set_time.md) | `0x01` | app-to-device | single | `vendor-doc` |
-| [sleep_history](commands/sleep_history.md) | `0xBC + byte 1 = 0x27` | app-to-device | single | `vendor-doc` |
-| [spo2_history](commands/spo2_history.md) | `0xBC + byte 1 = 0x2A` | app-to-device | single | `vendor-doc` |
-| [steps_history](commands/steps_history.md) | `0x43` | app-to-device | multi-packet | `vendor-doc` |
+| [sleep_history](commands/sleep_history.md) | `0xBC + byte 1 = 0x27` | app-to-device | single | `verified` |
+| [spo2_history](commands/spo2_history.md) | `0xBC + byte 1 = 0x2A` | app-to-device | single | `verified` |
+| [steps_history](commands/steps_history.md) | `0x43` | app-to-device | multi-packet | `verified` |
 
 ## notifications
 
@@ -169,10 +167,12 @@ error flag: mask 0x80 (confidence **unknown (unconfirmed)**, sources `community-
 | `community-client` | community | colmi_r02_client, open-source Python client and protocol notes | [https://github.com/tahnok/colmi_r02_client](https://github.com/tahnok/colmi_r02_client) |
 | `community-gadgetbridge` | community | Gadgetbridge support for this protocol family (GitHub mirror, devices/colmi) | [https://github.com/Freeyourgadget/Gadgetbridge](https://github.com/Freeyourgadget/Gadgetbridge) |
 | `hardware-day` | verification | Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes) | private, not redistributed |
+| `hardware-day-sessions` | verification | Hardware day 2026-12-11, `moq1 device verify` and `moq1 device record` on one band and one ring from the Mac (reports under each device's verification folder; captures private) | private, not redistributed |
 | `vendor-catalogue` | vendor-doc | Band maker product catalogue, page for this band (private copy) | private, not redistributed |
 | `vendor-sdk-android` | vendor-doc | SDK platform vendor Android SDK guide and sample app (private copy, not redistributed) | private, not redistributed |
 | `vendor-sdk-android-code` | vendor-doc | SDK platform vendor Android SDK package (private copy, not redistributed) | private, not redistributed |
 | `vendor-sdk-ios` | vendor-doc | SDK platform vendor iOS SDK guide and headers (private copy, not redistributed) | private, not redistributed |
 | `vendor-user-manual` | vendor-doc | Band maker user manual (private copy, not redistributed) | private, not redistributed |
+| `verification-2026-12-11` | verification | moq1 device verify on the real device, 2026-12-11 | [devices/band/band-qc-01/verification/2026-12-11-165158.md](devices/band/band-qc-01/verification/2026-12-11-165158.md) |
 
 where sources disagree, see [SOURCES.md](SOURCES.md).

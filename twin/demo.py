@@ -387,7 +387,7 @@ def _serve(args: argparse.Namespace, targets: list[Target], recording: str | Non
         if args.json:
             emit_line(args, {"ok": True, "type": "ready", "devices": infos, "steps": steps})
             return
-        print(f"MOQ1 demo: {len(infos)} twin(s) running (simulated data; nothing is verified yet)")
+        print(f"MOQ1 demo: {len(infos)} twin(s) running (simulated data; few verified on hardware)")
         for i in infos:
             print(
                 f"  {i['device']}: panel {i['panel']}  ble {i['ble']}  recording {i['recording']}"

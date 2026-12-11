@@ -74,8 +74,9 @@ class AppViewModelTest {
         )
     }
 
-    private val first = FoundDevice("AA:BB:CC:DD:EE:01", "band-qc-01")
-    private val second = FoundDevice("AA:BB:CC:DD:EE:02", "ring-qc-01")
+    // made-up advertised names: a made-up prefix and stand suffixes (the stand name map names them)
+    private val first = FoundDevice("AA:BB:CC:DD:EE:01", "XX_AD96")
+    private val second = FoundDevice("AA:BB:CC:DD:EE:02", "XX_B65A")
 
     private fun hear(links: FakeLinks, device: FoundDevice, rssi: Int) {
         links.events.tryEmit(ScanEvent.Seen(device, rssi))
@@ -257,7 +258,7 @@ class AppViewModelTest {
         hear(links, first, -80)
         hear(links, second, -50)
         pass(1_000)
-        assertEquals(listOf("ring-qc-01", "band-qc-01"), vm.ui.value.picker!!.entries.map { it.name })
+        assertEquals(listOf("moq1 ring 1", "moq1 band 1"), vm.ui.value.picker!!.entries.map { it.name })
         assertTrue(links.realAddresses.isEmpty())
     }
 
@@ -307,8 +308,11 @@ class AppViewModelTest {
         assertEquals(0, links.collecting) // the scan stopped
         assertEquals(Source.REAL_DEVICE, vm.ui.value.link.source)
         assertEquals(Status.NONE, vm.ui.value.status)
-        assertTrue(logs.contains("picked name=ring-qc-01 address=${second.address}"))
-        assertTrue(logs.any { it.startsWith("connected source=REAL_DEVICE") && it.endsWith("name=ring-qc-01") })
+        // the friendly name everywhere (picker row, log, connected screen), never the advertised one
+        assertTrue(logs.contains("picked name=moq1 ring 1 address=${second.address}"))
+        assertTrue(logs.any { it.startsWith("connected source=REAL_DEVICE") && it.endsWith("name=moq1 ring 1") })
+        assertEquals("moq1 ring 1", vm.ui.value.connectedName)
+        assertTrue(logs.none { it.contains("XX_") })
     }
 
     @Test

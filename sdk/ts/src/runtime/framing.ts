@@ -92,9 +92,12 @@ export class FixedFraming extends Framing {
   readonly checksumOffset: number | null;
   readonly checksumCovers: readonly [number, number];
   readonly checksumKnown: boolean;
+  /** The error flag of the command byte from the spec; 0 when the spec names none. */
+  readonly errorFlagMask: number;
 
   constructor(name: string, spec: FramingSpec) {
     super(name, spec);
+    this.errorFlagMask = spec.error_flag?.mask ?? 0;
     this.length = spec.packet_length as number;
     this.commandOffset = spec.command_offset ?? 0;
     this.payloadOffset = spec.payload?.offset ?? 1;

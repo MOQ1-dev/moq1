@@ -6,7 +6,7 @@ over its websocket endpoint today, and to a real band over web bluetooth later w
 encode and decode code.
 
 start with [README.md](README.md) for the routes and the confidence caveat. everything the twin
-returns is simulated, and nothing in the spec is verified on a real band yet.
+returns is simulated, and only a few commands are verified on a real band and ring so far.
 
 ## 1. get the SDK as a dependency
 

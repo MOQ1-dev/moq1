@@ -6,7 +6,7 @@
 // - tracks the conditions the UI warns about (low battery, band not worn),
 // - repeats the start-up reads after a reconnect.
 
-import type { Assembled, Assembler, Codec, Decoded, FieldValues, Reassembler } from "@moq1/sdk";
+import type { Assembled, Assembler, Codec, Decoded, ErrorAnswer, FieldValues, Reassembler } from "@moq1/sdk";
 import { Emitter, type Unsubscribe } from "./emitter";
 import { AppError } from "./errors";
 import { CMD, LIVE_ERROR } from "./names";
@@ -37,6 +37,8 @@ interface Events {
   info: DeviceTexts;
   link: { up: boolean; reason?: string };
   warning: string;
+  /** An answer with the spec's error flag set on its command byte (never decoded). */
+  errorAnswer: ErrorAnswer;
 }
 
 export class RequestTimeout extends AppError {
@@ -294,6 +296,14 @@ export class Session {
   }
 
   private onMessage(char: string, message: Uint8Array): void {
+    const flagged = this.codec.errorAnswer(message, { char });
+    if (flagged) {
+      // The spec's error flag on a command byte: the packet is not a normal answer, so it is
+      // never decoded. It is a warning and an event; what to do about it is up to the listener.
+      this.events.emit("warning", `error answer to ${flagged.command ?? `command id ${flagged.id}`}`);
+      this.events.emit("errorAnswer", flagged);
+      return;
+    }
     let d: Decoded;
     try {
       d = this.codec.decode(message, { char });

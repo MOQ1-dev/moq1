@@ -82,7 +82,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "battery"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "battery_report": {
@@ -102,7 +102,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "firmware_version"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "hardware_version": {
@@ -112,7 +112,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "hardware_version"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "find_device": {
@@ -220,7 +220,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "sleep_history"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "spo2_history": {
@@ -230,7 +230,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "spo2_history"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": [
         "spo2_history.response.blocks.hours.min",
         "spo2_history.response.blocks.hours.max"
@@ -309,7 +309,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "firmware_version"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "hardware_version": {
@@ -319,7 +319,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "hardware_version"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "find_device": {
@@ -430,7 +430,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "sleep_history"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": []
     },
     "spo2_history": {
@@ -440,7 +440,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "spo2_history"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": [
         "spo2_history.response.blocks.hours.min",
         "spo2_history.response.blocks.hours.max"
@@ -453,7 +453,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "temperature_history"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": [
         "temperature_history.response.samples"
       ]
@@ -479,7 +479,7 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
         "touch_control"
       ],
       "notifications": [],
-      "confidence": "vendor-doc",
+      "confidence": "verified",
       "unknownFields": [
         "touch_control.response.reserved_1",
         "touch_control.response.reserved_2"

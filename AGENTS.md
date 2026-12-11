@@ -59,6 +59,13 @@ the last starts the MCP server on stdio for your agent; its config is in
 [docs/cli.md](docs/cli.md). setup notes for specific agents, and for running one on a local
 model, are in [docs/agents/README.md](docs/agents/README.md).
 
+**at the stand, with real devices:** connect by friendly name, never by the advertised name (it
+holds a model code that must not be shown or written down). the four stand devices are "moq1 band 1",
+"moq1 band 2", "moq1 ring 1" and "moq1 ring 2": when the visitor says "connect to moq1 ring 1", run
+`moq1 device connect --name "moq1 ring 1"` (add `--device ring-qc-01` for a ring). `moq1 device
+scan` lists what is nearby under these names; a device not in the map shows as "moq1 ring · XXXX".
+the map is `stand/names.json`; [docs/real-device.md](docs/real-device.md) has the details.
+
 ## where the truth lives
 
 | what | where | notes |
@@ -75,6 +82,7 @@ model, are in [docs/agents/README.md](docs/agents/README.md).
 | white-label app | `apps/whitelabel-web/` | one web app (typescript + vite) for all devices: it detects the device and turns features (live, workouts, sleep, history, integrations) on or off from its capabilities and `brand.json`. simulated or real band (web bluetooth in chrome). |
 | android emulator | `docs/android-emulator.md`, `apps/android-sample/` | the twin as a BLE peripheral inside the android emulator (bumble on netsim: `uv run --extra android moq1 twin band-qc-01 --android`); a minimal kotlin sample and `emulator_check.py`, its end-to-end check. |
 | android app for a builder | `docs/agents/android.md`, `apps/whitelabel-android/` | from a `moq1.app.json` to the app on a phone: `uv run moq1 app new --from moq1.app.json --platform android`, then android studio. which steps only the human can do, simulated vs unverified, troubleshooting. |
+| device names at the stand | `stand/names.json` | the stand name map: real devices are shown and reached by friendly names ("moq1 band 1", "moq1 ring 1"), keyed by the last 4 hex digits of the advertised name. read by the CLI, the MCP server, the apps and the generated SDKs (`friendlyName`). never show or write an advertised name. |
 | fork and build guide | `docs/white-label/fork-and-build.md` | how a builder, with their agent, forks, rebrands, adds a feature and adds a device. |
 | agent prompts | `prompts/` | ready-to-paste prompts for the common jobs (build an app, fork and rebrand, add a feature, integrate, add a device, verify a real unit, record sessions, translate). index: `prompts/README.md`. |
 | integrate into an existing app | `docs/integrate/README.md` | routes per stack (web, react native, flutter, android, ios, other languages, backend-only), a copy-paste agent prompt (`agent-prompt.md`), the normalized wellness data schema (`wellness-data.schema.json`) and the apple healthkit and health connect mapping. a throwaway app to practise on is `examples/existing-app-web/`. |
@@ -93,7 +101,7 @@ the builder says: "build a sleep summary app for this band using the twin."
 1. start the twin: `uvx --from . moq1 twin band-qc-01` (panel at http://localhost:4242).
 2. read `devices/band/band-qc-01/protocol.txt` for the `sleep_history` command and its fields,
    and `sdk/README.md` for the generated SDK. check the `confidence` of every field you use; say
-   so if any is below `verified` (today none is verified on a real band).
+   so if any is below `verified` (only a few commands are verified on a real band and ring so far; live heart rate and most fields are not).
 3. build on what exists: the sleep module of `apps/whitelabel-web/` (see
    `docs/white-label/fork-and-build.md`) or the SDK in `sdk/ts/`. do not write protocol bytes
    by hand.

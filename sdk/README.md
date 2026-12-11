@@ -83,9 +83,12 @@ every capability carries a `confidence`: the lowest confidence among the spec en
 on, that is its commands, their multi-packet blocks and every response packet kind, the
 notification kinds it uses and the enum fields it names. the order is strict: `verified`,
 `vendor-doc`, `community`, `unknown` (so the lowest of a `community` and a `vendor-doc` entry is
-`community`). **nothing is verified on a real band yet**, so today the best you will see is
-`vendor-doc` (for example `live_heart_rate`, which also lists unknown fields); other capabilities
-are `community`, and `hrv_history` shows `unknown` because its multi-packet block is. these levels
+`community`). **only a few capabilities are verified on a real band and ring so far** (hardware day,
+2026-12-11: for example `battery` on the band, `firmware_version`; a history capability such as
+`sleep_history` shows `verified` because its request was answered and decoded, while its fields
+were not checked one by one); most others
+top out at `vendor-doc` (for example `live_heart_rate`, which also lists unknown fields), some are
+`community`, and some show `unknown`. these levels
 change as the spec is cross-checked: read them at run time with `deviceCapabilities`, do not
 hard-code them.
 
@@ -190,8 +193,8 @@ the same on the way in and out:
 
 ### confidence
 
-the library does not change what is known: **nothing in the specs is verified on a real device
-yet**. `Moq1Sdk.capabilities(id)` gives the lowest confidence behind each capability and the
+the library does not change what is known: **only a few capabilities are verified on a real band
+and ring so far (live heart rate is not)**. `Moq1Sdk.capabilities(id)` gives the lowest confidence behind each capability and the
 unknown fields it relies on; `Decoded.unknownFields` does the same for one packet. read them at
 run time and show them, do not hard-code them. the golden vectors prove the kotlin runtime agrees
 with the twin's python codec, not with a real band.

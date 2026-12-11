@@ -147,7 +147,7 @@
      "battery"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "battery_report": {
@@ -167,7 +167,7 @@
      "firmware_version"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "hardware_version": {
@@ -177,7 +177,7 @@
      "hardware_version"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "find_device": {
@@ -285,7 +285,7 @@
      "sleep_history"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "spo2_history": {
@@ -295,7 +295,7 @@
      "spo2_history"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": [
      "spo2_history.response.blocks.hours.min",
      "spo2_history.response.blocks.hours.max"
@@ -374,7 +374,7 @@
      "firmware_version"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "hardware_version": {
@@ -384,7 +384,7 @@
      "hardware_version"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "find_device": {
@@ -495,7 +495,7 @@
      "sleep_history"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": []
    },
    "spo2_history": {
@@ -505,7 +505,7 @@
      "spo2_history"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": [
      "spo2_history.response.blocks.hours.min",
      "spo2_history.response.blocks.hours.max"
@@ -518,7 +518,7 @@
      "temperature_history"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": [
      "temperature_history.response.samples"
     ]
@@ -544,7 +544,7 @@
      "touch_control"
     ],
     "notifications": [],
-    "confidence": "vendor-doc",
+    "confidence": "verified",
     "unknownFields": [
      "touch_control.response.reserved_1",
      "touch_control.response.reserved_2"

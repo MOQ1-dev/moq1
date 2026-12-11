@@ -18,6 +18,7 @@ KOTLIN_FILES = {
     "src/main/kotlin/dev/moq1/sdk/generated/Generated.kt",
     "src/main/resources/dev/moq1/sdk/registry.json",
     "src/main/resources/dev/moq1/sdk/specs.json",
+    "src/main/resources/dev/moq1/sdk/stand-names.json",
 }
 
 

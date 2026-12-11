@@ -7,7 +7,7 @@ phone, no USB dongle, no hardware: the emulator's virtual bluetooth controller (
 radio, and [google bumble](https://github.com/google/bumble) puts the twin on that virtual radio as
 a second device.
 
-everything the twin sends is **simulated**. nothing in the spec is verified on a real band yet, so
+everything the twin sends is **simulated**. only a few commands are verified on a real band and ring so far, so
 treat every value as "to be checked on the real device".
 
 this page is written so that you or your agent can follow it step by step. your agent can run every
@@ -64,7 +64,7 @@ other hosts (linux, windows, intel macs) run netsim too, but were not tried.
    ring.) plain `uv run moq1 ...` has no bumble: the `android` extra brings it. it prints:
 
    ```text
-   twin band-qc-01 (simulated data; nothing in the spec is verified yet)
+   twin band-qc-01 (simulated data; only a few commands are verified on hardware so far)
      panel: http://127.0.0.1:4242/
      ble:   ws://127.0.0.1:4242/ble
      android: advertising "band-qc-01 (simulated)" on netsim (service 6e40fff0-b5a3-f393-e0a9-e50e24dcca9e)

@@ -12,6 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from moq1.spec import names
+
 NotifyCallback = Callable[[str, bytes], None]  # (characteristic uuid, data)
 DisconnectCallback = Callable[[str], None]  # (reason)
 
@@ -43,11 +45,20 @@ class Found:
     # the client's own handle for connecting (a bleak BLEDevice); never serialised
     handle: Any = field(default=None, repr=False, compare=False)
     fresh: bool = False  # came from `BleClient.find`: just sighted, connect through it at once
+    held: bool = False  # already connected to the host (no advertisement, so no category)
+
+    @property
+    def label(self) -> str | None:
+        """The name to show: the friendly name (stand name map) for a device of the family,
+        never its advertised name; the advertised name only for a device outside the family."""
+        if self.matches:
+            return names.display_name(self.name, self.category)
+        return self.name
 
     def to_dict(self) -> dict:
         return {
             "address": self.address,
-            "name": self.name,
+            "name": self.label,
             "rssi": self.rssi,
             "service_uuids": list(self.service_uuids),
             "matches": self.matches,
@@ -73,6 +84,12 @@ class BleClient(ABC):
     ) -> Found | None:
         """The first advertisement the predicate accepts, in a single scan that stops there;
         None when none was seen within ``timeout`` s. The result is marked ``fresh``."""
+
+    async def find_held(self, service_uuid: str | None) -> list[Found]:
+        """Devices with ``service_uuid`` that the host already holds connected (so they do not
+        advertise); the session asks when a fresh scan found no match. Marked ``fresh``: connect
+        goes straight through their handle. Default: none (only the mac bridge has any)."""
+        return []
 
     @abstractmethod
     async def connect(self, found: Found, timeout: float) -> None:

@@ -4,5 +4,6 @@ export * from "./types";
 export * from "./bytes";
 export { checksum, Framing, FixedFraming, LengthPrefixedFraming, Reassembler, makeFraming } from "./framing";
 export { decodeFields, encodeFieldsInto } from "./fields";
-export { Codec, createCodec, type DecodeOptions } from "./codec";
+export { Codec, createCodec, type DecodeOptions, type ErrorAnswer } from "./codec";
 export { Assembler, assemble, reassemble, type Assembled } from "./assembler";
+export { friendlyName, displayName, standSuffix } from "./names";

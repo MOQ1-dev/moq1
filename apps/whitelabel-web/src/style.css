@@ -47,6 +47,12 @@ body {
   color: var(--moq-color-text-muted);
 }
 
+/* the live number while it says "measuring, about 30 s" instead of a value */
+.moq-w-big.live-warmup {
+  font-size: var(--moq-font-size-md, 1rem);
+  font-weight: 500;
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;

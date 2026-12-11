@@ -28,8 +28,8 @@ on the "my activity" page, **connect band (simulated)** shows live heart rate an
   is unchanged.
 - `vite.config.ts`: a dev-only proxy `/twin` to the twin, which refuses other web pages' `Origin`.
 
-everything the band shows is **simulated** by the device twin; nothing in the spec is verified on a
-real band. run it:
+everything the band shows is **simulated** by the device twin; only a few commands are verified on a
+real band and ring so far. run it:
 
 ```sh
 uv run --directory /path/to/moq1 moq1 twin band-qc-01   # in one terminal

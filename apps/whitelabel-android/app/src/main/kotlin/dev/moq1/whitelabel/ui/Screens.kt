@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.moq1.whitelabel.LiveText
 import dev.moq1.whitelabel.PickerUi
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -132,6 +133,11 @@ private fun TopBar(ui: UiState, config: ResolvedConfig, onRequestReal: () -> Uni
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(config.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(linkLabel(ui), style = MaterialTheme.typography.bodyMedium)
+            // the friendly name of the real device (the sticker's name), never its advertised name
+            val name = ui.connectedName
+            if (ui.link.source == Source.REAL_DEVICE && name != null) {
+                Text(name, Modifier.testTag("connected-name"), style = MaterialTheme.typography.bodyMedium)
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (ui.link.source == Source.REAL_DEVICE) {
                     TextButton(onClick = onSwitchDevice) {
@@ -299,8 +305,11 @@ private fun LiveCard(ui: UiState, config: ResolvedConfig, caps: DeviceCapabiliti
     val r = ui.readings
     SectionCard(stringResource(R.string.module_live)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(r.heartRate?.toString() ?: "--", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.live_bpm), Modifier.padding(bottom = 8.dp))
+            val waiting = r.heartRate == null || r.heartRate <= 0
+            val shown = LiveText.heartRate(r.heartRate, ui.link.phase == Phase.CONNECTED, stringResource(R.string.live_measuring_about))
+            // the warm-up sentence is smaller than a number
+            Text(shown, fontSize = if (waiting && shown != "--") 20.sp else 48.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            if (!waiting) Text(stringResource(R.string.live_bpm), Modifier.padding(bottom = 8.dp))
         }
         Muted(stringResource(if (r.heartRate == null) R.string.live_waiting else R.string.live_heart_rate))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {

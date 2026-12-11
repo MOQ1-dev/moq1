@@ -97,7 +97,7 @@ have no name rules yet (a note: to be checked on the real device).
   that twin and a heart rate set on it shows in the app's log. it fails if the app reports simulated
   values. the stand check is two twins at once:
   `uv run --extra android python apps/whitelabel-android/emulator_check.py --device band-qc-01 --device ring-qc-01 --pick ring-qc-01`.
-- nothing in the specs is verified on a real band yet: every value the app reads has a confidence
+- only a few commands are verified on a real band and ring so far: most values the app reads have a confidence
   below `verified`. the app says "to be checked on the real device" next to them on a real device.
 - the histories use the spec's day rules as written (a day is asked for by offset or by local
   midnight); which of the sources' variants the real band needs is an open question (see the notes
@@ -108,9 +108,12 @@ have no name rules yet (a note: to be checked on the real device).
 
 ## known limits
 
-- the picker lists devices by the name they advertise and their signal; it cannot tell two devices
-  with the same name apart beyond the last characters of their address, and there is no bonding.
-  match the name to the sticker on the device.
+- the picker lists devices by their friendly name (the stand name map, `stand/names.json`, read
+  through the SDK: the advertised name is never shown) and their signal; a device that is not in
+  the map shows as "moq1 band · XXXX" with the last 4 hex digits of its advertised name. it cannot
+  tell two devices with the same name apart beyond the last characters of their address, and there
+  is no bonding. match the name to the sticker on the device. the connected screen shows the same
+  friendly name under the link line.
 - the twin links and the cleartext addresses are meant for development. a build you ship to users
   without a twin should drop `TwinSocketLink` from `AndroidLinkFactory` and the entries in
   `res/xml/network_security_config.xml`.

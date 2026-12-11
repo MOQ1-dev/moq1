@@ -106,10 +106,27 @@ describe("capabilities", () => {
     expect(deviceCapabilities("band-qc-01").find_device.confidence).toBe("vendor-doc");
     // temperature has no bytes in the spec at all
     expect(deviceCapabilities("band-qc-01").temperature.confidence).toBe("unknown");
-    // nothing in the spec is verified on a real band yet
-    for (const cap of Object.values(deviceCapabilities("band-qc-01"))) {
-      expect(cap.confidence).not.toBe("verified");
-    }
+  });
+
+  it("marks exactly what the hardware day (2026-12-11) verified", () => {
+    const verifiedIds = (id: "band-qc-01" | "ring-qc-01") =>
+      Object.entries(deviceCapabilities(id))
+        .filter(([, cap]) => cap.confidence === "verified")
+        .map(([name]) => name)
+        .sort();
+    expect(verifiedIds("band-qc-01")).toEqual(["battery", "firmware_version", "hardware_version", "sleep_history", "spo2_history"]);
+    expect(verifiedIds("ring-qc-01")).toEqual([
+      "firmware_version",
+      "hardware_version",
+      "sleep_history",
+      "spo2_history",
+      "temperature",
+      "touch_control",
+    ]);
+    // live heart rate and set_time were not verified
+    expect(deviceCapabilities("band-qc-01").live_heart_rate.confidence).not.toBe("verified");
+    expect(deviceCapabilities("ring-qc-01").live_heart_rate.confidence).not.toBe("verified");
+    expect(deviceCapabilities("band-qc-01").time_sync.confidence).not.toBe("verified");
   });
 });
 

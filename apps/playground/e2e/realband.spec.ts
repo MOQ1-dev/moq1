@@ -114,7 +114,7 @@ function installMock(opts: MockOptions): void {
     return mfr.some((m) => m.companyIdentifier === 0x1234 && Array.from(m.dataPrefix).every((x, i) => advPrefix[i] === x));
   };
   const device = {
-    name: opts.name ?? "twin behind a mock",
+    name: opts.name ?? "XX_AD96", // a made-up prefix and a real stand suffix
     gatt: server,
     addEventListener: (_t: string, fn: () => void) => gone.push(fn),
     removeEventListener: (_t: string, fn: () => void) => {
@@ -157,7 +157,9 @@ async function connect(page: Page): Promise<void> {
   await page.getByTestId("real-toggle").click();
   await expect(page.getByTestId("real-band")).toBeVisible();
   await page.getByTestId("real-connect").click();
-  await expect(page.getByTestId("real-status")).toHaveText("connected to twin behind a mock");
+  // the friendly name from the stand name map, never the advertised name
+  await expect(page.getByTestId("real-status")).toHaveText("connected to moq1 band 1");
+  await expect(page.getByTestId("real-band")).not.toContainText("XX_AD96");
 }
 
 test.describe("real band mode", () => {
@@ -224,11 +226,11 @@ test.describe("real band mode", () => {
   });
 
   test("a ring that advertises the ring service is found by the same options and read through the SDK codec", async ({ page }) => {
-    await ready(page, { advertise: "ring" });
+    await ready(page, { advertise: "ring", name: "XX_B65A" });
     await page.getByTestId("device-select").selectOption("ring-qc-01");
     await page.getByTestId("real-toggle").click();
     await page.getByTestId("real-connect").click();
-    await expect(page.getByTestId("real-status")).toHaveText("connected to twin behind a mock");
+    await expect(page.getByTestId("real-status")).toHaveText("connected to moq1 ring 1");
     await expect(page.getByTestId("real-spec")).toContainText("ring-qc-01");
     await expect(page.getByTestId("real-battery")).toHaveText(/^\d+%$/);
   });
@@ -255,7 +257,7 @@ test.describe("real band mode", () => {
     await page.evaluate(() => (window as unknown as { __bt: { drop(): void } }).__bt.drop());
     await expect(page.getByTestId("real-status")).toContainText("trying again");
     await expect(page.getByTestId("real-link")).toHaveText("down");
-    await expect(page.getByTestId("real-status")).toHaveText("connected to twin behind a mock", { timeout: 10_000 });
+    await expect(page.getByTestId("real-status")).toHaveText("connected to moq1 band 1", { timeout: 10_000 });
     await expect(page.getByTestId("real-link")).toHaveText("up");
   });
 
@@ -279,7 +281,7 @@ test.describe("real band mode", () => {
     await page.getByTestId("real-toggle").click();
     await page.getByTestId("real-all-devices").check();
     await page.getByTestId("real-connect").click();
-    await expect(page.getByTestId("real-status")).toHaveText("connected to twin behind a mock");
+    await expect(page.getByTestId("real-status")).toHaveText("connected to moq1 band 1");
     const asked = await page.evaluate(
       () => (window as unknown as { __bt: { requests: { acceptAllDevices?: boolean; optionalServices: string[] }[] } }).__bt.requests[0],
     );
@@ -325,7 +327,7 @@ test.describe("real band mode", () => {
     await connect(page);
     await page.getByTestId("lang-switch").click();
     await expect(page.getByTestId("real-band").locator("h2")).toHaveText("pulseira real");
-    await expect(page.getByTestId("real-status")).toHaveText("conectado a twin behind a mock");
+    await expect(page.getByTestId("real-status")).toHaveText("conectado a moq1 band 1");
     expect(problems).toEqual([]);
   });
 });

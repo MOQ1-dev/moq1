@@ -18,9 +18,9 @@ hand.
 | the typescript SDK (`sdk/ts/`) | real code, generated from the spec, tested against the twin and the python codec |
 | the kotlin SDK (`sdk/kotlin/`) | real code (a jvm library), generated from the spec, proven by the same golden vectors as the typescript one; not tested on a real band |
 | the swift SDK | **not shipped.** planned (see the guide) |
-| a real band | the code path exists (`moq1 device`, web bluetooth), but **nothing in the spec is verified on a real band yet** |
+| a real band | the code path exists (`moq1 device`, web bluetooth), but **only a few commands are verified on a real band and ring so far** (2026-12-11; live heart rate is not) |
 
-because of that last row, the best confidence any field has is `vendor-doc` or `community`, and
+because of that last row, most fields are still `vendor-doc` or `community`, and
 some fields are `unknown`. build so your app can show where data came from and does not break when
 a value changes after real-band verification. tell your users, and your team, which numbers come
 from the twin.

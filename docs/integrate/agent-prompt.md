@@ -56,8 +56,8 @@ step 3. test against the twin, not against assumptions.
 step 4. report back, in the language i write to you in. say:
 - what works, and how you tested it;
 - what is only simulated (everything from the twin is simulated);
-- what is unknown or below "verified" confidence: nothing in the MOQ1 spec is verified on a real
-  band yet, so list the fields you depend on and their confidence;
+- what is unknown or below "verified" confidence: only a few commands in the MOQ1 spec are
+  verified on a real band and ring so far, so list the fields you depend on and their confidence;
 - every decision you made that i should review, and how to undo it;
 - anything you did not do.
 ````

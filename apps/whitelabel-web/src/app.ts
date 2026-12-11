@@ -14,6 +14,7 @@ import {
   describeTarget,
   readIdentity,
   resolveDevice,
+  shownDeviceName,
   targetOf,
   type CapabilityView,
   type Resolution,
@@ -486,7 +487,7 @@ export class App {
     const embedded = isEmbedded(env.search);
     const real = this.mode === "ble";
     const support = pageRealSupport();
-    const realName = this.transport?.identity().name;
+    const realName = this.transport ? shownDeviceName(this.transport.identity(), this.resolution) : undefined;
     // the bar is drawn again as the link and the battery change: keep focus on the control that had
     // it (the device name, the language switch, the source buttons), so a keyboard user is not lost
     const active = document.activeElement;
@@ -546,7 +547,8 @@ export class App {
         ),
         // embedded in another page (the Playground): that page owns the band source and the device
         embedded ? null : sourceControl,
-        // the name the browser reports, so a visitor can match it to the sticker on the device
+        // the friendly name (stand name map), so a visitor can match it to the sticker on the device;
+        // the advertised name, which holds a model code, is never shown
         !embedded && real
           ? h("span", { class: "real-name", "data-testid": "real-name", tabindex: "-1" }, realName && realName.length > 0 ? realName : t("real.noName"))
           : null,

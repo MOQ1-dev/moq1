@@ -89,7 +89,9 @@ def test_prompt_in_every_language():
         ):
             prose = prose.replace(keep, "")
         assert prose == prose.lower(), lang
-        assert len(ask) < 1100, lang
+        # friendly names, with the ring's spec (the default spec is the band's)
+        assert "moq1 device connect --device ring-qc-01 --name 'moq1 ring 1'" in ask, lang
+        assert len(ask) < 1300, lang
         for banned in ("blood", "glucose", "pressure"):
             assert banned not in ask.lower(), lang
     # the english prompt is the page's own text, and [COPY] reads it from #ask
@@ -121,6 +123,8 @@ def test_two_tracks_and_the_twin_fallback():
         assert need in android, need
     assert "twin" in value(en, "standTwin") and "bluetooth fails" in value(en, "standTwin")
     assert "bring your agent. it reads our docs and builds your app." in value(en, "standLine")
+    assert value(en, "standLine").endswith("a real band or ring, here.")
+    assert "real band or ring, here." in PAGE
 
 
 def test_links_are_internal_files_or_the_org_repos():

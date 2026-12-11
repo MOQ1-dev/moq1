@@ -1,0 +1,1364 @@
+{
+  "ok": false,
+  "simulated": false,
+  "dry_run": false,
+  "device": "ring-qc-01",
+  "date": "2026-12-11",
+  "generated": "2026-12-11 17:08:16",
+  "moq1": "0.0.1",
+  "address": "real band",
+  "results": [
+    {
+      "check": "firmware_version",
+      "command": "firmware_version",
+      "status": "verified",
+      "targets": [
+        "command:firmware_version",
+        "field:firmware_version.response.version",
+        "service:device_information",
+        "char:device_information.firmware_revision"
+      ],
+      "detail": "read a printable version string of 19 character(s)",
+      "evidence": [
+        {
+          "dir": "read",
+          "char": "00002a26-0000-1000-8000-00805f9b34fb",
+          "hex": "(redacted: version text)",
+          "command": "firmware_version",
+          "kind": "response",
+          "summary": "firmware_version response version=(redacted: version text)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "hardware_version",
+      "command": "hardware_version",
+      "status": "verified",
+      "targets": [
+        "command:hardware_version",
+        "field:hardware_version.response.version",
+        "service:device_information",
+        "char:device_information.hardware_revision"
+      ],
+      "detail": "read a printable version string of 9 character(s)",
+      "evidence": [
+        {
+          "dir": "read",
+          "char": "00002a27-0000-1000-8000-00805f9b34fb",
+          "hex": "(redacted: version text)",
+          "command": "hardware_version",
+          "kind": "response",
+          "summary": "hardware_version response version=(redacted: version text)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "battery",
+      "command": "battery",
+      "status": "conflict",
+      "targets": [],
+      "detail": "conflict: (redacted: health data) (cannot decode: device_report: packet matches no kind)",
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "(redacted: health data) (cannot decode: device_report: packet matches no kind)"
+        }
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03",
+          "command": "battery",
+          "kind": "request",
+          "summary": "battery request"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "03 64 00 00 00 00 00 00 00 00 00 00 00 00 00 67",
+          "command": "battery",
+          "kind": "response",
+          "summary": "battery response level=100 charging=False"
+        }
+      ]
+    },
+    {
+      "check": "set_time",
+      "command": "set_time",
+      "status": "conflict",
+      "targets": [],
+      "detail": "conflict: (redacted: health data) (cannot decode: unknown command byte 0x2f)",
+      "observed": [
+        "field:set_time.response.supports_temperature: answered, meaning not proven",
+        "field:set_time.response.feature_flags_1: answered, meaning not proven",
+        "field:set_time.response.new_sleep_protocol: answered, meaning not proven",
+        "field:set_time.response.feature_flags_4: answered, meaning not proven"
+      ],
+      "notes": [
+        "local wall-clock time was sent; the spec's time-zone question stays unknown"
+      ],
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "(redacted: health data) (cannot decode: unknown command byte 0x2f)"
+        }
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "01 26 12 11 17 06 12 01 00 00 00 00 00 00 00 7A",
+          "command": "set_time",
+          "kind": "request",
+          "summary": "set_time request year=26 month=12 day=11 hour=17 minute=6 second=12 language=english"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "01 01 00 00 02 00 00 00 00 01 00 20 00 00 30 55",
+          "command": "set_time",
+          "kind": "response",
+          "summary": "set_time response supports_temperature=True feature_flags_1={supports_spo2} new_sleep_protocol=True feature_flags_4={bit4,supports_hrv}"
+        }
+      ]
+    },
+    {
+      "check": "realtime_heart_rate",
+      "command": "realtime_start",
+      "status": "conflict",
+      "targets": [],
+      "detail": "conflict: a value the spec does not allow (redacted: health data)",
+      "notes": [
+        "realtime_keepalive sent every 10 s (the period is not in the spec)"
+      ],
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "a value the spec does not allow (redacted: health data)"
+        }
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_keepalive",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_stop",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "check": "realtime_stop",
+      "command": "realtime_stop",
+      "status": "skipped",
+      "targets": [],
+      "detail": "no live measurement was proven running, so a stop cannot be judged",
+      "evidence": []
+    },
+    {
+      "check": "steps",
+      "command": "steps_history",
+      "status": "verified",
+      "targets": [
+        "command:steps_history",
+        "field:steps_history.request.day_offset",
+        "field:steps_history.request.reserved_2",
+        "field:steps_history.request.first_slot",
+        "field:steps_history.request.last_slot"
+      ],
+      "detail": "the band reported no step data for today",
+      "observed": [
+        "field:steps_history.request.reserved_5"
+      ],
+      "relies_on_unknown": [
+        "steps_history.request.reserved_5"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "blink",
+      "command": "blink",
+      "status": "skipped",
+      "targets": [],
+      "detail": "no answer is expected, so the host cannot see whether the band acted; a person must watch or listen (use `moq1 device send`)",
+      "evidence": []
+    },
+    {
+      "check": "reboot",
+      "command": "reboot",
+      "status": "skipped",
+      "targets": [],
+      "detail": "drops the bluetooth link (and may power the band off); never sent by verify",
+      "evidence": []
+    },
+    {
+      "check": "realtime_keepalive",
+      "command": "realtime_keepalive",
+      "status": "skipped",
+      "targets": [],
+      "detail": "no answer is expected, so the host cannot see whether the band acted; a person must watch or listen (use `moq1 device send`)",
+      "evidence": [],
+      "conflicts": []
+    },
+    {
+      "check": "heart_rate_history",
+      "command": "heart_rate_history",
+      "status": "verified",
+      "targets": [
+        "command:heart_rate_history"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "heart_rate_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "heart_rate_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "heart_rate_settings",
+      "command": "heart_rate_settings",
+      "status": "verified",
+      "targets": [
+        "command:heart_rate_settings"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "16 01 00 00 00 00 00 00 00 00 00 00 00 00 00 17",
+          "command": "heart_rate_settings",
+          "kind": "request",
+          "summary": "heart_rate_settings request action=read enabled=unused interval=0"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "16 01 02 1E 05 28 78 00 00 00 00 00 00 00 00 DC",
+          "command": "heart_rate_settings",
+          "kind": "response",
+          "summary": "heart_rate_settings response action=1 enabled=off interval=30"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "find_device",
+      "command": "find_device",
+      "status": "skipped",
+      "targets": [],
+      "detail": "no answer is expected, so the host cannot see whether the band acted; a person must watch or listen (use `moq1 device send`)",
+      "evidence": []
+    },
+    {
+      "check": "hrv_history",
+      "command": "hrv_history",
+      "status": "verified",
+      "targets": [
+        "command:hrv_history"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "hrv_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "hrv_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "sleep_history",
+      "command": "sleep_history",
+      "status": "verified",
+      "targets": [
+        "command:sleep_history"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "de5bf72a-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "sleep_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "de5bf729-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "sleep_history",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "spo2_history",
+      "command": "spo2_history",
+      "status": "verified",
+      "targets": [
+        "command:spo2_history"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "de5bf72a-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "spo2_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "de5bf729-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "spo2_history",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "touch_control",
+      "command": "touch_control",
+      "status": "verified",
+      "targets": [
+        "command:touch_control"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "relies_on_unknown": [
+        "touch_control.response.reserved_1",
+        "touch_control.response.reserved_2"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "3B 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3D",
+          "command": "touch_control",
+          "kind": "request",
+          "summary": "touch_control request action=read mode=gesture app_type=off strength=0"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "3B 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3D",
+          "command": "touch_control",
+          "kind": "response",
+          "summary": "touch_control response reserved_1=1 reserved_2=1 app_type=off strength=0"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "device_support",
+      "command": "device_support",
+      "status": "verified",
+      "targets": [
+        "command:device_support"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "3C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3C",
+          "command": "device_support",
+          "kind": "request",
+          "summary": "device_support request"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "3C 00 AC 27 B0 00 00 00 10 00 48 00 00 00 00 17",
+          "command": "device_support",
+          "kind": "response",
+          "summary": "device_support response control_flags={app_revision,bit5,ble_pair,gesture} app_flags={ebook,game,music,video} interval_flags={bit4}"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "check": "temperature_history",
+      "command": "temperature_history",
+      "status": "verified",
+      "targets": [
+        "command:temperature_history"
+      ],
+      "detail": "sent the spec's example request; the answer decodes",
+      "notes": [
+        "command-level only: fields of this answer are not individually upgraded"
+      ],
+      "relies_on_unknown": [
+        "temperature_history.response.samples"
+      ],
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "de5bf72a-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "temperature_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "de5bf729-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "temperature_history",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        }
+      ],
+      "conflicts": []
+    }
+  ],
+  "would_upgrade": [
+    "command:firmware_version",
+    "field:firmware_version.response.version",
+    "service:device_information",
+    "char:device_information.firmware_revision",
+    "command:hardware_version",
+    "field:hardware_version.response.version",
+    "char:device_information.hardware_revision",
+    "command:steps_history",
+    "field:steps_history.request.day_offset",
+    "field:steps_history.request.reserved_2",
+    "field:steps_history.request.first_slot",
+    "field:steps_history.request.last_slot",
+    "command:heart_rate_history",
+    "command:heart_rate_settings",
+    "command:hrv_history",
+    "command:sleep_history",
+    "command:spo2_history",
+    "command:touch_control",
+    "command:device_support",
+    "command:temperature_history"
+  ],
+  "conflicts": [
+    {
+      "check": "battery",
+      "command": "battery",
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "(redacted: health data) (cannot decode: device_report: packet matches no kind)"
+        }
+      ]
+    },
+    {
+      "check": "set_time",
+      "command": "set_time",
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "(redacted: health data) (cannot decode: unknown command byte 0x2f)"
+        }
+      ]
+    },
+    {
+      "check": "realtime_heart_rate",
+      "command": "realtime_start",
+      "conflicts": [
+        {
+          "spec": "16-byte packets, sum8 checksum of bytes 0..14 at offset 15",
+          "band": "a value the spec does not allow (redacted: health data)"
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "question": "blink_byte",
+      "conflict": null,
+      "asks": "which command byte makes the band's light flash?",
+      "how": "sends blink with the spec's command byte 0x10, then with 0x0F (the alternative the API notes list), and asks a person whether the light flashed after each. by hand: `moq1 device send blink` then `moq1 device send --hex 0f00000000000000000000000000000f`, watching the light.",
+      "status": "settled",
+      "answer": "only 0x10 works; 0x0F does nothing",
+      "spec_change": "keep 0x10 as the blink id and mark 0x0F as not accepted",
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10",
+          "command": "blink",
+          "kind": "request",
+          "summary": "blink request"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "0F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0F",
+          "note": "request not decoded: unknown command byte 0x0f"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "hrv_unit",
+      "conflict": "C08",
+      "asks": "what unit are the raw HRV history values in?",
+      "how": "reads hrv_history for today and looks at the median of the non-zero raw values.",
+      "status": "unsettled",
+      "answer": "no HRV data stored yet; wear the band for a few hours",
+      "spec_change": null,
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "hrv_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "hrv_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "spo2_order",
+      "conflict": "C12",
+      "asks": "in each hourly SpO2 pair, which value comes first: lowest or highest?",
+      "how": "reads spo2_history and compares the two values of every hourly pair.",
+      "status": "unsettled",
+      "answer": "no SpO2 pairs with both values above zero; sleep with the band on",
+      "spec_change": null,
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "de5bf72a-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "spo2_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "de5bf729-d711-4e47-af26-65e3012a5dc7",
+          "hex": "(redacted: health data)",
+          "command": "spo2_history",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "calories_scale",
+      "conflict": "C06, C13",
+      "asks": "what unit are the step-history calories in?",
+      "how": "reads today's step history, sums the slot calories and steps, notes the header's calorie_scale_flag and compares the calories per step with what walking burns.",
+      "status": "unsettled",
+      "answer": "fewer than 500 steps today; walk a few hundred steps first (flag not seen)",
+      "spec_change": null,
+      "figures": "(redacted: health data)",
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "steps_reserved_byte",
+      "conflict": "C05",
+      "asks": "does the band care about byte 5 of a step-history request?",
+      "how": "sends the step-history request twice for today, once with the spec's value of the reserved byte and once with the vendor app's value, and compares the answers.",
+      "status": "unsettled",
+      "answer": "both values got an answer, but the answers differ (today's data may have changed between the two reads); repeat while at rest",
+      "spec_change": null,
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "request",
+          "summary": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "realtime_error_codes",
+      "conflict": "C03",
+      "asks": "which error code does a live reading carry off the wrist?",
+      "how": "with the band off the wrist, starts heart rate, collects the error_code of the answers for up to 15 s, then stops.",
+      "status": "settled",
+      "answer": "1 means not worn (seen: ok (raw 0) x7, not_worn (raw 1) x1)",
+      "spec_change": "confirm error_code value 1 as not_worn: seen on a band lying off the wrist",
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_stop",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        }
+      ]
+    },
+    {
+      "question": "keepalive_response",
+      "conflict": "C04",
+      "asks": "does the band answer a live-measurement keep-alive?",
+      "how": "sends realtime_keepalive and listens for 3 s for any packet with the keep-alive command byte, first with nothing running, then while a heart-rate measurement runs.",
+      "status": "settled",
+      "answer": "no answer to a keep-alive, as the spec says",
+      "spec_change": null,
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_keepalive",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_keepalive",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "6A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 6B",
+          "command": "realtime_stop",
+          "kind": "request",
+          "summary": "realtime_stop request data_type=heart_rate"
+        }
+      ]
+    },
+    {
+      "question": "error_flag",
+      "conflict": null,
+      "asks": "does the band ever set the error flag on a command byte?",
+      "how": "looks through every packet of this run for a command byte with the error-flag bit set, then sends a step-history request one day past the spec's range and watches 3 s.",
+      "status": "settled",
+      "answer": "the flag appeared on: realtime_keepalive ((redacted: health data)); unknown command 0x0F ((redacted: health data))",
+      "spec_change": "document the error payload",
+      "figures": null,
+      "evidence": [
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "note": "(redacted: health data)"
+        },
+        {
+          "dir": "write",
+          "char": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "request",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "realtime_start",
+          "kind": "response",
+          "summary": "(redacted: health data)"
+        },
+        {
+          "dir": "notify",
+          "char": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          "hex": "(redacted: health data)",
+          "command": "steps_history",
+          "kind": "no_data",
+          "summary": "(redacted: health data)"
+        }
+      ]
+    }
+  ],
+  "upgraded": [
+    "command:firmware_version",
+    "field:firmware_version.response.version",
+    "service:device_information",
+    "char:device_information.firmware_revision",
+    "command:hardware_version",
+    "field:hardware_version.response.version",
+    "char:device_information.hardware_revision",
+    "command:steps_history",
+    "field:steps_history.request.day_offset",
+    "field:steps_history.request.reserved_2",
+    "field:steps_history.request.first_slot",
+    "field:steps_history.request.last_slot",
+    "command:heart_rate_history",
+    "command:heart_rate_settings",
+    "command:hrv_history",
+    "command:sleep_history",
+    "command:spo2_history",
+    "command:touch_control",
+    "command:device_support",
+    "command:temperature_history"
+  ]
+}

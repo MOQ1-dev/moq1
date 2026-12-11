@@ -387,6 +387,17 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
+def no_held_peripheral_lookup(monkeypatch):
+    """Tests never ask CoreBluetooth for peripherals the mac holds: the default lookup of the
+    bleak client finds nothing. A test that wants the fallback injects its own lookup."""
+
+    async def nothing(_service_uuid):
+        return []
+
+    monkeypatch.setattr("moq1.device.bleak_client.retrieve_connected_darwin", nothing)
+
+
+@pytest.fixture(autouse=True)
 def wall_clock(request, monkeypatch):
     """``--wall-clock HH:MM`` runs every test as if the host clock read that local time today.
 

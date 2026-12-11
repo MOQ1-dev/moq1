@@ -160,7 +160,7 @@ numbers to quote:
 > of the ring's 19 commands, 16 came from the platform (14 unchanged, 2 copied with one addition)
 > and 3 are new. 79 percent of its fields are inherited as they are. the ring's spec is 401 lines
 > against the platform's 1175, and the twin needed 129 lines of code. about 20 minutes of agent
-> time, from reading the ring guide to a running ring twin. nothing is verified on a real ring.
+> time, from reading the ring guide to a running ring twin. only a few commands are verified on a real ring so far.
 
 ## 6. ordering (9:00 to 10:00)
 
@@ -193,6 +193,6 @@ twin. in the browser, say the faults are the same ones and press the buttons.
 
 ## rules for the presenter
 
-- say "simulated" whenever a number is on screen. nothing in the spec is verified on a real band yet.
+- say "simulated" whenever a number is on screen. only a few commands are verified on a real band and ring so far; live heart rate is not.
 - wellness data only: heart rate, HRV, SpO2, steps, sleep, temperature, battery.
 - keep to the script when the agent wanders: the time box is 90 seconds.

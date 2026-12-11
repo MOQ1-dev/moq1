@@ -41,7 +41,7 @@ class LogicTest {
         val band = DeviceCapabilities.fromSdk("band-qc-01")
         assertTrue(band.has("live_heart_rate"))
         assertFalse(band.has("temperature")) // the band has no temperature log in the spec
-        assertTrue(band.unverified("live_heart_rate")) // nothing is verified on a real band yet
+        assertTrue(band.unverified("live_heart_rate")) // live heart rate is not verified on a real band (hardware day, 2026-12-11)
         assertFalse(DeviceCapabilities.fromSdk("no-such-device").has("battery"))
         assertTrue(DeviceCapabilities.fromSdk("ring-qc-01").has("temperature"))
     }

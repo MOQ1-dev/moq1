@@ -60,3 +60,5 @@ class SdkModel:
     devices: list[DeviceModel]
     capability_ids: list[str]
     capability_summaries: dict[str, str]
+    # The stand name map (stand/names.json): [{"suffix", "name", "category"}], file order.
+    stand_names: list[dict[str, str]] = field(default_factory=list)

@@ -49,7 +49,7 @@ test.describe("connect a real device", () => {
     await expect(notice).toContainText("back to the twin");
     await expect(notice).toContainText("site settings");
     await expect(notice).toContainText("wellness readings only");
-    await expect(page.getByTestId("real-notice-unverified")).toContainText("nothing in the spec is verified on hardware yet");
+    await expect(page.getByTestId("real-notice-unverified")).toContainText("only a few commands are verified on hardware so far");
     // the chooser has not been opened, and the twin is still the source
     expect(await requests(page)).toBe(0);
     await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
@@ -97,7 +97,8 @@ test.describe("connect a real device", () => {
 
     await expect(page.getByTestId("mode-sim")).toHaveText("back to the twin");
     await expect(page.getByTestId("mode-ble")).toHaveText("real device");
-    await expect(page.getByTestId("real-name")).toHaveText("band_0001");
+    // the advertised name (the mock's `band_0001`) is never shown: the friendly name is
+    await expect(page.getByTestId("real-name")).toHaveText("moq1 band · 0001");
     await expect(page.getByTestId("real-name")).toBeFocused(); // focus lands on the device name once it settles
     await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
     await expect(page.getByTestId("device-id")).toContainText("band-qc-01");
@@ -127,6 +128,16 @@ test.describe("connect a real device", () => {
     await page.getByTestId("real-continue").click();
     await expect(page.getByTestId("device-picker")).toBeVisible();
     await expect(page.getByTestId("device-picker")).toHaveValue("ring-qc-01");
+  });
+
+  test("a listed device shows its friendly name from the stand name map, not its advertised name", async ({ page }) => {
+    await open(page, { advertise: "ring", name: "XX_B65A" });
+    await page.getByTestId("mode-ble").click();
+    await page.getByTestId("real-continue").click();
+    await expect(page.getByTestId("device-picker")).toHaveValue("ring-qc-01");
+    await page.getByTestId("device-picker").locator("xpath=following-sibling::button").click();
+    await expect(page.getByTestId("real-name")).toHaveText("moq1 ring 1");
+    await expect(page.locator("#app")).not.toContainText("XX_B65A");
   });
 
   test("a band advertisement keeps the band preselected, and without watchAdvertisements the pick starts from the brand device", async ({ page }) => {
@@ -288,12 +299,12 @@ for (const [width, height] of [
       await expect(page.getByTestId("real-continue")).toBeInViewport();
     });
 
-    test("on a real device the bar still fits, with the name and the way back", async ({ page }) => {
-      await open(page, { name: "a long device name for a sticker check" });
+    test("on a real device the bar still fits, with the friendly name and the way back", async ({ page }) => {
+      await open(page, { name: "XX_0F1E" });
       await page.getByTestId("mode-ble").tap();
       await page.getByTestId("real-continue").tap();
       await pickBand(page);
-      await expect(page.getByTestId("real-name")).toHaveText("a long device name for a sticker check");
+      await expect(page.getByTestId("real-name")).toHaveText("moq1 band · 0F1E");
       expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0);
       await tall(page, "mode-sim");
       await expect(page.getByTestId("banner-real-check")).toBeVisible();

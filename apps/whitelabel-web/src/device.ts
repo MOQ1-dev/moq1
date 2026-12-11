@@ -11,6 +11,7 @@ import {
   deviceCapabilities,
   deviceSpec,
   devicesOfCategory,
+  displayName,
   identifyDevice,
   platformSpec,
   type CapabilityId,
@@ -89,6 +90,16 @@ export function resolveDevice(kind: TransportKind, identity: TransportIdentity, 
     return { kind: "pick", platform, candidates: [...devices], ...(preferred ? { preferred } : {}) };
   }
   return { kind: "platform", platform, note: msg("device.platformOnly", { platform }) };
+}
+
+/** The name to show for a connected real device: its friendly name from the stand name map (or
+ *  `moq1 band · XXXX`), never the advertised name. The category is the one the advertisement named,
+ *  else the category of the device the app resolved. Undefined when there is nothing to show yet. */
+export function shownDeviceName(identity: TransportIdentity, resolution: Resolution | null): string | undefined {
+  if (identity.name === undefined) return undefined;
+  const category =
+    identity.category ?? (resolution?.kind === "device" ? DEVICES[resolution.deviceId].category : undefined);
+  return displayName(identity.name, category);
 }
 
 export function targetOf(resolution: Resolution): Target | undefined {

@@ -69,6 +69,10 @@ def repo(tmp_path, monkeypatch) -> Path:
         shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("verification"))
     for name in ("llms.txt", "CATALOG.md"):
         shutil.copy(ROOT / name, root / name)
+    for path in (root / "devices").glob("*/*/device.yaml"):
+        text = path.read_text()  # start from the spec as written by hand, no verified block
+        if MARKER in text:
+            path.write_text(text[: text.index(MARKER)].rstrip("\n") + "\n")
     monkeypatch.setenv("MOQ1_ROOT", str(root))
     return root
 

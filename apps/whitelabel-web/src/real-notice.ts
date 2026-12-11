@@ -1,6 +1,6 @@
 // The permission notice shown before the browser's device chooser opens. It says what the app reads
 // (as much as its enabled modules need), that it sets the device's clock, that nothing leaves the
-// browser, how to stop, and that nothing in the spec is verified on hardware yet. It is an inline
+// browser, how to stop, and that only a few commands are verified on hardware so far. It is an inline
 // card, reachable by keyboard: Escape cancels, and the app moves focus to it when it opens.
 
 import { h } from "./dom";

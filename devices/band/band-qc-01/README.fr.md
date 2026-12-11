@@ -52,7 +52,7 @@ modèles, ni dans les exemples, ni dans le twin.
 | quoi | état |
 |---|---|
 | twin | parle toute la spécification : 16 commandes envoyées par l'application et 1 rapport envoyé par le bracelet (17 au total). lancez-le : `uvx --from . moq1 twin band-qc-01`. |
-| bracelet réel | rien n'a encore été vérifié sur un vrai bracelet. |
+| bracelet réel | seules quelques commandes sont vérifiées sur un vrai bracelet (2026-12-11 : batterie, versions firmware et matériel, historique des pas ; les demandes d'historique de fréquence cardiaque, HRV, sommeil et SpO2 ont reçu une réponse décodée, mais leurs champs n'ont pas été vérifiés un par un) ; pas la fréquence cardiaque en direct, set_time ni la plupart des champs. voir [verification/](verification/). |
 | température | inconnue : aucune source ne documente ses octets. voir les lacunes dans [protocol.md](protocol.md). |
 
 construisez d'abord sur le twin. quand la documentation du protocole marque un champ `unknown`, ne

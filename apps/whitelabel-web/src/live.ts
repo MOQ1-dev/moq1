@@ -51,7 +51,15 @@ interface Events {
 export interface LiveOptions {
   keepaliveMs: number;
   now?: () => number;
+  /** Wait before the one repeat of a start that was answered with an error flag. */
+  retryDelayMs?: number;
+  /** An error answer counts only this long after a start was sent. */
+  retryWindowMs?: number;
 }
+
+/** Defaults of the retry: one error answer is tolerated at the start of a measurement. */
+export const START_RETRY_DELAY_MS = 2000;
+export const START_RETRY_WINDOW_MS = 5000;
 
 export class LiveHub {
   private readonly events = new Emitter<Events>();
@@ -63,6 +71,10 @@ export class LiveHub {
   private linkUp = true;
   private readonly offs: Unsubscribe[];
   private readonly now: () => number;
+  /** When the start of the running measurement was sent, and whether it was already repeated. */
+  private startedAt = 0;
+  private retried = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly session: Pick<Session, "request" | "on" | "codec">,
@@ -70,6 +82,7 @@ export class LiveHub {
   ) {
     this.now = options.now ?? (() => Date.now());
     this.offs = [
+      session.on("errorAnswer", (e) => this.onErrorAnswer(e.command)),
       session.on("stream", (d) => {
         const live = liveOf(d);
         if (!live) return;
@@ -116,6 +129,7 @@ export class LiveHub {
         for (const other of running.owners) this.events.emit("preempted", { owner: other, by: owner });
         this.current = null;
         this.stopKeepalive();
+        this.clearRetry();
         await this.stopDevice(running.measurement);
       }
       if (this.current) {
@@ -141,6 +155,7 @@ export class LiveHub {
       }
       this.current = null;
       this.stopKeepalive();
+      this.clearRetry();
       this.emitActive();
       await this.stopDevice(running.measurement);
     });
@@ -148,6 +163,7 @@ export class LiveHub {
 
   dispose(): void {
     this.stopKeepalive();
+    this.clearRetry();
     for (const off of this.offs.splice(0)) off();
     this.events.clear();
     this.current = null;
@@ -168,7 +184,35 @@ export class LiveHub {
     this.events.emit("active", this.active());
   }
 
-  private async startDevice(measurement: Measurement): Promise<void> {
+  /** An answer to the start (or to a keep-alive) with the error flag set, in the first seconds
+   *  of a measurement: send the start once more after a short wait. Never more than once per
+   *  start; a second error answer is ignored. */
+  private onErrorAnswer(command: string | undefined): void {
+    const running = this.current;
+    if (!running || this.retried || this.retryTimer) return;
+    if (command !== CMD.realtimeStart && command !== CMD.realtimeKeepalive) return;
+    if (this.now() - this.startedAt > (this.options.retryWindowMs ?? START_RETRY_WINDOW_MS)) return;
+    this.retried = true;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.enqueue(async () => {
+        if (this.current !== running || !this.linkUp) return;
+        await this.startDevice(running.measurement, true);
+      });
+    }, this.options.retryDelayMs ?? START_RETRY_DELAY_MS);
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private async startDevice(measurement: Measurement, isRetry = false): Promise<void> {
+    if (!isRetry) {
+      this.clearRetry();
+      this.retried = false;
+    }
+    this.startedAt = this.now();
     try {
       await this.session.request(CMD.realtimeStart, liveRequest(measurement, ACTION.start));
     } catch (err) {
@@ -189,6 +233,7 @@ export class LiveHub {
     this.linkUp = up;
     if (!up) {
       this.stopKeepalive();
+      this.clearRetry();
       return;
     }
     const running = this.current;

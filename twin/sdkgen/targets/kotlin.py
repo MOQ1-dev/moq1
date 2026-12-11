@@ -61,6 +61,7 @@ class KotlinTarget(Target):
         return {
             _RES + "specs.json": self._specs(model),
             _RES + "registry.json": self._registry(model),
+            _RES + "stand-names.json": self._stand_names(model),
             _SRC + "Generated.kt": self._constants(model),
         }
 
@@ -74,6 +75,13 @@ class KotlinTarget(Target):
                 "devices": {d.id: d.spec for d in model.devices},
             }
         )
+
+    # ------------------------------------------------------------------------- stand-names.json
+
+    @staticmethod
+    def _stand_names(model: SdkModel) -> str:
+        """The stand name map (stand/names.json): friendly names by advertised-name suffix."""
+        return _json({"generated": NOTE, "devices": model.stand_names})
 
     # ------------------------------------------------------------------------- registry.json
 

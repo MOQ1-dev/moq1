@@ -47,6 +47,11 @@ export const PLATFORM_SPECS = {
         "kind": "verification",
         "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
         "private": true
+      },
+      "hardware-day-sessions": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, `moq1 device verify` and `moq1 device record` on one band and one ring from the Mac (reports under each device's verification folder; captures private)",
+        "private": true
       }
     },
     "advertising": {
@@ -589,6 +594,15 @@ export const PLATFORM_SPECS = {
               "vendor-sdk-android-code"
             ],
             "vendor_ref": "Android SDK set-time request (fields from the phone's default calendar, local time zone)"
+          },
+          {
+            "when": "answer seen on real devices",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "value": 47,
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -680,7 +694,7 @@ export const PLATFORM_SPECS = {
         "name": "blink",
         "id": 16,
         "summary": "Flash the device's light twice. No answer.",
-        "description": "The command byte is disputed: the community client sends 0x10, the community API notes list 0x0F. The client's value is used here; which one this band accepts is unknown. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
+        "description": "The community client sends 0x10, the community API notes list 0x0F. On hardware day a person watched the light: a band flashed for both bytes, a ring only for 0x10. Use 0x10. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
         "direction": "app-to-device",
         "request": {
           "fields": []
@@ -705,18 +719,20 @@ export const PLATFORM_SPECS = {
         "edge_cases": [
           {
             "when": "command byte 0x0F",
-            "behaviour": "The community API notes list 0x0F for blink. The twin uses 0x10 and ignores 0x0F.",
+            "behaviour": "The community API notes list 0x0F for blink. A real band flashed for 0x0F too; a real ring did not. Both answered 0x0F with the error flag set (0x8F). The twin uses 0x10 and ignores 0x0F.",
             "value": 15,
             "confidence": "unknown",
             "source": [
-              "community-api-notes"
+              "community-api-notes",
+              "hardware-day-sessions"
             ]
           }
         ],
         "confidence": "unknown",
         "source": [
           "community-client",
-          "community-api-notes"
+          "community-api-notes",
+          "hardware-day-sessions"
         ]
       },
       {
@@ -952,10 +968,27 @@ export const PLATFORM_SPECS = {
           },
           {
             "when": "not worn",
-            "behaviour": "Answers carry error_code 1 and value 0.",
+            "behaviour": "Answers carry error_code 1 and value 0. Seen on a band and a ring lying off the wrist (error_code 1 once, then 0 with value 0).",
             "confidence": "community",
             "source": [
-              "community-gadgetbridge"
+              "community-gadgetbridge",
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "first answers after a start",
+            "behaviour": "On real devices the first answers carry value 0 for a while: the first non-zero heart rate came about 26 s after the start on a band and on a ring. Show \"measuring\" until then, not a zero.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "error answer to the first start",
+            "behaviour": "A ring once answered the first heart-rate start with \"9E EE 00 00 00 00 00 00 00 00 00 00 00 00 00 8C\" (the keep-alive byte 0x1E with the error flag set); a start a minute later streamed normally. What the error means is not known. Clients retry the start once, about 2 s later.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
             ]
           }
         ],
@@ -2817,6 +2850,19 @@ export const PLATFORM_SPECS = {
                 "vendor-sdk-ios"
               ],
               "vendor_ref": "iOS SDK enum header (device report enum, HRV 0x2B)"
+            },
+            {
+              "kind": "ring_report_3e",
+              "match": {
+                "offset": 1,
+                "equals": 62
+              },
+              "description": "Seen on a real ring right after a battery request, before the battery answer (0x03), which followed and decoded: \"73 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 B1\". The payload was all zeros; its meaning is not known and no source names it. The band never sent it. Clients ignore it.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "hardware-day-sessions"
+              ]
             }
           ]
         },
@@ -2966,6 +3012,11 @@ export const DEVICE_SPECS = {
         "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
         "private": true
       },
+      "hardware-day-sessions": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, `moq1 device verify` and `moq1 device record` on one band and one ring from the Mac (reports under each device's verification folder; captures private)",
+        "private": true
+      },
       "vendor-user-manual": {
         "kind": "vendor-doc",
         "title": "Band maker user manual (private copy, not redistributed)",
@@ -2975,6 +3026,11 @@ export const DEVICE_SPECS = {
         "kind": "vendor-doc",
         "title": "Band maker product catalogue, page for this band (private copy)",
         "private": true
+      },
+      "verification-2026-12-11": {
+        "kind": "verification",
+        "title": "moq1 device verify on the real device, 2026-12-11",
+        "url": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
       }
     },
     "advertising": {
@@ -3029,13 +3085,14 @@ export const DEVICE_SPECS = {
           "name": "uart",
           "uuid": "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e",
           "description": "Main command channel. All 16-byte commands and answers.",
-          "confidence": "vendor-doc",
+          "confidence": "verified",
           "source": [
             "community-client",
             "community-api-notes",
             "community-gadgetbridge",
             "vendor-sdk-android-code",
-            "vendor-sdk-ios"
+            "vendor-sdk-ios",
+            "verification-2026-12-11"
           ],
           "vendor_ref": "Android SDK constants (service UUID); iOS SDK binary (same string)",
           "characteristics": [
@@ -3044,12 +3101,13 @@ export const DEVICE_SPECS = {
               "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
               "role": "write",
               "description": "App writes 16-byte command packets here.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (write characteristic UUID)"
             },
@@ -3058,12 +3116,13 @@ export const DEVICE_SPECS = {
               "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
               "role": "notify",
               "description": "Device sends 16-byte answers and reports here.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (notify characteristic UUID)"
             }
@@ -3114,10 +3173,11 @@ export const DEVICE_SPECS = {
           "name": "device_information",
           "uuid": "0000180a-0000-1000-8000-00805f9b34fb",
           "description": "Standard Bluetooth Device Information service.",
-          "confidence": "vendor-doc",
+          "confidence": "verified",
           "source": [
             "community-client",
-            "vendor-sdk-android-code"
+            "vendor-sdk-android-code",
+            "verification-2026-12-11"
           ],
           "vendor_ref": "Android SDK constants (device information service UUID); Android guide p.9-10",
           "characteristics": [
@@ -3126,11 +3186,12 @@ export const DEVICE_SPECS = {
               "uuid": "00002a26-0000-1000-8000-00805f9b34fb",
               "role": "read",
               "description": "Firmware version as UTF-8 text.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (firmware revision UUID); Android guide p.9-10 (read as UTF-8)"
             },
@@ -3139,11 +3200,12 @@ export const DEVICE_SPECS = {
               "uuid": "00002a27-0000-1000-8000-00805f9b34fb",
               "role": "read",
               "description": "Hardware version as UTF-8 text.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (hardware revision UUID); Android guide p.10"
             }
@@ -3174,12 +3236,13 @@ export const DEVICE_SPECS = {
             14
           ],
           "description": "Sum of bytes 0 to 14, keep the low 8 bits. The vendor app drops any 16-byte answer whose last byte does not match, without telling the user.",
-          "confidence": "vendor-doc",
+          "confidence": "verified",
           "source": [
             "community-client",
             "community-api-notes",
             "community-gadgetbridge",
-            "vendor-sdk-android-code"
+            "vendor-sdk-android-code",
+            "verification-2026-12-11"
           ],
           "vendor_ref": "Android SDK base-request checksum step (requests); answer checksum check (answers); Android guide p.25-26 sample reports"
         },
@@ -3195,12 +3258,13 @@ export const DEVICE_SPECS = {
           ],
           "vendor_ref": "Android SDK constants (error-flag mask 0x80); data parser (dispatch on byte 0 AND 0x7F)"
         },
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (packet length 16); the base request (id at byte 0, payload from byte 1, zero padding); notify callback drops answers that are not 16 bytes"
       },
@@ -3517,6 +3581,15 @@ export const DEVICE_SPECS = {
               "vendor-sdk-android-code"
             ],
             "vendor_ref": "Android SDK set-time request (fields from the phone's default calendar, local time zone)"
+          },
+          {
+            "when": "answer seen on real devices",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "value": 47,
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -3550,14 +3623,15 @@ export const DEVICE_SPECS = {
                 100
               ],
               "description": "Community clients and the vendor Android guide read 0 to 100. The vendor iOS guide describes a 0 to 8 scale; 0 to 100 is used here.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
                 "vendor-sdk-android",
                 "vendor-sdk-ios",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK battery answer parser (byte 1); Android guide p.5 (0-100); iOS guide §3.2 (0-8)",
               "conflict": {
@@ -3571,12 +3645,13 @@ export const DEVICE_SPECS = {
               "offset": 2,
               "type": "bool",
               "description": "1 while charging. One client treats any non-zero value as charging.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK battery answer parser (byte 2 == 1 means charging)"
             }
@@ -3594,13 +3669,14 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (battery id 0x03), battery answer parser; Android guide p.5"
       },
@@ -3608,7 +3684,7 @@ export const DEVICE_SPECS = {
         "name": "blink",
         "id": 16,
         "summary": "Flash the device's light twice. No answer.",
-        "description": "The command byte is disputed: the community client sends 0x10, the community API notes list 0x0F. The client's value is used here; which one this band accepts is unknown. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
+        "description": "The community client sends 0x10, the community API notes list 0x0F. On hardware day a person watched the light: a band flashed for both bytes, a ring only for 0x10. Use 0x10. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
         "direction": "app-to-device",
         "request": {
           "fields": []
@@ -3633,18 +3709,20 @@ export const DEVICE_SPECS = {
         "edge_cases": [
           {
             "when": "command byte 0x0F",
-            "behaviour": "The community API notes list 0x0F for blink. The twin uses 0x10 and ignores 0x0F.",
+            "behaviour": "The community API notes list 0x0F for blink. A real band flashed for 0x0F too; a real ring did not. Both answered 0x0F with the error flag set (0x8F). The twin uses 0x10 and ignores 0x0F.",
             "value": 15,
             "confidence": "unknown",
             "source": [
-              "community-api-notes"
+              "community-api-notes",
+              "hardware-day-sessions"
             ]
           }
         ],
         "confidence": "unknown",
         "source": [
           "community-client",
-          "community-api-notes"
+          "community-api-notes",
+          "hardware-day-sessions"
         ]
       },
       {
@@ -3880,10 +3958,27 @@ export const DEVICE_SPECS = {
           },
           {
             "when": "not worn",
-            "behaviour": "Answers carry error_code 1 and value 0.",
+            "behaviour": "Answers carry error_code 1 and value 0. Seen on a band and a ring lying off the wrist (error_code 1 once, then 0 with value 0).",
             "confidence": "community",
             "source": [
-              "community-gadgetbridge"
+              "community-gadgetbridge",
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "first answers after a start",
+            "behaviour": "On real devices the first answers carry value 0 for a while: the first non-zero heart rate came about 26 s after the start on a band and on a ring. Show \"measuring\" until then, not a zero.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "error answer to the first start",
+            "behaviour": "A ring once answered the first heart-rate start with \"9E EE 00 00 00 00 00 00 00 00 00 00 00 00 00 8C\" (the keep-alive byte 0x1E with the error flag set); a start a minute later streamed normally. What the error means is not known. Clients retry the start once, about 2 s later.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
             ]
           }
         ],
@@ -4033,13 +4128,14 @@ export const DEVICE_SPECS = {
                 29
               ],
               "description": "The vendor code allows 0 to 29; the vendor Android guide says the band keeps up to 7 days.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-gadgetbridge",
                 "vendor-sdk-android",
                 "vendor-sdk-android-code",
-                "vendor-sdk-ios"
+                "vendor-sdk-ios",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (day at byte 1, at most 29); iOS guide §3.8 (0 to 29); Android guide p.11 (7 days)"
             },
@@ -4049,12 +4145,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 15,
               "description": "Always 0x0F. Possibly the slot length in minutes (15): the vendor iOS SDK takes a minute interval for this request, but no source says so.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (0x0F at byte 2); iOS SDK command-builder header, detail-sport call with a minute interval"
             },
@@ -4064,12 +4161,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 0,
               "description": "First 15-minute slot requested.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (start slot at byte 3); Android guide p.11 (called with 0)"
             },
@@ -4079,12 +4177,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 95,
               "description": "Last 15-minute slot requested (95).",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (end slot at byte 4, at most 95); Android guide p.11 (called with 95)"
             },
@@ -4138,9 +4237,10 @@ export const DEVICE_SPECS = {
                   "name": "packet_count",
                   "offset": 2,
                   "type": "u8",
-                  "confidence": "community",
+                  "confidence": "verified",
                   "source": [
-                    "community-client"
+                    "community-client",
+                    "verification-2026-12-11"
                   ]
                 },
                 {
@@ -4176,11 +4276,12 @@ export const DEVICE_SPECS = {
                   "offset": 1,
                   "type": "bcd",
                   "unit": "years since 2000",
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (BCD year plus 2000)"
                 },
@@ -4192,11 +4293,12 @@ export const DEVICE_SPECS = {
                     1,
                     12
                   ],
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (BCD month)"
                 },
@@ -4208,11 +4310,12 @@ export const DEVICE_SPECS = {
                     1,
                     31
                   ],
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (BCD day)"
                 },
@@ -4225,12 +4328,13 @@ export const DEVICE_SPECS = {
                     0,
                     95
                   ],
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
                     "vendor-sdk-android",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (slot, not BCD); Android guide p.11 (96 slots of 15 minutes)"
                 },
@@ -4238,11 +4342,12 @@ export const DEVICE_SPECS = {
                   "name": "packet_index",
                   "offset": 5,
                   "type": "u8",
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (byte 5)"
                 },
@@ -4250,11 +4355,12 @@ export const DEVICE_SPECS = {
                   "name": "packet_count",
                   "offset": 6,
                   "type": "u8",
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (byte 6)"
                 },
@@ -4284,11 +4390,12 @@ export const DEVICE_SPECS = {
                   "offset": 9,
                   "type": "u16",
                   "unit": "steps",
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (bytes 9-10 little-endian)"
                 },
@@ -4297,12 +4404,13 @@ export const DEVICE_SPECS = {
                   "offset": 11,
                   "type": "u16",
                   "unit": "m",
-                  "confidence": "vendor-doc",
+                  "confidence": "verified",
                   "source": [
                     "community-client",
                     "community-gadgetbridge",
                     "vendor-sdk-android",
-                    "vendor-sdk-android-code"
+                    "vendor-sdk-android-code",
+                    "verification-2026-12-11"
                   ],
                   "vendor_ref": "Android SDK step-history answer parser (bytes 11-12 little-endian); Android guide p.11 (metres)"
                 }
@@ -4369,14 +4477,15 @@ export const DEVICE_SPECS = {
             "vendor_ref": "Android SDK step-history request (writes bytes 1-4 only, byte 5 stays zero)"
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (detail-steps id 0x43), step-history request, step-history answer parser; Android guide p.11; iOS guide §3.9"
       },
@@ -4620,14 +4729,15 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (heart-rate log id 0x15), heart-rate history request, heart-rate history answer parser; Android guide p.12"
       },
@@ -4760,14 +4870,15 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (heart-rate monitor switch id 0x16), heart-rate settings request, heart-rate settings answer parser; Android guide p.5-6"
       },
@@ -4847,10 +4958,11 @@ export const DEVICE_SPECS = {
               "name": "version",
               "offset": 0,
               "type": "utf8",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
-                "vendor-sdk-android"
+                "vendor-sdk-android",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android guide p.9-10 (firmware characteristic read, decoded as UTF-8)"
             }
@@ -4869,11 +4981,12 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android guide p.9-10; Android SDK constants (firmware revision UUID)"
       },
@@ -4889,10 +5002,11 @@ export const DEVICE_SPECS = {
               "name": "version",
               "offset": 0,
               "type": "utf8",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
-                "vendor-sdk-android"
+                "vendor-sdk-android",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android guide p.10 (hardware characteristic read, decoded as UTF-8)"
             }
@@ -4911,11 +5025,12 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android guide p.10; Android SDK constants (hardware revision UUID)"
       },
@@ -5147,13 +5262,14 @@ export const DEVICE_SPECS = {
           }
         ],
         "description": "The vendor iOS SDK marks HRV history as supported on rings only; whether this band answers it is for the real band to show.",
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-android",
           "vendor-sdk-android-code",
-          "vendor-sdk-ios"
+          "vendor-sdk-ios",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (HRV id 0x39), HRV request, HRV answer parser; Android guide p.15; iOS SDK command-builder header and iOS guide §3.42 (rings only)"
       },
@@ -5382,13 +5498,14 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK big-data handler (sleep data id 0x27, sleep parser); iOS SDK enum header (big-data enum, sleep list 0x27); Android guide p.11-12"
       },
@@ -5539,13 +5656,14 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-android",
           "vendor-sdk-android-code",
-          "vendor-sdk-ios"
+          "vendor-sdk-ios",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK big-data handler (SpO2 data id 0x2A); iOS SDK enum header (big-data enum, 0x2A); Android guide p.13"
       }
@@ -5745,6 +5863,19 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-ios"
               ],
               "vendor_ref": "iOS SDK enum header (device report enum, HRV 0x2B)"
+            },
+            {
+              "kind": "ring_report_3e",
+              "match": {
+                "offset": 1,
+                "equals": 62
+              },
+              "description": "Seen on a real ring right after a battery request, before the battery answer (0x03), which followed and decoded: \"73 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 B1\". The payload was all zeros; its meaning is not known and no source names it. The band never sent it. Clients ignore it.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "hardware-day-sessions"
+              ]
             }
           ]
         },
@@ -5902,6 +6033,178 @@ export const DEVICE_SPECS = {
       "sleep",
       "temperature"
     ],
+    "verified": [
+      {
+        "target": "char:device_information.firmware_revision",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "char:device_information.hardware_revision",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "char:uart.notify",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "char:uart.write",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "checksum:packet16",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:battery",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:firmware_version",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:hardware_version",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:heart_rate_history",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:heart_rate_settings",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:hrv_history",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:sleep_history",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:spo2_history",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "command:steps_history",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:battery.response.charging",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:battery.response.level",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:firmware_version.response.version",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:hardware_version.response.version",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.request.day_offset",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.request.first_slot",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.request.last_slot",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.request.reserved_2",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.header.packet_count",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.day",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.distance",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.month",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.packet_count",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.packet_index",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.slot",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.steps",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "field:steps_history.response.slot.year",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "framing:packet16",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "service:device_information",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      },
+      {
+        "target": "service:uart",
+        "date": "2026-12-11",
+        "report": "devices/band/band-qc-01/verification/2026-12-11-165158.md"
+      }
+    ],
     "platform": "qc-wireless"
   },
   "ring-qc-01": {
@@ -5950,10 +6253,20 @@ export const DEVICE_SPECS = {
         "title": "Hardware day 2026-12-11, a raw Bluetooth scan and a connect (read-only) of one band and two rings from the Mac (private notes)",
         "private": true
       },
+      "hardware-day-sessions": {
+        "kind": "verification",
+        "title": "Hardware day 2026-12-11, `moq1 device verify` and `moq1 device record` on one band and one ring from the Mac (reports under each device's verification folder; captures private)",
+        "private": true
+      },
       "vendor-ring-guide": {
         "kind": "vendor-doc",
         "title": "SDK platform vendor ring guide, touch control, device support and temperature sections (private copy, not redistributed)",
         "private": true
+      },
+      "verification-2026-12-11": {
+        "kind": "verification",
+        "title": "moq1 device verify on the real device, 2026-12-11",
+        "url": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
       }
     },
     "advertising": {
@@ -6093,10 +6406,11 @@ export const DEVICE_SPECS = {
           "name": "device_information",
           "uuid": "0000180a-0000-1000-8000-00805f9b34fb",
           "description": "Standard Bluetooth Device Information service.",
-          "confidence": "vendor-doc",
+          "confidence": "verified",
           "source": [
             "community-client",
-            "vendor-sdk-android-code"
+            "vendor-sdk-android-code",
+            "verification-2026-12-11"
           ],
           "vendor_ref": "Android SDK constants (device information service UUID); Android guide p.9-10",
           "characteristics": [
@@ -6105,11 +6419,12 @@ export const DEVICE_SPECS = {
               "uuid": "00002a26-0000-1000-8000-00805f9b34fb",
               "role": "read",
               "description": "Firmware version as UTF-8 text.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (firmware revision UUID); Android guide p.9-10 (read as UTF-8)"
             },
@@ -6118,11 +6433,12 @@ export const DEVICE_SPECS = {
               "uuid": "00002a27-0000-1000-8000-00805f9b34fb",
               "role": "read",
               "description": "Hardware version as UTF-8 text.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK constants (hardware revision UUID); Android guide p.10"
             }
@@ -6496,6 +6812,15 @@ export const DEVICE_SPECS = {
               "vendor-sdk-android-code"
             ],
             "vendor_ref": "Android SDK set-time request (fields from the phone's default calendar, local time zone)"
+          },
+          {
+            "when": "answer seen on real devices",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "value": 47,
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -6587,7 +6912,7 @@ export const DEVICE_SPECS = {
         "name": "blink",
         "id": 16,
         "summary": "Flash the device's light twice. No answer.",
-        "description": "The command byte is disputed: the community client sends 0x10, the community API notes list 0x0F. The client's value is used here; which one this band accepts is unknown. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
+        "description": "The community client sends 0x10, the community API notes list 0x0F. On hardware day a person watched the light: a band flashed for both bytes, a ring only for 0x10. Use 0x10. The vendor SDKs have no blink call at all (the nearest is a vibration on pairing).",
         "direction": "app-to-device",
         "request": {
           "fields": []
@@ -6612,18 +6937,20 @@ export const DEVICE_SPECS = {
         "edge_cases": [
           {
             "when": "command byte 0x0F",
-            "behaviour": "The community API notes list 0x0F for blink. The twin uses 0x10 and ignores 0x0F.",
+            "behaviour": "The community API notes list 0x0F for blink. A real band flashed for 0x0F too; a real ring did not. Both answered 0x0F with the error flag set (0x8F). The twin uses 0x10 and ignores 0x0F.",
             "value": 15,
             "confidence": "unknown",
             "source": [
-              "community-api-notes"
+              "community-api-notes",
+              "hardware-day-sessions"
             ]
           }
         ],
         "confidence": "unknown",
         "source": [
           "community-client",
-          "community-api-notes"
+          "community-api-notes",
+          "hardware-day-sessions"
         ]
       },
       {
@@ -6866,10 +7193,27 @@ export const DEVICE_SPECS = {
           },
           {
             "when": "not worn",
-            "behaviour": "Answers carry error_code 1 and value 0.",
+            "behaviour": "Answers carry error_code 1 and value 0. Seen on a band and a ring lying off the wrist (error_code 1 once, then 0 with value 0).",
             "confidence": "community",
             "source": [
-              "community-gadgetbridge"
+              "community-gadgetbridge",
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "first answers after a start",
+            "behaviour": "On real devices the first answers carry value 0 for a while: the first non-zero heart rate came about 26 s after the start on a band and on a ring. Show \"measuring\" until then, not a zero.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
+            ]
+          },
+          {
+            "when": "error answer to the first start",
+            "behaviour": "A ring once answered the first heart-rate start with \"9E EE 00 00 00 00 00 00 00 00 00 00 00 00 00 8C\" (the keep-alive byte 0x1E with the error flag set); a start a minute later streamed normally. What the error means is not known. Clients retry the start once, about 2 s later.",
+            "confidence": "unknown",
+            "source": [
+              "hardware-day-sessions"
             ]
           },
           {
@@ -7042,13 +7386,14 @@ export const DEVICE_SPECS = {
                 29
               ],
               "description": "The vendor code allows 0 to 29; the vendor Android guide says the band keeps up to 7 days.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-gadgetbridge",
                 "vendor-sdk-android",
                 "vendor-sdk-android-code",
-                "vendor-sdk-ios"
+                "vendor-sdk-ios",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (day at byte 1, at most 29); iOS guide §3.8 (0 to 29); Android guide p.11 (7 days)"
             },
@@ -7058,12 +7403,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 15,
               "description": "Always 0x0F. Possibly the slot length in minutes (15): the vendor iOS SDK takes a minute interval for this request, but no source says so.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "community-gadgetbridge",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (0x0F at byte 2); iOS SDK command-builder header, detail-sport call with a minute interval"
             },
@@ -7073,12 +7419,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 0,
               "description": "First 15-minute slot requested.",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (start slot at byte 3); Android guide p.11 (called with 0)"
             },
@@ -7088,12 +7435,13 @@ export const DEVICE_SPECS = {
               "type": "u8",
               "const": 95,
               "description": "Last 15-minute slot requested (95).",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
                 "community-api-notes",
                 "vendor-sdk-android",
-                "vendor-sdk-android-code"
+                "vendor-sdk-android-code",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android SDK step-history request (end slot at byte 4, at most 95); Android guide p.11 (called with 95)"
             },
@@ -7378,14 +7726,15 @@ export const DEVICE_SPECS = {
             "vendor_ref": "Android SDK step-history request (writes bytes 1-4 only, byte 5 stays zero)"
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (detail-steps id 0x43), step-history request, step-history answer parser; Android guide p.11; iOS guide §3.9"
       },
@@ -7629,14 +7978,15 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (heart-rate log id 0x15), heart-rate history request, heart-rate history answer parser; Android guide p.12"
       },
@@ -7769,14 +8119,15 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "community-api-notes",
           "community-gadgetbridge",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (heart-rate monitor switch id 0x16), heart-rate settings request, heart-rate settings answer parser; Android guide p.5-6"
       },
@@ -7856,10 +8207,11 @@ export const DEVICE_SPECS = {
               "name": "version",
               "offset": 0,
               "type": "utf8",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
-                "vendor-sdk-android"
+                "vendor-sdk-android",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android guide p.9-10 (firmware characteristic read, decoded as UTF-8)"
             }
@@ -7878,11 +8230,12 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android guide p.9-10; Android SDK constants (firmware revision UUID)"
       },
@@ -7898,10 +8251,11 @@ export const DEVICE_SPECS = {
               "name": "version",
               "offset": 0,
               "type": "utf8",
-              "confidence": "vendor-doc",
+              "confidence": "verified",
               "source": [
                 "community-client",
-                "vendor-sdk-android"
+                "vendor-sdk-android",
+                "verification-2026-12-11"
               ],
               "vendor_ref": "Android guide p.10 (hardware characteristic read, decoded as UTF-8)"
             }
@@ -7920,11 +8274,12 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-client",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android guide p.10; Android SDK constants (hardware revision UUID)"
       },
@@ -8156,13 +8511,14 @@ export const DEVICE_SPECS = {
           }
         ],
         "description": "The vendor iOS SDK marks HRV history as supported on rings only; whether this band answers it is for the real band to show.",
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-android",
           "vendor-sdk-android-code",
-          "vendor-sdk-ios"
+          "vendor-sdk-ios",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK constants (HRV id 0x39), HRV request, HRV answer parser; Android guide p.15; iOS SDK command-builder header and iOS guide §3.42 (rings only)"
       },
@@ -8391,13 +8747,14 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-ios",
           "vendor-sdk-android",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK big-data handler (sleep data id 0x27, sleep parser); iOS SDK enum header (big-data enum, sleep list 0x27); Android guide p.11-12"
       },
@@ -8548,13 +8905,14 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "community-gadgetbridge",
           "community-api-notes",
           "vendor-sdk-android",
           "vendor-sdk-android-code",
-          "vendor-sdk-ios"
+          "vendor-sdk-ios",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK big-data handler (SpO2 data id 0x2A); iOS SDK enum header (big-data enum, 0x2A); Android guide p.13"
       },
@@ -8737,10 +9095,11 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
           "vendor-ring-guide",
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "ring SDK guide touch control; Android SDK touch-control request, touch-control answer parser"
       },
@@ -8821,9 +9180,10 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK device support request and answer parser"
       },
@@ -8915,9 +9275,10 @@ export const DEVICE_SPECS = {
             ]
           }
         ],
-        "confidence": "vendor-doc",
+        "confidence": "verified",
         "source": [
-          "vendor-sdk-android-code"
+          "vendor-sdk-android-code",
+          "verification-2026-12-11"
         ],
         "vendor_ref": "Android SDK big-data handler (skin temperature history, big-data id 0x25)"
       }
@@ -9117,6 +9478,19 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-ios"
               ],
               "vendor_ref": "iOS SDK enum header (device report enum, HRV 0x2B)"
+            },
+            {
+              "kind": "ring_report_3e",
+              "match": {
+                "offset": 1,
+                "equals": 62
+              },
+              "description": "Seen on a real ring right after a battery request, before the battery answer (0x03), which followed and decoded: \"73 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 B1\". The payload was all zeros; its meaning is not known and no source names it. The band never sent it. Clients ignore it.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "hardware-day-sessions"
+              ]
             }
           ]
         },
@@ -9317,6 +9691,108 @@ export const DEVICE_SPECS = {
       "sleep",
       "temperature",
       "touch-control"
+    ],
+    "verified": [
+      {
+        "target": "char:device_information.firmware_revision",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "char:device_information.hardware_revision",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:device_support",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:firmware_version",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:hardware_version",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:heart_rate_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:heart_rate_settings",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:hrv_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:sleep_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:spo2_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:steps_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:temperature_history",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "command:touch_control",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:firmware_version.response.version",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:hardware_version.response.version",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:steps_history.request.day_offset",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:steps_history.request.first_slot",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:steps_history.request.last_slot",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "field:steps_history.request.reserved_2",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      },
+      {
+        "target": "service:device_information",
+        "date": "2026-12-11",
+        "report": "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+      }
     ],
     "platform": "qc-wireless"
   },

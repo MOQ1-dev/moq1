@@ -37,11 +37,12 @@ app's name, the brand colour and the live heart rate, marked "simulated".
 same bluetooth protocol, in software."
 
 **do.** press **connect real device**, read the notice aloud in one line, press continue, and pick
-the name chrome shows for the visitor's sticker (the runbook's table). if the app then asks which
+the entry whose name ends in the suffix of the visitor's sticker (the runbook's table; chrome shows
+the advertised name, our app then shows the friendly name). if the app then asks which
 device type it is, pick `band-qc-01` for a band and `ring-qc-01` for a ring.
 
 **say.** "that is the real band now, live heart rate in your own app. nothing leaves this browser,
-and nothing is verified on hardware yet, so the app says so." when done: **back to the twin**.
+and only a few commands are verified on hardware so far, so the app says so." when done: **back to the twin**.
 
 **fallback lines.**
 
@@ -76,7 +77,7 @@ who does it."
 - the app finds no device: it falls back to the twin, then to an offline demo marked simulated.
   "it never pretends: the top bar says which link it is on."
 - the android app lists every band and ring nearby in a picker and never connects by itself:
-  "tap the one whose name matches the sticker on yours".
+  "tap the one whose friendly name is on the sticker on yours".
 
 ## 4. one real unit (2:30 to 3:00)
 

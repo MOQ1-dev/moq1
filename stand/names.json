@@ -1,0 +1,9 @@
+{
+  "description": "the stand name map: what apps, the cli and agents show for each real device instead of its advertised name. a device is keyed by the last 4 hex characters of the advertised name (any case). an empty suffix is a slot to fill in later and matches nothing. devices of the family that are not listed show as 'moq1 band · XXXX', 'moq1 ring · XXXX' or 'moq1 device · XXXX'.",
+  "devices": [
+    { "suffix": "AD96", "name": "moq1 band 1", "category": "band" },
+    { "suffix": "", "name": "moq1 band 2", "category": "band" },
+    { "suffix": "B65A", "name": "moq1 ring 1", "category": "ring" },
+    { "suffix": "35D2", "name": "moq1 ring 2", "category": "ring" }
+  ]
+}

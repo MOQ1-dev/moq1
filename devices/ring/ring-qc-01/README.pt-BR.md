@@ -54,7 +54,7 @@ glicemia: nem na documentação, nem nos modelos, nem nos exemplos, nem no twin.
 | o quê | estado |
 |---|---|
 | twin | fala a especificação inteira: 19 comandos que o app envia e 1 relatório que o anel envia (20 no total). rode: `uvx --from . moq1 twin ring-qc-01`. |
-| anel real | nada foi verificado em um anel real ainda. |
+| anel real | só alguns comandos foram verificados em um anel real (2026-12-11: versão de firmware e de hardware, o pedido de histórico de passos; os pedidos de histórico de frequência cardíaca, HRV, sono, SpO2 e temperatura, controle por toque e recursos do dispositivo foram respondidos e decodificados, mas os campos não foram conferidos um a um); a frequência cardíaca ao vivo, a bateria, set_time e a maioria dos campos não. veja [verification/](verification/). |
 | temperatura da pele | a escala do valor bruto é desconhecida: as fontes discordam. veja as lacunas em [protocol.md](protocol.md). |
 | controle por toque | os formatos vêm do guia e da biblioteca do fabricante; as respostas do twin a uma escrita são um palpite. |
 | histórico de sono, SpO2 e HRV | herdados da plataforma. o guia do anel não os menciona, então um anel real pode não responder. |

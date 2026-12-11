@@ -27,6 +27,7 @@ from moq1.device.record import RecordState, record
 from moq1.device.session import DeviceSession
 from moq1.device.verify_report import MARKER, _redact, merged_text
 from moq1.docs import check as docs_check
+from moq1.docs import write as docs_write
 from moq1.docs.render import protocol_confidences
 from moq1.spec import load_device, load_spec, merge_spec, read_yaml, resolve_target
 from moq1.spec.validate import validate_path
@@ -52,8 +53,21 @@ def repo(tmp_path, monkeypatch) -> Path:
         shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("verification"))
     for name in ("llms.txt", "CATALOG.md"):
         shutil.copy(ROOT / name, root / name)
+    strip_verified(root)
     monkeypatch.setenv("MOQ1_ROOT", str(root))
     return root
+
+
+def strip_verified(root: Path) -> None:
+    """Drop the committed verified blocks: the tests start from the spec as written by hand.
+
+    The generated docs of the copy are rewritten to match, so `moq1 docs --check` starts green.
+    """
+    for path in (root / "devices").glob("*/*/device.yaml"):
+        text = path.read_text()
+        if MARKER in text:
+            path.write_text(text[: text.index(MARKER)].rstrip("\n") + "\n")
+    docs_write(root)
 
 
 def cli(capsys, *argv):
@@ -392,11 +406,13 @@ def test_real_run_regenerates_the_sdk(repo, real, tmp_path, capsys):
     shutil.copytree(
         ROOT / "sdk", repo / "sdk", ignore=shutil.ignore_patterns("node_modules", "dist")
     )
+    sdkgen.generate(repo)  # the copy's spec has no verified block: match the SDK to it
     assert sdkgen.check(repo).ok  # fresh before the run
+    assert "verification-" not in (repo / "sdk/ts/src/generated/specs.ts").read_text()
     code, stdout, _ = run_real(capsys, tmp_path, "--no-probes")
     assert code == 0 and json.loads(stdout)["upgraded"]
     assert sdkgen.check(repo).ok  # and still fresh after confidence changed
-    assert "verified" in (repo / "sdk/ts/src/generated/specs.ts").read_text()
+    assert "verification-" in (repo / "sdk/ts/src/generated/specs.ts").read_text()
 
 
 def test_record_rejects_infinite_minutes(tmp_path, capsys):
@@ -709,8 +725,23 @@ def test_platforms_cannot_carry_verified(repo):
     assert validate_path(path, repo)
 
 
-def test_repo_device_yaml_has_no_verified_block():
-    # real verification is not done yet; the committed spec must stay as written
-    assert "verified" not in read_yaml(DEVICE_YAML)
-    assert MARKER not in DEVICE_YAML.read_text()
-    assert "verified" not in protocol_confidences(load_spec(DEVICE_YAML))
+def test_repo_device_yaml_carries_the_hardware_day_block():
+    # the 2026-12-11 verify runs on a real band and ring landed their blocks, last in the file
+    for path, count in (
+        (DEVICE_YAML, 34),
+        (ROOT / "devices" / "ring" / "ring-qc-01" / "device.yaml", 20),
+    ):
+        text = path.read_text()
+        assert text.count(MARKER) == 1
+        block = read_yaml(path)["verified"]
+        assert len(block) == count
+        assert {e["date"] for e in block} == {"2026-12-11"}
+        report = ROOT / block[0]["report"]
+        assert report.is_file() and report.with_suffix(".json").is_file()
+        assert "verified" in protocol_confidences(load_spec(path))
+        assert not validate_path(path, ROOT)
+    # set_time, blink and live heart rate were not proven: they stay below verified
+    band = load_device("band-qc-01")
+    by_name = {c["name"]: c for c in band["commands"]}
+    for name in ("set_time", "blink", "realtime_start"):
+        assert by_name[name]["confidence"] != "verified"

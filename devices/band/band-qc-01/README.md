@@ -47,7 +47,7 @@ pressure and no blood glucose: not in the docs, the templates, the examples or t
 | what | status |
 |---|---|
 | twin | speaks the whole spec: 16 commands the app sends and 1 report the band sends (17 in total). run it: `uvx --from . moq1 twin band-qc-01`. |
-| real band | nothing is verified on a real band yet. |
+| real band | only a few commands are verified on a real band so far (2026-12-11: battery, firmware and hardware version, step history; the heart-rate, HRV, sleep and SpO2 history requests were answered and decoded, but their fields were not checked one by one); live heart rate, set_time and most fields are not. see [verification/](verification/). |
 | temperature | unknown: no source documents its bytes. see the gaps in [protocol.md](protocol.md). |
 
 build against the twin first. where the protocol docs mark a field `unknown`, do not depend on it.

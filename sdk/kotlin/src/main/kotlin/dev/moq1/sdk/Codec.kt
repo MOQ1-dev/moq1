@@ -267,6 +267,31 @@ class Codec(val spec: Spec) {
     }
 
     /**
+     * Never throws. Tells whether a packet is an answer whose command byte carries the spec's error
+     * flag: returns the command id with the flag cleared and the name of that command (null when no
+     * command has the id). Returns null for any other packet, damaged ones included, and for a
+     * packet whose command byte is itself a command of the spec. [decode] does not read such a
+     * packet (it throws [UnknownCommand]); use this first.
+     */
+    fun errorAnswer(bytes: ByteArray, framing: String? = null): ErrorAnswer? {
+        try {
+            val fr = framing(framing ?: defaultFraming) as? FixedFraming ?: return null
+            if (fr.errorFlagMask == 0) return null
+            val data = bytes.copyOf()
+            fr.check(data)
+            val raw = fr.commandOf(data)
+            if ((raw and fr.errorFlagMask) == 0) return null
+            if (!byId["${fr.name}:$raw"].isNullOrEmpty()) return null
+            val id = raw and fr.errorFlagMask.inv()
+            val pool = (byId["${fr.name}:$id"] ?: emptyList<CommandSpec>()) +
+                (notificationById["${fr.name}:$id"] ?: emptyList<CommandSpec>())
+            return ErrorAnswer(id, pool.firstOrNull()?.name, data)
+        } catch (e: CodecError) {
+            return null
+        }
+    }
+
+    /**
      * Decode bytes that arrived on, or are written to, a characteristic ("service.name" or UUID).
      * The characteristic picks the framing and, unless `direction` is given, the direction (notify
      * = response, write = request).

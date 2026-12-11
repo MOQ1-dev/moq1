@@ -14,7 +14,7 @@ from the repository root.
 3. start the simulated band: `uv run moq1 twin band-qc-01`.
 4. start the app: `npm --prefix apps/whitelabel-web run dev` and open `http://localhost:5173`.
 
-everything you see is simulated. nothing in the specs is verified on a real band yet, and the app
+everything you see is simulated. only a few commands are verified on a real band and ring so far, and the app
 shows how far to trust each value (open "about this connection"). to read the repo with your agent,
 start from [AGENTS.md](../../AGENTS.md); it can drive the twin through the MCP server
 ([docs/agents/mcp.md](../agents/mcp.md)).

@@ -5,7 +5,8 @@
 #   - realtime_start and realtime_stop, copied from the platform with one more data type (skin
 #     temperature). The merge replaces a command as a whole by name, so the rest of those two
 #     entries is a verbatim copy of the platform's.
-# Nothing here is `verified`; that needs the real-device bridge.
+# Facts proven on a real ring are listed in the `verified:` block at the end (written by
+# `moq1 device verify`); everything else keeps the confidence written here.
 
 schema_version: 1
 kind: device
@@ -278,9 +279,26 @@ commands:
         confidence: unknown
         source: [community-client]
       - when: not worn
-        behaviour: Answers carry error_code 1 and value 0.
+        behaviour: >-
+          Answers carry error_code 1 and value 0. Seen on a band and a ring lying off the wrist
+          (error_code 1 once, then 0 with value 0).
         confidence: community
-        source: [community-gadgetbridge]
+        source: [community-gadgetbridge, hardware-day-sessions]
+      - when: first answers after a start
+        behaviour: >-
+          On real devices the first answers carry value 0 for a while: the first non-zero heart
+          rate came about 26 s after the start on a band and on a ring. Show "measuring" until
+          then, not a zero.
+        confidence: unknown
+        source: [hardware-day-sessions]
+      - when: error answer to the first start
+        behaviour: >-
+          A ring once answered the first heart-rate start with "9E EE 00 00 00 00 00 00 00 00 00
+          00 00 00 00 8C" (the keep-alive byte 0x1E with the error flag set); a start a minute
+          later streamed normally. What the error means is not known. Clients retry the start
+          once, about 2 s later.
+        confidence: unknown
+        source: [hardware-day-sessions]
       - when: skin temperature scale
         behaviour: >-
           The raw value of a skin-temperature answer has no settled scale (see the value field).
@@ -399,3 +417,66 @@ gaps:
       values in hundredths of a degree. Needs a real-ring capture.
     source: [vendor-ring-guide, vendor-sdk-android-code]
     vendor_ref: "ring SDK guide temperature; Android SDK temperature history parser; Android SDK type-15 answer parser"
+
+# --- verified: written by moq1 device verify; do not edit by hand ---
+verified:
+  - target: "char:device_information.firmware_revision"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "char:device_information.hardware_revision"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:device_support"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:firmware_version"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:hardware_version"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:heart_rate_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:heart_rate_settings"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:hrv_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:sleep_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:spo2_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:steps_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:temperature_history"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "command:touch_control"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:firmware_version.response.version"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:hardware_version.response.version"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:steps_history.request.day_offset"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:steps_history.request.first_slot"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:steps_history.request.last_slot"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "field:steps_history.request.reserved_2"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"
+  - target: "service:device_information"
+    date: "2026-12-11"
+    report: "devices/ring/ring-qc-01/verification/2026-12-11-170816.md"

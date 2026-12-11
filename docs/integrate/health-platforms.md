@@ -35,8 +35,8 @@ metadata where the platform allows it, or in your own database next to the recor
 
 ## caveats, honestly
 
-- **nothing is verified on a real band yet.** every value carries a `confidence` and today the best
-  is `community` or `vendor-doc`. decide whether you are willing to put such values in a user's
+- **only a few commands are verified on a real band and ring so far.** every value carries a
+  `confidence` and most are `community` or `vendor-doc`. decide whether you are willing to put such values in a user's
   health record. showing them in your own screens first is the safer start.
 - **HRV: do not relabel.** the band's HRV method and unit are not known (`method: "unknown"` in the
   schema). healthkit stores SDNN and health connect stores RMSSD: they are different measures, so

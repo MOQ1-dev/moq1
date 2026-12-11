@@ -4,7 +4,7 @@ where every fact in the ring-qc-01 spec (`device.yaml`, merged with
 `platforms/qc-wireless/platform.yaml`) comes from. source ids match the `sources:` keys in the
 specs. written in our own words; nothing here is copied from the maker's material.
 
-nothing is `verified` yet: that needs a real unit and the real-device bridge (`moq1 device verify`).
+only what the hardware day of 2026-12-11 proved is `verified` (see [verification/](verification/)); everything else still needs a real unit and the real-device bridge (`moq1 device verify`).
 
 the ring inherits the platform's sources and their notes (see
 [the band's SOURCES.md](../../band/band-qc-01/SOURCES.md) for the full table: community client,

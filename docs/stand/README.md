@@ -23,8 +23,8 @@ falls back to the system's sans and mono fonts, so print from the same machine y
 ## decisions
 
 - **english on the printables.** the stand is in shenzhen with an international crowd, and one
-  language keeps the print simple. the four languages (EN, PT, ES, FR) are one line on every
-  piece: "4 languages at moq1.dev/stand".
+  language keeps the print simple. the page at moq1.dev/stand is in four languages (EN, PT, ES,
+  FR); the printables carry no footer line.
 - **the table card is landscape.** it stands on a table, wider than tall, and three steps read
   best as three rows with the QR beside them.
 - **small stickers are stacked.** at 25 x 15 mm the name does not fit beside the QR on one line,

@@ -35,10 +35,9 @@ OUT_DIR = ROOT / "docs" / "stand"
 STAND_URL = "https://moq1.dev/stand"
 STAND_SHORT = "moq1.dev/stand"
 CHALLENGE = (
-    "bring your agent. it reads our docs and builds your app. your app talks to a real band, here."
+    "bring your agent. it reads our docs and builds your app. "
+    "your app talks to a real band or ring, here."
 )
-LANGUAGES = "4 languages at moq1.dev/stand (EN · PT · ES · FR)"
-WELLNESS = "wellness, not medical"
 DEVICES = ("band 1", "band 2", "ring 1", "ring 2")
 
 
@@ -317,24 +316,6 @@ def poster(
 
     blocks.append(Block(qr_h, draw_qr))
 
-    # footer
-    ft_size = 2.9 * u * big
-    ft_h = ft_size * 2.4
-
-    def draw_footer(y: float) -> str:
-        return kit.text_lines(
-            [WELLNESS], cx, y + ft_size * 0.85, ft_size, anchor="middle", fill=kit.muted, bold=True
-        ) + kit.text_lines(
-            [LANGUAGES],
-            cx,
-            y + ft_size * 2.3,
-            ft_size,
-            anchor="middle",
-            fill=kit.muted,
-        )
-
-    blocks.append(Block(ft_h, draw_footer))
-
     usable = h - top - bottom_reserve
     # math.fsum is exact, so the output is the same on every python (sum() changed in 3.12)
     spare = usable - math.fsum(b.h for b in blocks)
@@ -442,10 +423,9 @@ def table_card(kit: Kit) -> str:
         x = m + i * (col_w + 10)
         body.append(kit.text_lines([t], x, 116, 4.8, bold=True, leading=1))
         body.append(kit.text_lines(kit.wrap(sub, 4, col_w), x, 122, 4, fill=kit.muted))
-    body.append(
-        kit.text_lines([WELLNESS], m, 140, 3.4, fill=kit.muted, bold=True, leading=1)
-        + kit.text_lines([LANGUAGES], w - m, 140, 3.4, anchor="end", fill=kit.muted, leading=1)
-    )
+    # content spans y 8..127 mm: with no footer, move it down 6 mm so the top and bottom margins
+    # are both about 14 mm
+    body = ['<g transform="translate(0 6)">', *body, "</g>"]
     return kit.svg(
         w,
         h,

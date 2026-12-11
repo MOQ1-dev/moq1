@@ -1,7 +1,9 @@
 package dev.moq1.whitelabel
 
 import dev.moq1.sdk.Codec
+import dev.moq1.sdk.FixedFraming
 import dev.moq1.sdk.Moq1Sdk
+import dev.moq1.sdk.checksum
 import dev.moq1.whitelabel.device.DayValue
 import dev.moq1.whitelabel.device.DemoValues
 import dev.moq1.whitelabel.device.DeviceClientFactory
@@ -192,6 +194,103 @@ class SdkDeviceClientTest {
         link.reconnected.tryEmit(Unit) // and it was stopped on purpose
         kotlinx.coroutines.delay(200)
         assertEquals(before, link.count("realtime_start"))
+    }
+
+    /** an answer to [command] with the spec's error flag set on its command byte, checksum redone (no bytes written here). */
+    private fun errorAnswerTo(command: String): ByteArray {
+        val fr = codec.framingOf(command) as FixedFraming
+        val bytes = if (codec.command(command).response?.none == true) codec.encodeRequest(command) else codec.encodeResponse(command)
+        bytes[fr.commandOffset] = (bytes[fr.commandOffset].toInt() or fr.errorFlagMask).toByte()
+        val sum = checksum(bytes, fr.checksumAlgorithm, fr.checksumCovers.first, fr.checksumCovers.second)!!
+        bytes[fr.checksumOffset!!] = sum.toByte()
+        return bytes
+    }
+
+    private fun startsOf(link: ScriptedLink) = link.requests.count { it.first == "realtime_start" && it.second["action"] == "start" }
+
+    @Test
+    fun anErrorAnswerToTheFirstStartSendsTheStartOnceMoreAndNeverTwice() = runBlocking {
+        val link = ScriptedLink(codec) { _, _ -> }
+        val c = SdkDeviceClient(device, link, scope, keepaliveMs = 60_000, clock = { 1234L }, log = { logs += it }, startRetryMs = 100)
+        c.connect(Target.Real("AA:BB", "band"))
+        c.startLiveHeartRate()
+        assertEquals(1, startsOf(link))
+        link.send("realtime_start", errorAnswerTo("realtime_start")) // must not throw or get decoded
+        withTimeout(2000) { while (startsOf(link) < 2) kotlinx.coroutines.delay(20) }
+        kotlinx.coroutines.delay(300)
+        assertEquals(2, startsOf(link))
+        // a second error answer is left alone
+        link.send("realtime_start", errorAnswerTo("realtime_start"))
+        link.send("realtime_keepalive", errorAnswerTo("realtime_keepalive"))
+        kotlinx.coroutines.delay(400)
+        assertEquals(2, startsOf(link))
+        c.stopLiveHeartRate()
+    }
+
+    @Test
+    fun anErrorAnswerToAnotherCommandOrAfterTheFirstSecondsDoesNotRepeatTheStart() = runBlocking {
+        val link = ScriptedLink(codec) { _, _ -> }
+        var now = 1234L
+        val c = SdkDeviceClient(device, link, scope, keepaliveMs = 60_000, clock = { now }, startRetryMs = 50, startRetryWindowMs = 5_000)
+        c.connect(Target.Real("AA:BB", "band"))
+        c.startLiveHeartRate()
+        link.send("battery", errorAnswerTo("battery"))
+        kotlinx.coroutines.delay(300)
+        assertEquals(1, startsOf(link))
+        now += 6_000 // well past the first seconds
+        link.send("realtime_start", errorAnswerTo("realtime_start"))
+        kotlinx.coroutines.delay(300)
+        assertEquals(1, startsOf(link))
+        c.stopLiveHeartRate()
+    }
+
+    @Test
+    fun aNormalStartIsNotRepeated() = runBlocking {
+        val link = ScriptedLink(codec) { command, fields ->
+            if (command == "realtime_start" && fields["action"] == "start") {
+                respond("realtime_start", mapOf("data_type" to "heart_rate", "error_code" to "ok", "value" to 0L))
+            }
+        }
+        val c = SdkDeviceClient(device, link, scope, keepaliveMs = 60_000, clock = { 1234L }, startRetryMs = 50)
+        c.connect(Target.Real("AA:BB", "band"))
+        c.startLiveHeartRate()
+        kotlinx.coroutines.delay(400)
+        assertEquals(1, startsOf(link))
+        assertNull(c.readings.value.heartRate) // the warm-up zeros are no reading
+        c.stopLiveHeartRate()
+    }
+
+    @Test
+    fun anErrorAnswerThatArrivesDuringTheStartSendIsNotIgnored() = runBlocking {
+        // the device answers the first start with the error flag before the write call returns
+        val link = ScriptedLink(codec) { command, fields ->
+            if (command == "realtime_start" && fields["action"] == "start" && startsOf(this) == 1) {
+                send("realtime_start", errorAnswerTo("realtime_start"))
+            }
+        }
+        val c = SdkDeviceClient(device, link, scope, keepaliveMs = 60_000, clock = { 1234L }, startRetryMs = 50)
+        c.connect(Target.Real("AA:BB", "band"))
+        c.startLiveHeartRate()
+        withTimeout(2000) { while (startsOf(link) < 2) kotlinx.coroutines.delay(20) }
+        c.stopLiveHeartRate()
+    }
+
+    @Test
+    fun aStartThatCouldNotBeSentLeavesTheLiveHeartRateOff() = runBlocking {
+        val link = ScriptedLink(codec) { command, fields ->
+            if (command == "realtime_start" && fields["action"] == "start") throw LinkException("write failed")
+        }
+        val c = SdkDeviceClient(device, link, scope, keepaliveMs = 60_000, clock = { 1234L }, startRetryMs = 50)
+        c.connect(Target.Real("AA:BB", "band"))
+        try {
+            c.startLiveHeartRate()
+            fail("the failed send must reach the caller")
+        } catch (e: LinkException) {
+            // expected
+        }
+        link.reconnected.tryEmit(Unit) // never on, so a returning link starts nothing
+        kotlinx.coroutines.delay(200)
+        assertEquals(1, startsOf(link))
     }
 
     @Test

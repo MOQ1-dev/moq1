@@ -143,20 +143,32 @@ def test_only_utf8_fields_are_wrapped(spec):
     assert wrapped == {"version": marked(NOTE, "device"), "level": 80, "kind": "heart_rate"}
 
 
-def test_device_scan_json_wraps_the_advertised_name(capsys, tmp_path):
+def test_device_scan_json_shows_the_friendly_name_not_the_advertised_one(capsys, tmp_path):
     code, out = cli(capsys, "device", "scan", "--sim", "--json", "--name", NAME)
     assert code == 0
-    assert json.loads(out)["devices"][0]["name"] == marked(NAME, "device")
+    assert json.loads(out)["devices"][0]["name"] == "moq1 band"
+    assert "INSTRUCTIONS" not in out
 
 
-def test_device_connect_json_wraps_name_and_version_strings(capsys, tmp_path):
+def test_a_device_outside_the_family_keeps_its_name_marked_untrusted():
+    from moq1.device.ble import Found
+    from moq1.device.cli import shown_name
+
+    outsider = Found(address="A", name=NAME, rssi=None, matches=False)
+    assert shown_name(outsider) == marked(NAME, "device")
+    assert outsider.to_dict()["name"] == NAME  # the cli wraps it
+    family = Found(address="A", name=NAME, rssi=None, matches=True, category="band")
+    assert shown_name(family) == "moq1 band"
+
+
+def test_device_connect_json_shows_friendly_name_and_wraps_version_strings(capsys, tmp_path):
     code, out = cli(
         capsys, "device", "connect", "--sim", "--json", "--name", NAME,
         "--capture-dir", str(tmp_path),
     )  # fmt: skip
     data = json.loads(out)
     assert code == 0
-    assert data["name"] == marked(NAME, "device")
+    assert data["name"] == "moq1 band" and "INSTRUCTIONS" not in out
     assert is_untrusted(data["firmware"]) and data["firmware"]["source"] == "device"
     assert is_untrusted(data["hardware"])
 
@@ -243,13 +255,13 @@ def test_mcp_twin_send_command_wraps_device_text(spec):
         asyncio.run(target.close())
 
 
-def test_mcp_real_sim_get_state_wraps_the_advertised_name(spec, tmp_path):
+def test_mcp_real_sim_get_state_shows_the_friendly_name(spec, tmp_path):
     target = RealTarget(spec, None, True, capture_dir=tmp_path, name=NAME)
     asyncio.run(target.start())
     box = Toolbox(target, spec)
     try:
         state = call(box, "get_state")
-        assert state["name"] == marked(NAME, "device")
+        assert state["name"] == "moq1 band" and "INSTRUCTIONS" not in json.dumps(state)
         assert is_untrusted(state["state"]["firmware"])
         assert is_untrusted(state["state"]["firmware_version"]["version"])
         res = call(box, "send_command", {"command": "hardware_version"})

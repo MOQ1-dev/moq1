@@ -54,6 +54,19 @@ class ProtocolTest {
     }
 
     @Test
+    fun recognisesAnErrorAnswerToTheLiveStartAndDoesNotParseIt() {
+        val flagged = Protocol.packet(Protocol.CMD_REALTIME_START or Protocol.ERROR_FLAG_MASK)
+        assertEquals(true, Protocol.isErrorAnswerToRealtime(flagged))
+        assertNull(Protocol.parseRealtime(flagged))
+        // a normal answer, another command with the flag, and a bad checksum are not it
+        assertFalse(Protocol.isErrorAnswerToRealtime(Protocol.packet(Protocol.CMD_REALTIME_START)))
+        assertFalse(Protocol.isErrorAnswerToRealtime(Protocol.packet(Protocol.CMD_BATTERY or Protocol.ERROR_FLAG_MASK)))
+        val bad = flagged.copyOf()
+        bad[15] = (bad[15] + 1).toByte()
+        assertFalse(Protocol.isErrorAnswerToRealtime(bad))
+    }
+
+    @Test
     fun rejectsOtherCommand() {
         assertNull(Protocol.parseBattery(hex("69 01 00 48 00 00 00 00 00 00 00 00 00 00 00 B2")))
     }

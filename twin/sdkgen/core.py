@@ -7,6 +7,7 @@ timestamps, LF line endings, spec order preserved.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from moq1.spec import (
     list_devices,
     list_platforms,
     load_spec,
+    names,
     read_yaml,
 )
 
@@ -185,7 +187,27 @@ def build_model(root: Path | None = None) -> SdkModel:
         devices=devices,
         capability_ids=list(definitions),
         capability_summaries={cid: d.get("summary", "") for cid, d in definitions.items()},
+        stand_names=_stand_names(root),
     )
+
+
+def _stand_names(root: Path) -> list[dict[str, str]]:
+    """The stand name map as listed in ``stand/names.json`` (none: an empty map); a malformed
+    file stops the generation, so it is never silently left out of the SDKs."""
+    path = root / names.NAMES_FILE
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise SdkError(f"{names.NAMES_FILE}: {e}") from e
+    problems = names.validate(data)
+    if problems:
+        raise SdkError(f"{names.NAMES_FILE}: {problems[0]}")
+    return [
+        {"suffix": d["suffix"].upper(), "name": d["name"], "category": d["category"]}
+        for d in data["devices"]
+    ]
 
 
 def render(root: Path | None = None, target: str = "ts") -> dict[str, str]:

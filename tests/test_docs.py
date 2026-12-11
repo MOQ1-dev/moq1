@@ -206,7 +206,7 @@ def test_catalog_row_for_the_band():
         "verified",
         "status",
     ]
-    assert "heart-rate" in row and "| yes |" in row and "none yet" in row
+    assert "heart-rate" in row and "| yes |" in row and "none yet" not in row and "items |" in row
     assert "driven by the spec" in text and "spec items" in text and " fields" not in row
 
 

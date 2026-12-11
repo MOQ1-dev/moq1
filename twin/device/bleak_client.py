@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Callable
+import logging
+import sys
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from moq1.device.ble import BleClient, BleError, Found, NotifyCallback
+
+log = logging.getLogger("moq1.device")
 
 HINT = "See docs/real-device.md (Bluetooth on, terminal allowed, band free of phone apps)."
 REFIND_SECONDS = 10.0  # the most the re-find before a connect waits for a new sighting
@@ -46,12 +50,82 @@ def _bleak() -> Any:
     return bleak
 
 
+RetrieveConnected = Callable[[str], Awaitable[list[Found]]]  # service uuid -> held peripherals
+
+
+async def retrieve_connected_darwin(service_uuid: str) -> list[Found]:
+    """Peripherals this mac already holds connected that have ``service_uuid``.
+
+    After a session, macOS can reconnect the band as an input device and the band then stops
+    advertising, so a scan never sees it; CoreBluetooth still lists it for its service. Each result
+    is a ``Found`` (marked ``fresh``) whose handle is the ``BLEDevice`` bleak connects through. A
+    held peripheral has no advertisement: no rssi, no manufacturer data, only the service we asked
+    for. Anything but macOS, or any failure to reach CoreBluetooth, gives an empty list."""
+    if sys.platform != "darwin":
+        return []
+    try:
+        from bleak.backends.corebluetooth.CentralManagerDelegate import CentralManagerDelegate
+        from bleak.backends.device import BLEDevice
+        from CoreBluetooth import CBUUID
+
+        manager = CentralManagerDelegate.alloc().init()
+        peripherals = manager.central_manager.retrieveConnectedPeripheralsWithServices_(
+            [CBUUID.UUIDWithString_(service_uuid)]
+        )
+        out = []
+        for p in peripherals or []:
+            identifier = str(p.identifier().UUIDString())
+            name = p.name()
+            device = BLEDevice(identifier, name, (p, manager), 0)
+            out.append(
+                Found(
+                    address=identifier,
+                    name=str(name) if name else None,
+                    rssi=None,
+                    service_uuids=[service_uuid.lower()],
+                    matches=True,
+                    handle=device,
+                    fresh=True,
+                    held=True,
+                )
+            )
+        return out
+    except Exception:
+        log.debug("could not list the peripherals this mac already holds", exc_info=True)
+        return []
+
+
+def _say_held(text: str) -> None:
+    print(text, file=sys.stderr)
+
+
 class BleakBleClient(BleClient):
     simulated = False
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        retrieve_connected: RetrieveConnected | None = None,
+        notice: Callable[[str], None] | None = None,
+    ) -> None:
+        """``retrieve_connected`` (a seam for tests) lists the peripherals the mac already holds;
+        ``notice`` receives the one line said when a device found that way is chosen for connect
+        (default: stderr; the cli in json mode silences it)."""
         self._client: Any = None
         self._closing = False
+        self._retrieve = retrieve_connected or retrieve_connected_darwin
+        self._notice = notice if notice is not None else _say_held
+
+    async def find_held(self, service_uuid: str | None) -> list[Found]:
+        """The fallback for a scan that did not see the device: peripherals already connected to
+        this mac with the platform's service (darwin only; empty elsewhere or on any failure)."""
+        if not service_uuid:
+            return []
+        try:
+            held = list(await self._retrieve(service_uuid.lower()))
+        except Exception:
+            log.debug("held-peripheral lookup failed", exc_info=True)
+            return []
+        return held
 
     async def scan(self, timeout: float, service_uuid: str | None) -> list[Found]:
         bleak = _bleak()
@@ -108,6 +182,12 @@ class BleakBleClient(BleClient):
     async def connect(self, found: Found, timeout: float) -> None:
         bleak = _bleak()
         self._closing = False
+        if found.held:  # said only now that this device is the one chosen
+            self._notice(
+                "connecting through a device already connected to this mac (held by the system, "
+                "so it is not advertising). Its category (band or ring) is unknown: use "
+                "--address or --name to be sure it is the one you mean."
+            )
         # Connect through a fresh sighting of the device: on the first hardware day the macOS
         # identifiers from an earlier scan did not connect. So find that exact device again
         # (stops at the first sighting; harmless and quick) and connect through what it returns;
@@ -135,10 +215,11 @@ class BleakBleClient(BleClient):
             self._client = None
             with contextlib.suppress(Exception):
                 await client.disconnect()  # do not leave a half-open connection behind
-            # the message names the address only; the advertised name comes from the air, so it
-            # goes into `detail` (text mode), quoted, escaped and shortened
+            # the message names the address only; the name goes into `detail` (text mode),
+            # quoted, escaped and shortened: the friendly name for a device of the family (its
+            # advertised name is never shown), the advertised name for anything else
             err = _ble_error(f"connect to {found.address}", e)
-            err.detail = f"advertised name: {found.name[:40]!r}" if found.name else None
+            err.detail = f"device: {found.label[:40]!r}" if found.label else None
             if isinstance(e, TimeoutError):
                 # seen on hardware day: a real ring took about 30 s to connect from a mac
                 raise BleError(

@@ -5,7 +5,7 @@ the protocol is data, not code: every command id, packet layout, checksum and UU
 do the port. python can skip the port and use the codec that the twin itself uses.
 
 read [README.md](README.md) first for the routes and the confidence caveat. everything the twin
-returns is simulated, and nothing in the spec is verified on a real band yet.
+returns is simulated, and only a few commands are verified on a real band and ring so far.
 
 ## where to read the protocol
 

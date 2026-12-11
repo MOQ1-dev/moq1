@@ -262,8 +262,8 @@ def _device_common(p: argparse.ArgumentParser, address: bool = True) -> None:
     p.add_argument("--device", default=DEFAULT_DEVICE, help="device id or spec file")
     p.add_argument(
         "--name",
-        help="pick the device with this advertised name (exact, any case); "
-        "with --sim it also sets the twin's advertised name",
+        help="pick the device by its friendly name (such as 'moq1 ring 1') or the 4 hex "
+        "characters on its sticker (any case); with --sim it also sets the twin's advertised name",
     )
     if address:
         p.add_argument(
@@ -368,8 +368,8 @@ def _add_mcp(sub) -> None:
     )
     mcp.add_argument(
         "--name",
-        help="target real: pick the device with this advertised name; with --sim it sets the "
-        "twin's advertised name",
+        help="target real: pick the device by its friendly name (such as 'moq1 ring 1') or "
+        "the 4 hex characters on its sticker; with --sim it sets the twin's advertised name",
     )
     mcp.add_argument(
         "--recordings",
@@ -438,7 +438,7 @@ def _twin(args: argparse.Namespace) -> int:
             }
             print(json.dumps(payload), flush=True)
         else:
-            print(f"twin {host.device_id} (simulated data; nothing in the spec is verified yet)")
+            print(f"twin {host.device_id} (simulated data; few commands are verified on hardware)")
             print(f"  panel: {transport.panel_url}")
             print(f"  ble:   {transport.ble_url}")
             if android:

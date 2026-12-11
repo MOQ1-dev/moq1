@@ -397,7 +397,7 @@ def test_device_page_content():
     n_cmd, n_rep = _spec_counts()
     assert f"{n_cmd} commands the app sends and {n_rep} report the band sends" in text
     assert f"({n_cmd + n_rep} in total)" in text
-    assert "nothing is verified on a real band yet" in text
+    assert "only a few commands are verified on a real band so far" in text
     assert "https://moq1.dev/reserve" in text and "18" in text and "guardian" in text
     assert "this folder holds" in text and "hardware.md" in text
 

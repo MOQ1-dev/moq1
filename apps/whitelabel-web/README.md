@@ -5,7 +5,7 @@ framework, web bluetooth for a real band and the device twin for a simulated one
 every device in this repo**: it contains no protocol code, and adding a device spec plus
 `uv run moq1 sdk` makes the new device work with no change here.
 
-everything the twin serves is simulated. nothing in the specs is verified on a real band yet, so the
+everything the twin serves is simulated. only a few commands are verified on a real band and ring so far, so the
 app shows the confidence of values that depend on community or unknown spec fields.
 
 ## run it against the twin
@@ -37,22 +37,23 @@ ring over web bluetooth.
   (battery, firmware and hardware version, and what the enabled modules need: live heart rate and
   steps, workouts, sleep, history), says the app sets the device's clock, says nothing leaves the
   browser tab, says how to stop (back to the twin; forget the device in chrome's site settings), that
-  this is wellness only, and that nothing in the spec is verified on hardware yet. "continue to the
+  this is wellness only, and that only a few commands are verified on hardware so far. "continue to the
   chooser" is the click that opens the browser's own device list (web bluetooth needs that click);
   "cancel" or the esc key stays on the twin.
 - **the device.** the app asks for devices of every platform in the SDK registry, reads the device name
   and hardware revision, and picks the device spec with the registry's identify rules. if no rule
   matches and the platform has one device, it uses that one; if several, it asks you to pick; if none,
   it works with platform-level commands only ("unknown device on platform `<id>`").
-- **while on a real device** the bar shows "real device" with the name the browser reports (match it to
-  the sticker), a note says the values are to be checked on the real device, and **back to the twin**
+- **while on a real device** the bar shows "real device" with the device's friendly name from the
+  stand name map (`stand/names.json`, such as "moq1 ring 1": match it to the sticker; the advertised
+  name the browser reports is never shown), a note says the values are to be checked on the real device, and **back to the twin**
   is one tap.
 - **fallback.** if the chooser is closed (a quiet note), the link fails, or a dropped link does not come
   back after about five tries, the app returns to the twin by itself and a banner says so, with a
   button to try the real device again.
 - **nothing leaves the browser.** the readings stay in the page unless the app's own privacy settings
   (sharing, webhook) already allow otherwise. there is no telemetry.
-- **not verified on hardware yet.** nothing in the specs has been checked on a real device: a value may
+- **mostly not verified on hardware yet.** only a few commands have been checked on a real band and ring (live heart rate has not): a value may
   be read wrong, and the twin stays the reference.
 
 to try it on an android phone with your own build, forward the port over usb (steps in

@@ -26,7 +26,7 @@
     <string name="status_twin_unreachable">o gêmeo não está acessível: mostrando valores simulados.</string>
     <string name="howto_twin">inicie o gêmeo no seu computador com: uv run moq1 twin %1$s. num celular, rode também: adb reverse tcp:4242 tcp:4242.</string>
     <string name="simulated_banner">valores simulados: são inventados, não vêm de um dispositivo.</string>
-    <string name="unchecked_note">a conferir no dispositivo real: nada na especificação foi verificado em hardware ainda.</string>
+    <string name="unchecked_note">a conferir no dispositivo real: só alguns comandos foram verificados em hardware até agora.</string>
 
     <string name="notice_title">conectar uma pulseira ou anel real</string>
     <string name="notice_reads">este app lê valores de bem-estar da sua pulseira ou anel: %1$s.</string>
@@ -53,6 +53,7 @@
     <string name="live_heart_rate">frequência cardíaca</string>
     <string name="live_bpm">bpm</string>
     <string name="live_waiting">aguardando uma leitura</string>
+    <string name="live_measuring_about">medindo, cerca de 30 s</string>
     <string name="live_steps">passos hoje</string>
     <string name="live_distance">distância</string>
     <string name="live_battery">bateria</string>

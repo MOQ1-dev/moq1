@@ -25,6 +25,10 @@ export const CMD = {
 const REPORT = { battery: "battery", liveActivity: "live_activity" } as const;
 const HEART_RATE = "heart_rate";
 const NOT_WORN = "not_worn";
+/** One error answer to a start is tolerated: repeat the start once after this wait. */
+const START_RETRY_DELAY_MS = 2000;
+/** An error answer counts only this long after a start was sent. */
+const START_RETRY_WINDOW_MS = 5000;
 
 /** What the page knows about the real band. `null` = not read yet. */
 export interface RealValues {
@@ -141,6 +145,9 @@ export class RealBandClient {
   private setUpRun = 0;
   private attempt = 0;
   private stopped = false;
+  private startedAt = 0;
+  private startRetried = false;
+  private startRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly opts: Required<ClientOptions>;
 
   constructor(
@@ -220,6 +227,10 @@ export class RealBandClient {
       }
     }
     if (stale() || !this.codec.commands.has(CMD.realtimeStart)) return;
+    if (this.startRetryTimer) clearTimeout(this.startRetryTimer);
+    this.startRetryTimer = null;
+    this.startRetried = false;
+    this.startedAt = Date.now();
     try {
       await this.request(CMD.realtimeStart, { data_type: HEART_RATE, action: "start" });
     } catch (err) {
@@ -286,6 +297,24 @@ export class RealBandClient {
 
   // --- notifications
 
+  /** An answer with the spec's error flag to the start (or a keep-alive) in the first seconds of a
+   *  measurement: one band answered the first start that way and streamed after a second one.
+   *  Send the start once more after a short wait, never more than once per set-up. */
+  private onErrorAnswer(command: string | undefined): void {
+    if (this.stopped || this.startRetried || this.startRetryTimer) return;
+    if (command !== CMD.realtimeStart && command !== CMD.realtimeKeepalive) return;
+    if (Date.now() - this.startedAt > START_RETRY_WINDOW_MS) return;
+    this.startRetried = true;
+    this.startRetryTimer = setTimeout(() => {
+      this.startRetryTimer = null;
+      if (this.stopped || !this.values.link_up) return;
+      this.startedAt = Date.now();
+      this.request(CMD.realtimeStart, { data_type: HEART_RATE, action: "start" }).catch((err: unknown) => {
+        this.emit({ type: "note", text: `${CMD.realtimeStart}: ${err instanceof Error ? err.message : String(err)}` });
+      });
+    }, START_RETRY_DELAY_MS);
+  }
+
   private onNotify(char: string, bytes: Uint8Array): void {
     const framing = this.codec.framingForNotify(char);
     if (!framing) return;
@@ -305,6 +334,12 @@ export class RealBandClient {
       }
     }
     for (const message of messages) {
+      const flagged = this.codec.errorAnswer(message, { char });
+      if (flagged) {
+        this.emit({ type: "note", text: `error answer to ${flagged.command ?? `command id ${flagged.id}`}` });
+        this.onErrorAnswer(flagged.command);
+        continue;
+      }
       let d: Decoded;
       try {
         d = this.codec.decode(message, { char });
@@ -326,6 +361,8 @@ export class RealBandClient {
     if (this.stopped || this.retryTimer || this.reopening) return;
     if (this.keepalive) clearInterval(this.keepalive);
     this.keepalive = null;
+    if (this.startRetryTimer) clearTimeout(this.startRetryTimer);
+    this.startRetryTimer = null;
     this.reassemblers.clear();
     this.finishWaiting();
     this.set({ link_up: false, heart_rate: 0 });
@@ -357,8 +394,10 @@ export class RealBandClient {
   private clearTimers(): void {
     if (this.keepalive) clearInterval(this.keepalive);
     if (this.retryTimer) clearTimeout(this.retryTimer);
+    if (this.startRetryTimer) clearTimeout(this.startRetryTimer);
     this.keepalive = null;
     this.retryTimer = null;
+    this.startRetryTimer = null;
   }
 
   private set(patch: Partial<RealValues>): void {

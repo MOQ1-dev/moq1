@@ -3,7 +3,7 @@
 how an app reaches the twin. a `Transport` only moves bytes; the `TwinHost` owns the engine,
 fault injection and recordings, so a new transport needs no change in `moq1.core`.
 
-everything the twin serves is **simulated**. nothing in the spec is verified on a real band yet.
+everything the twin serves is **simulated**. only a few commands are verified on a real band and ring so far.
 
 ## classes
 
@@ -157,7 +157,7 @@ uvx --from ".[android]" moq1 twin ring-qc-01 --android --json
 - when the simulated link drops (a `disconnect` fault, a reboot command) the connected central is
   disconnected. advertising restarts by itself, so the app can reconnect. the websocket panel and
   the MCP server keep controlling the same twin.
-- everything is simulated. nothing in the spec is verified on a real band yet.
+- everything is simulated. only a few commands are verified on a real band and ring so far.
 
 ## writing another transport
 

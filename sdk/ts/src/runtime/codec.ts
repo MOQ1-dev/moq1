@@ -43,6 +43,15 @@ export interface DecodeOptions {
   framing?: string;
 }
 
+/** An answer with the error flag set on its command byte (see `Codec.errorAnswer`). */
+export interface ErrorAnswer {
+  /** The command id with the flag cleared. */
+  readonly id: number;
+  /** The command that id belongs to, when the spec has one. */
+  readonly command: string | undefined;
+  readonly raw: Uint8Array;
+}
+
 export class Codec {
   readonly framings: Readonly<Record<string, Framing>>;
   readonly commands: ReadonlyMap<string, CommandSpec>;
@@ -330,6 +339,33 @@ export class Codec {
       warnings,
       raw: bytes,
     };
+  }
+
+  /** Never throws. Tells whether a packet is an answer whose command byte carries the spec's error
+   *  flag: returns the command id with the flag cleared and the name of that command (undefined
+   *  when no command has the id). Returns null for any other packet, damaged ones included, and
+   *  for a packet whose command byte is itself a command of the spec. `decode` does not read such
+   *  a packet (it throws UnknownCommand); use this first. */
+  errorAnswer(data: ArrayLike<number>, opts: Pick<DecodeOptions, "char" | "framing"> = {}): ErrorAnswer | null {
+    try {
+      let framingName = opts.framing ?? this.defaultFraming;
+      if (opts.char !== undefined && !opts.framing) {
+        const fr = this.framingForNotify(opts.char);
+        if (fr) framingName = fr.name;
+      }
+      const fr = this.framing(framingName);
+      if (!(fr instanceof FixedFraming) || fr.errorFlagMask === 0) return null;
+      const bytes = Uint8Array.from(data);
+      fr.check(bytes);
+      const raw = fr.commandOf(bytes);
+      if ((raw & fr.errorFlagMask) === 0) return null;
+      if ((this.byId.get(`${fr.name}:${raw}`) ?? []).length > 0) return null;
+      const id = raw & ~fr.errorFlagMask;
+      const pool = [...(this.byId.get(`${fr.name}:${id}`) ?? []), ...(this.notificationById.get(`${fr.name}:${id}`) ?? [])];
+      return { id, command: pool[0]?.name, raw: bytes };
+    } catch {
+      return null;
+    }
   }
 
   /** Decode the bytes of a command read from a characteristic (transport gatt-read). */

@@ -16,5 +16,5 @@ uv run moq1 app new --from examples/studio/gym.moq1.app.json
 
 `app validate` prints the studio link, which opens the same app in the studio preview. `app new`
 copies the white-label web app to `apps/peak-club`, with the config's brand, then runs it against
-the twin (the data is simulated; nothing in the specs is verified on a real band yet). add
+the twin (the data is simulated; only a few commands are verified on a real band and ring so far). add
 `--no-run` to generate only. modules the web app does not have as such are listed as preview only.

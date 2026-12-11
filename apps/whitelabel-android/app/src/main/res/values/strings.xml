@@ -26,7 +26,7 @@
     <string name="status_twin_unreachable">the twin is not reachable: showing simulated values.</string>
     <string name="howto_twin">start the twin on your computer with: uv run moq1 twin %1$s. on a phone, also run: adb reverse tcp:4242 tcp:4242.</string>
     <string name="simulated_banner">simulated values: they are made up, not read from a device.</string>
-    <string name="unchecked_note">to be checked on the real device: nothing in the spec is verified on hardware yet.</string>
+    <string name="unchecked_note">to be checked on the real device: only a few commands are verified on hardware so far.</string>
 
     <string name="notice_title">connect a real band or ring</string>
     <string name="notice_reads">this app reads wellness values from your band or ring: %1$s.</string>
@@ -53,6 +53,7 @@
     <string name="live_heart_rate">heart rate</string>
     <string name="live_bpm">bpm</string>
     <string name="live_waiting">waiting for a reading</string>
+    <string name="live_measuring_about">measuring, about 30 s</string>
     <string name="live_steps">steps today</string>
     <string name="live_distance">distance</string>
     <string name="live_battery">battery</string>

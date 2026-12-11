@@ -69,6 +69,13 @@ object Protocol {
     /** `realtime_start` field `action`, value stop. confidence: vendor-doc. */
     const val ACTION_STOP = 4
 
+    /**
+     * framing `packet16`, `error_flag` mask: the bit of the command byte a device may set on an
+     * answer. confidence: unknown (what it means is not documented; one ring answered its first
+     * live start with it and streamed after a second start).
+     */
+    const val ERROR_FLAG_MASK = 0x80
+
     data class Battery(val level: Int, val charging: Boolean)
 
     /** `error` is the answer's `error_code` field (0 ok, 1 not worn, 2 temporary error; confidence: unknown). */
@@ -111,9 +118,20 @@ object Protocol {
     }
 
     /**
+     * true for a valid packet whose command byte is `realtime_start` with the error flag set. such a
+     * packet is not parsed by [parseRealtime] (its payload means nothing documented).
+     */
+    fun isErrorAnswerToRealtime(bytes: ByteArray): Boolean {
+        if (!isValid(bytes)) return false
+        val command = bytes[0].toInt() and 0xFF
+        return (command and ERROR_FLAG_MASK) != 0 && (command and ERROR_FLAG_MASK.inv()) == CMD_REALTIME_START
+    }
+
+    /**
      * answer of `realtime_start`: byte 1 data_type, byte 2 error_code, byte 3 value (bpm for heart
-     * rate, 0 means no reading yet). a possible error flag in the high bit (0x80) of the command
-     * byte is not interpreted here. returns null for a wrong length, a bad checksum or another command.
+     * rate, 0 means no reading yet). an answer with the error flag on the command byte is not
+     * parsed here, see [isErrorAnswerToRealtime]. returns null for a wrong length, a bad checksum or
+     * another command.
      */
     fun parseRealtime(bytes: ByteArray): Realtime? {
         if (!isValid(bytes) || (bytes[0].toInt() and 0xFF) != CMD_REALTIME_START) return null

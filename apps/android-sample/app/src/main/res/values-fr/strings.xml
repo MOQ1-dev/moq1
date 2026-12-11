@@ -13,6 +13,7 @@
     <string name="battery_charging">batterie : %1$d %%, en charge</string>
     <string name="heart_rate">fréquence cardiaque</string>
     <string name="heart_rate_value">fréquence cardiaque : %1$d bpm</string>
+    <string name="heart_rate_measuring">mesure en cours, environ 30 s</string>
     <string name="firmware_value">firmware : %1$s</string>
     <string name="permission_needed">la permission bluetooth est nécessaire pour chercher</string>
     <string name="bluetooth_off">le bluetooth est désactivé</string>

@@ -382,8 +382,9 @@ def _new_android(
         if "command" in s:
             lines.append(f"       {s['command']}")
     lines.append(f"details and troubleshooting: {ANDROID_DOC}")
-    lines.append("everything the app shows on the twin is simulated; nothing is verified on a real")
-    lines.append("device yet (to be checked on the real device)")
+    lines.append("everything the app shows on the twin is simulated;")
+    lines.append("only a few commands are verified on a real device so far")
+    lines.append("(to be checked on the real device)")
     emit(args, payload, "\n".join(lines))
     return 0
 

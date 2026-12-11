@@ -80,6 +80,9 @@ class FixedFraming(name: String, spec: FramingSpec) : Framing(name, spec) {
         spec.checksum?.covers?.takeIf { it.size >= 2 }?.let { it[0] to it[1] } ?: (0 to 0)
     val checksumKnown: Boolean = checksumAlgorithm in CHECKSUMS && checksumOffset != null
 
+    /** The error flag of the command byte from the spec; 0 when the spec names none. */
+    val errorFlagMask: Int = spec.errorFlagMask ?: 0
+
     override fun blank(commandId: Int): MutableList<Int> {
         val buf = MutableList(length) { padding }
         buf[commandOffset] = commandId

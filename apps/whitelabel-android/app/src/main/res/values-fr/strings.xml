@@ -26,7 +26,7 @@
     <string name="status_twin_unreachable">le jumeau est injoignable : des valeurs simulées sont affichées.</string>
     <string name="howto_twin">lancez le jumeau sur votre ordinateur avec : uv run moq1 twin %1$s. sur un téléphone, lancez aussi : adb reverse tcp:4242 tcp:4242.</string>
     <string name="simulated_banner">valeurs simulées : elles sont inventées, pas lues sur un appareil.</string>
-    <string name="unchecked_note">à vérifier sur l’appareil réel : rien dans la spécification n’est encore vérifié sur du matériel.</string>
+    <string name="unchecked_note">à vérifier sur l’appareil réel : seules quelques commandes sont vérifiées sur du matériel pour l’instant.</string>
 
     <string name="notice_title">connecter un bracelet ou un anneau réel</string>
     <string name="notice_reads">cette appli lit des valeurs de bien-être de votre bracelet ou anneau : %1$s.</string>
@@ -53,6 +53,7 @@
     <string name="live_heart_rate">fréquence cardiaque</string>
     <string name="live_bpm">bpm</string>
     <string name="live_waiting">en attente d’une mesure</string>
+    <string name="live_measuring_about">mesure en cours, environ 30 s</string>
     <string name="live_steps">pas aujourd’hui</string>
     <string name="live_distance">distance</string>
     <string name="live_battery">batterie</string>

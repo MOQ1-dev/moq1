@@ -1,7 +1,7 @@
 # react native and flutter
 
 read [README.md](README.md) first for the routes and the confidence caveat. everything the twin
-returns is simulated, and nothing in the spec is verified on a real band yet.
+returns is simulated, and only a few commands are verified on a real band and ring so far.
 
 **third-party libraries are not tested by us.** both routes below need a bluetooth library from
 outside this project. we name the idea, not a product, and we have not run MOQ1 through any of

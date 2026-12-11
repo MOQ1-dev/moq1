@@ -51,7 +51,7 @@ nem nos exemplos, nem no twin.
 | o quê | estado |
 |---|---|
 | twin | fala a especificação inteira: 16 comandos que o app envia e 1 relatório que a pulseira envia (17 no total). rode: `uvx --from . moq1 twin band-qc-01`. |
-| pulseira real | nada foi verificado em uma pulseira real ainda. |
+| pulseira real | só alguns comandos foram verificados em uma pulseira real (2026-12-11: bateria, versão de firmware e de hardware, histórico de passos; os pedidos de histórico de frequência cardíaca, HRV, sono e SpO2 foram respondidos e decodificados, mas os campos não foram conferidos um a um); a frequência cardíaca ao vivo, set_time e a maioria dos campos não. veja [verification/](verification/). |
 | temperatura | desconhecida: nenhuma fonte documenta os bytes. veja as lacunas em [protocol.md](protocol.md). |
 
 construa primeiro em cima do twin. quando a documentação do protocolo marcar um campo como

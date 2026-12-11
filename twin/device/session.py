@@ -26,7 +26,7 @@ from moq1.cliutil import to_jsonable
 from moq1.core.assembler import Assembler, AssemblyError
 from moq1.core.codec import Codec, Framing, LengthPrefixedFraming, decode_fields
 from moq1.device.ble import BleClient, BleError, Found
-from moq1.spec import advertising, find_root
+from moq1.spec import advertising, find_root, names
 
 log = logging.getLogger("moq1.device")
 
@@ -49,10 +49,11 @@ def _listing(devices: list[Found]) -> str:
 
 
 def _names(devices: list[Found]) -> str:
-    """The advertised names for a person at a terminal (text mode only, see ``BleError.detail``):
-    quoted, escaped and shortened, never as running text."""
+    """The names for a person at a terminal (text mode only, see ``BleError.detail``): the
+    friendly names of the stand name map, or for a device outside the family its advertised
+    name; quoted, escaped and shortened, never as running text."""
     return "; ".join(
-        f"{f.address}: {repr(f.name[:40]) if f.name else '(no name)'}" for f in devices
+        f"{f.address}: {repr(f.label[:40]) if f.label else '(no name)'}" for f in devices
     )
 
 
@@ -308,11 +309,22 @@ class DeviceSession:
         ``matched_by`` and ``category`` (band or ring) come from ``advertising.classify``."""
         found = await self.client.scan(timeout, self.service_uuid)
         for f in found:
-            hit = advertising.classify(self.spec, f.service_uuids, f.manufacturer_data)
-            f.matches = hit is not None
-            f.matched_by = list(hit.by) if hit else []
-            f.category = hit.category if hit else None
+            self._classify(f)
+        mine = self.spec.get("category")
+        if not any(f.matches and f.category in (None, mine) for f in found):
+            # nothing advertising fits this session (a ring nearby does not count for a band): a
+            # band the host already holds connected does not advertise
+            held = await self.client.find_held(self.service_uuid)
+            for f in held:
+                self._classify(f)
+            found = [*found, *held]
         return found if all_devices else [f for f in found if f.matches]
+
+    def _classify(self, f: Found) -> None:
+        hit = advertising.classify(self.spec, f.service_uuids, f.manufacturer_data)
+        f.matches = hit is not None
+        f.matched_by = list(hit.by) if hit else []
+        f.category = hit.category if hit else None
 
     async def find(
         self, timeout: float, address: str | None = None, name: str | None = None
@@ -320,28 +332,40 @@ class DeviceSession:
         """The device ``--address`` or ``--name`` names, in ONE scan that stops at the first
         sighting (``BleClient.find``); ``connect`` then goes through it at once. It is quick and
         needs no selection scan, because the selector already says which device."""
+        listed = names.listed_category(name) if address is None else None
+        mine = self.spec.get("category")
+        if listed is not None and mine is not None and listed != mine:
+            # a ring's friendly name with the band's spec (the default) would talk band to a ring
+            raise BleError(
+                f"{name.strip()!r} is a {listed}, but this session uses the {mine} spec: "
+                f"add --device {listed}-qc-01"
+            )
 
         def wanted(f: Found) -> bool:
             if address is not None:
                 return f.address.lower() == address.lower()
+            self._classify(f)
+            if f.matches:  # the advertised name, the friendly name or the 4-hex suffix
+                return names.selects(name, f.name, f.category)
             return (f.name or "").lower() == (name or "").lower()
 
         found = await self.client.find(wanted, timeout, self.service_uuid)
         if found is None:
+            found = next(
+                (f for f in await self.client.find_held(self.service_uuid) if wanted(f)), None
+            )
+        if found is None:
             if address is not None:
                 raise BleError(
                     f"address {address} was not seen in the scan just made (on macOS the "
-                    "identifier changes between scans). Use --name with the advertised name, or "
-                    "scan again (docs/real-device.md)."
+                    "identifier changes between scans). Use --name with a friendly name such as "
+                    "'moq1 ring 1', or scan again (docs/real-device.md)."
                 )
             raise BleError(
                 f"no device named {name!r} was seen in the scan just made. Check the name "
-                "with `moq1 device scan --all` (docs/real-device.md)."
+                "with `moq1 device scan` (docs/real-device.md)."
             )
-        hit = advertising.classify(self.spec, found.service_uuids, found.manufacturer_data)
-        found.matches = hit is not None
-        found.matched_by = list(hit.by) if hit else []
-        found.category = hit.category if hit else None
+        self._classify(found)
         return found
 
     def select(self, scanned: list[Found]) -> Found:
@@ -358,12 +382,14 @@ class DeviceSession:
                 "(docs/real-device.md)."
             )
         if len(candidates) > 1:
+            example = f"moq1 {mine or 'band'} 1"
             raise BleError(
                 f"{len(candidates)} devices could be the {mine or 'device'}: "
                 + _listing(candidates)
-                + ". Pick one with --name (the advertised name) or --address; "
-                "`moq1 device scan --all --json` shows the names.",
-                detail="advertised names: " + _names(candidates),
+                + f". Pick one with --name (a friendly name such as '{example}') "
+                "or --address; "
+                "`moq1 device scan --json` shows the names.",
+                detail="names: " + _names(candidates),
             )
         return candidates[0]
 

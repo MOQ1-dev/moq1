@@ -8,7 +8,7 @@
 import { createHeartRate, type WidgetHandle, type HeartRateProps } from "@moq1/widgets";
 import { fill, h } from "../../dom";
 import { errorParam } from "../../errors";
-import { confidenceNote, unknownFieldsNote } from "../../format";
+import { confidenceNote, heartRateText, unknownFieldsNote } from "../../format";
 import { fmtNumber, fmtTime, t, tm, type Param } from "../../i18n";
 import { LiveBusy, type LiveSample } from "../../live";
 import { LIVE_ERROR, MEASURE, type Measurement } from "../../names";
@@ -78,10 +78,16 @@ const live: FeatureModule = {
     // The shared heart-rate tile draws the number. It redraws its body on every update, so the test
     // id of the number is put back after each one. With no reading the app keeps showing "--", as
     // every other empty value in it does (the tile's own placeholder is a dash).
+    // Before the first reading above 0 the number says "measuring, about 30 s" while the heart-rate
+    // measurement runs (the band takes about that long), the same on every device.
+    let hrNotWorn = false;
     const tagHeartRate = () => {
       const big = hrWidget?.el.querySelector(".moq-w-big");
       big?.setAttribute("data-testid", "live-hr");
-      if (big && hrValue === null) big.textContent = "--";
+      if (!big || hrValue !== null) return;
+      const running = !hrNotWorn && hub.active()?.measurement === MEASURE.heartRate;
+      big.textContent = heartRateText(null, running);
+      big.classList.toggle("live-warmup", running);
     };
     const heartRateProps = (): HeartRateProps => ({ bpm: hrValue, state: hrValue === null ? "idle" : "measuring" });
 
@@ -171,6 +177,7 @@ const live: FeatureModule = {
     // --- readings
 
     const showHeartRate = (s: LiveSample) => {
+      hrNotWorn = s.error === LIVE_ERROR.notWorn;
       if (s.error === LIVE_ERROR.notWorn) {
         hrValue = null;
         hrWidget?.update(heartRateProps());
@@ -184,6 +191,8 @@ const live: FeatureModule = {
         tagHeartRate();
         setStatus(() => t("live.bpmUpdated", { time: fmtTime(s.at) }));
       } else {
+        // value 0: the warm-up answers; the number keeps saying it is measuring
+        tagHeartRate();
         setStatus(() => t("live.waiting"));
       }
     };
@@ -210,6 +219,7 @@ const live: FeatureModule = {
         if (s.measurement === MEASURE.heartRate) showHeartRate(s);
       }),
       hub.on("activity", showTotals),
+      hub.on("active", tagHeartRate),
       hub.on("preempted", ({ owner }) => {
         if (owner !== OWNER) return;
         stopMeasuring();

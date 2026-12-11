@@ -2,8 +2,8 @@
 
 **status: the kotlin SDK exists in [`sdk/kotlin/`](../../sdk/kotlin/), as a jvm library.** it is
 proven against the twin's python codec by the same golden vectors as the typescript SDK, but
-**nothing in it is verified on a real band** (the confidence of every spec field is below
-`verified` today). read [README.md](README.md) first for the routes and the confidence caveat.
+**the SDK itself is not tested on a real band** (only a few spec commands are `verified` so far;
+check each field's confidence). read [README.md](README.md) first for the routes and the confidence caveat.
 
 ## what exists today
 
@@ -56,7 +56,7 @@ two ways, both from a clone of this repository (the SDK is not published to a pa
 the SDK has one dependency, `kotlinx-serialization-json`. it makes no bluetooth or network calls
 and holds no protocol constants: the bytes come from the spec data inside it. check the
 `confidence` of each field you use (`Moq1Sdk.hasCapability` and the decoded `warnings` help);
-nothing is verified on a real band yet.
+only a few commands are verified on a real band and ring so far.
 
 **bluetooth permissions in your manifest and at run time.** android 12 (API 31) and newer, which is
 what a new app should target:
