@@ -35,7 +35,8 @@ does when it receives it. the twin emits a find-device event and has no LED.
 | charging | unknown | unknown | |
 | certifications | unknown | unknown | |
 
-## deliberately not exposed
+## measures the maker documents beyond the basics
 
-the maker's SDK for this protocol family also has blood pressure and blood glucose features.
-MOQ1 is wellness only and does not expose them in docs, templates, examples or the twin.
+the maker's SDK for this protocol family also has blood pressure and blood sugar features. the
+spec now lists them as estimates, not medical, tagged verified or unverified, and off by default in
+apps (see [docs/measures.md](../../../docs/measures.md)).

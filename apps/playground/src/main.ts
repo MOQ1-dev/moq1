@@ -15,6 +15,8 @@ import { h } from "./dom.ts";
 import { tr, type Key } from "./i18n.ts";
 import { detectLang, htmlLang, nextLang, type Lang } from "./lang.ts";
 import { DevicePanel } from "./panel.ts";
+import type { MeasuresHandle } from "./measures.ts";
+import type { MeasureAccess } from "./measures/types.ts";
 import type { RealBandHandle } from "./realband.ts";
 import type { PlaygroundHandle, Session } from "./session.ts";
 import type { StudioHandle } from "./studio.ts";
@@ -64,6 +66,10 @@ let realOn = false;
 let real: RealBandHandle | null = null;
 let realLive: Parameters<StudioHandle["setLive"]>[0] = null;
 
+// The measurements panel: opened by [M] or its button, never on load. Its own chunk, loaded the first time.
+let measuresOn = false;
+let measures: MeasuresHandle | null = null;
+
 const t = (key: Key, p?: Record<string, string | number>) => tr(lang, key, p);
 
 // --- address
@@ -98,6 +104,7 @@ function applyLang(): void {
   panel?.setT(t, htmlLang(lang) as WidgetLang);
   studio?.setLang(lang);
   real?.setLang(lang);
+  measures?.setLang(lang);
   if (!session) $("status").textContent = t("loading");
   writeAddress();
 }
@@ -164,6 +171,7 @@ async function start(): Promise<void> {
     });
     studio?.setSession({ host: next.host, deviceId });
     followLink(next);
+    measures?.refresh();
   } catch (err) {
     if (mine !== generation) return;
     console.error("Playground: the twin did not start", err);
@@ -185,6 +193,7 @@ async function switchDevice(id: string): Promise<void> {
   session?.dispose();
   session = null;
   window.moq1Playground = undefined;
+  measures?.setDevice(id); // the list follows the device; it reads the new twin once that is up (start)
   writeAddress();
   await start();
 }
@@ -263,6 +272,7 @@ function bindHash(): void {
 function followReal(live: Parameters<StudioHandle["setLive"]>[0]): void {
   realLive = live;
   studio?.setLive(live);
+  measures?.refresh(); // a unit that connected or left changes where the settings are read from
 }
 
 async function setReal(on: boolean): Promise<void> {
@@ -306,6 +316,43 @@ function bindReal(): void {
   toggle.addEventListener("click", () => void setReal(!realOn));
 }
 
+// --- the measurements panel (the twin's settings, or a connected unit's, read only)
+
+/** How the panel reaches the device now: a connected real unit first, else the twin, else not yet. */
+function measureAccess(): MeasureAccess | null {
+  return real?.access() ?? session?.appLink.access ?? null;
+}
+
+async function setMeasures(on: boolean): Promise<void> {
+  if (on === measuresOn) return;
+  measuresOn = on;
+  const root = $("measures-root");
+  $("measures-toggle").setAttribute("aria-pressed", String(on));
+  root.hidden = !on;
+  if (!on) {
+    measures?.dispose();
+    measures = null;
+    return;
+  }
+  selectTab("device");
+  try {
+    const { createMeasures } = await import("./measures.ts");
+    if (!measuresOn || measures) return; // switched off (or opened) while the chunk loaded
+    measures = createMeasures(root, {
+      lang,
+      deviceId,
+      access: measureAccess,
+      onClose: () => {
+        void setMeasures(false);
+        $("measures-toggle").focus();
+      },
+    });
+  } catch (err) {
+    console.error("Playground: the measurements panel did not load", err);
+    root.textContent = t("measuresLoadFail");
+  }
+}
+
 // --- keys
 
 function bindKeys(): void {
@@ -321,6 +368,7 @@ function bindKeys(): void {
     else if (k === "b") location.href = HOME;
     else if (k === "r" && hasWebBluetooth()) void setReal(!realOn);
     else if (k === "s") void toggleBuild();
+    else if (k === "m") void setMeasures(!measuresOn);
   });
 }
 
@@ -332,6 +380,7 @@ bindHash();
 bindReal();
 bindKeys();
 $("lang").addEventListener("click", () => setLang(nextLang(lang)));
+$("measures-toggle").addEventListener("click", () => void setMeasures(!measuresOn));
 $("mode-3d").addEventListener("click", () => void pickMode("3d"));
 $("mode-2d").addEventListener("click", () => void pickMode("2d"));
 applyLang();

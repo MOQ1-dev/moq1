@@ -92,3 +92,17 @@ def add_json_flag(parser: argparse.ArgumentParser) -> None:
         default=argparse.SUPPRESS,
         help="machine-readable output (see docs/cli.md)",
     )
+
+
+def changing_by_first_byte(commands: Any, raw: bytes) -> str | None:
+    """Fallback guard for a raw packet that does not decode (bad checksum, wrong length): match
+    its command byte, with the error flag (0x80) masked off, against every command the spec
+    marks ``changes_device``. Returns that command's name, else None."""
+    if not raw:
+        return None
+    first = raw[0] & 0x7F
+    for cmd in commands.values():
+        cid = cmd.get("id")
+        if cmd.get("changes_device") and isinstance(cid, int) and cid & 0x7F == first:
+            return cmd["name"]
+    return None

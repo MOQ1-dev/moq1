@@ -1,6 +1,8 @@
 package dev.moq1.whitelabel.device
 
+import dev.moq1.sdk.MeasureSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import java.util.UUID
@@ -83,7 +85,23 @@ interface DeviceClient {
 
     /** average heart rate of the last [days] days, newest first. */
     suspend fun heartRateHistory(days: Int): List<DayValue>
+
+    /**
+     * the support flags the device's set_time answer set, as full paths like the SDK's
+     * `Measure.supportFlag` (`set_time.feature_flags_4.supports_stress`), or null
+     * until that answer arrived. a flag that is not in the set was reported as not supported.
+     */
+    val support: StateFlow<Set<String>?> get() = MutableStateFlow(null)
+
+    /** reads one measure's automatic-measurement setting. a client without a protocol cannot. */
+    suspend fun readMeasure(settings: MeasureSettings): MeasureValue = throw LinkException("no device to read from")
+
+    /** writes one measure's setting ([intervalMin] only when the measure has an interval field). */
+    suspend fun writeMeasure(settings: MeasureSettings, on: Boolean, intervalMin: Int?): Unit = throw LinkException("no device to write to")
 }
+
+/** what a device says about one measure's automatic measurement. */
+data class MeasureValue(val enabled: Boolean, val intervalMin: Int?)
 
 /** byte transport to a device: a BLE connection or the twin's websocket. no protocol knowledge. */
 interface Link {

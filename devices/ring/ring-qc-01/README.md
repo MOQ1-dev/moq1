@@ -3,7 +3,7 @@
 EN · [PT](README.pt-BR.md) · [ES](README.es.md) · [FR](README.fr.md)
 
 a smart ring you wear on a finger. it measures, your app shows. category `ring`, protocol family
-`qc-wireless`, maker `maker-a`. wellness only.
+`qc-wireless`, maker `maker-a`. estimates, not medical: [every measure](../../../docs/measures.md).
 
 ![photo coming](photo-placeholder.svg)
 
@@ -39,17 +39,19 @@ battery, heart rate, steps, find device, the histories) is inherited from `qc-wi
 start from the white-label app ([apps/whitelabel-web/](../../../apps/whitelabel-web/)), or from
 the generated SDK ([sdk/README.md](../../../sdk/README.md)).
 
-## wellness only
+## every measure, and what you can switch
 
-heart rate, HRV, SpO2, steps, sleep, skin temperature, battery, find-device and time sync, plus
-touch control. no blood pressure and no blood glucose: not in the docs, the templates, the
-examples or the twin.
+heart rate, HRV, SpO2, stress, steps, sleep, skin temperature, battery, find-device and time sync,
+plus touch control and every other measure the maker documents (blood pressure, blood sugar,
+lipids, ECG, menstruation), each tagged verified or unverified and "estimate, not medical" where
+it applies. medical ones are off by default in apps. the full table, what an app can switch on or
+off and the disclaimer: [docs/measures.md](../../../docs/measures.md).
 
 ## twin and verification status
 
 | what | status |
 |---|---|
-| twin | speaks the whole spec: 19 commands the app sends and 1 report the ring sends (20 in total). run it: `uvx --from . moq1 twin ring-qc-01`. |
+| twin | speaks the whole spec: 28 commands the app sends and 1 report the ring sends (29 in total). run it: `uvx --from . moq1 twin ring-qc-01`. |
 | real ring | only a few commands are verified on a real ring so far (2026-12-11: firmware and hardware version, the step-history request; the heart-rate, HRV, sleep, SpO2 and temperature history, touch control and device support requests were answered and decoded, but their fields were not checked one by one); live heart rate, battery, set_time and most fields are not. see [verification/](verification/). |
 | skin temperature | the scale of the raw value is unknown: the sources disagree. see the gaps in [protocol.md](protocol.md). |
 | touch control | layouts come from the maker's ring guide and library; the twin's answers to a write are a guess. |

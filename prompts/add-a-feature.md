@@ -28,7 +28,7 @@ rules:
   (devices/<category>/<id>/device.yaml), stop and report a gap; do not guess.
 - check the `confidence` of every field the module reads and say which are below `verified`.
 - add tests for the module (unit tests, and an end-to-end case against the twin if it has UI).
-- wellness only: no blood pressure, no blood glucose.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 
 test against the twin: `uv run moq1 twin band-qc-01`, then
 `npm --prefix apps/whitelabel-web run dev`. finish with the checks in "checks before you push"

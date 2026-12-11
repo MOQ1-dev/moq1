@@ -576,6 +576,10 @@
         "characteristic": {"$ref": "#/$defs/charref"},
         "summary": {"$ref": "#/$defs/text"},
         "description": {"type": "string"},
+        "changes_device": {
+          "type": "boolean",
+          "description": "true when sending this command changes the device for good or drops the link (a factory reset, a reboot); the CLI and the MCP server refuse to send it unless the caller confirms (--yes, confirm: true)"
+        },
         "direction": {"enum": ["app-to-device", "device-to-app"]},
         "request": {
           "type": "object",

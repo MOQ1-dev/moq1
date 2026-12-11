@@ -28,7 +28,7 @@ rules:
   tell me which fields are below `verified`.
 - test against the twin: `uv run moq1 twin band-qc-01`, then
   `npm --prefix apps/whitelabel-web run dev` and open http://localhost:5173.
-- wellness only: no blood pressure, no blood glucose.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 - do not name a factory, band maker or band model in anything public; use the device id.
 
 finish by running the checks in docs/white-label/fork-and-build.md ("checks before you push")

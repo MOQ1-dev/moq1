@@ -29,6 +29,7 @@ from moq1.core.packetlog import PacketLog, PacketRecord
 from moq1.core.state import (
     HR_SLOT_MINUTES,
     HRV_SLOT_MINUTES,
+    STRESS_SLOT_MINUTES,
     TEMP_SLOT_MINUTES,
     DeviceState,
     LiveMeasurement,
@@ -38,6 +39,11 @@ from moq1.core.state import (
 log = logging.getLogger("moq1.twin")
 
 _EPOCH = date(1970, 1, 1)
+
+# Live data types whose answer layout no source documents: the twin answers them with a temporary
+# error and value 0 (the spec's realtime_start edge case below).
+NO_LIVE_VALUE = frozenset({"blood_pressure", "blood_sugar", "ecg", "fatigue", "health_check"})
+_BEYOND_THREE = "data_types_beyond_heart_rate_spo2_and_hrv"
 
 HandlerResult = None | dict[str, Any] | list[tuple[str, dict[str, Any]]]
 HANDLERS: dict[str, Callable[[Twin, dict[str, Any]], HandlerResult]] = {}
@@ -319,14 +325,20 @@ class Twin:
         """The realtime_start answer values for the current state (not worn: error, value 0)."""
         if not self.state.worn:
             return {"data_type": kind, "error_code": "not_worn", "value": 0}
+        if kind in NO_LIVE_VALUE:  # the value layout is not documented: a temporary error
+            self.rely_on_unknown(f"realtime_start.edge_case.{_BEYOND_THREE}")
+            return {"data_type": kind, "error_code": "temporary_error", "value": 0}
         value = {
             "heart_rate": self.state.heart_rate,
             "spo2": self.state.spo2,
             "hrv": self.state.hrv,
+            "stress": self.state.stress,  # 0 to 100, illustrative (spec edge case)
             "skin_temperature": self.state.skin_temp_raw,  # scale unknown in the spec
         }
         if kind == "skin_temperature":
             self.rely_on_unknown("realtime_start.edge_case.skin_temperature_scale")
+        if kind == "stress":
+            self.rely_on_unknown(f"realtime_start.edge_case.{_BEYOND_THREE}")
         return {"data_type": kind, "error_code": "ok", "value": value[kind]}
 
     # --- GATT reads
@@ -415,6 +427,15 @@ def _reboot(twin: Twin, req: dict[str, Any]) -> HandlerResult:
     return None
 
 
+@handler("factory_reset")
+def _factory_reset(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    twin.state.factory_reset()
+    twin.state.apply_profile(twin.spec.get("id", ""))  # the ring's own defaults come back
+    twin._reported_live = twin._live_totals()
+    twin.drop_link("factory_reset")
+    return None
+
+
 @handler("realtime_start")
 def _realtime_start(twin: Twin, req: dict[str, Any]) -> HandlerResult:
     kind, action = req["data_type"], req["action"]
@@ -464,6 +485,88 @@ def _hr_settings(twin: Twin, req: dict[str, Any]) -> HandlerResult:
         auto.interval = req["interval"]
     code = twin.codec.enum_code("heart_rate_settings", "request", "action", action)
     return {"action": code, "enabled": "on" if auto.enabled else "off", "interval": auto.interval}
+
+
+def _auto_switch(command: str, attr: str) -> None:
+    """Register the handler of an on/off settings command (spo2, stress, hrv): the switch lives
+    in ``DeviceState.<attr>``. Any enabled value other than 1 counts as off (spec edge case)."""
+
+    @handler(command)
+    def _handle(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+        action = req["action"]
+        if action not in ("read", "write"):
+            raise Reject(f"unsupported action {action!r}")
+        if action == "write":
+            enabled = req["enabled"]
+            if enabled != "off" and enabled != "on":
+                twin.rely_on_unknown(f"{command}.edge_case.off_written_as_2")
+            setattr(twin.state, attr, enabled == "on")
+        code = twin.codec.enum_code(command, "request", "action", action)
+        return {"action": code, "enabled": "on" if getattr(twin.state, attr) else "off"}
+
+    _handle.__name__ = f"_{command}"
+
+
+_auto_switch("spo2_settings", "spo2_auto")
+_auto_switch("stress_settings", "stress_auto")
+_auto_switch("hrv_settings", "hrv_auto")
+
+
+def _action(twin: Twin, command: str, req: dict[str, Any]) -> tuple[str, int]:
+    action = req["action"]
+    if action not in ("read", "write"):
+        raise Reject(f"unsupported action {action!r}")
+    return action, twin.codec.enum_code(command, "request", "action", action)
+
+
+@handler("goals")
+def _goals(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    action, code = _action(twin, "goals", req)
+    goals = twin.state.goals
+    names = ("steps", "calories", "distance", "exercise_minutes", "sleep_minutes")
+    if action == "write":
+        for name in names:
+            setattr(goals, name, req[name])
+    twin.rely_on_unknown("goals.edge_case.byte_order_of_the_goals")
+    return {"action": code, **{name: getattr(goals, name) for name in names}}
+
+
+@handler("user_profile")
+def _user_profile(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    action, code = _action(twin, "user_profile", req)
+    profile = twin.state.profile
+    if action == "write":
+        for name in ("time_format", "units", "sex"):
+            if not isinstance(req[name], str):
+                raise Reject(f"unsupported {name} value {req[name]!r}")
+        for name in vars(profile):
+            setattr(profile, name, req[name])
+    twin.rely_on_unknown("user_profile.edge_case.answer_layout")
+    return {"action": code, **vars(profile)}
+
+
+@handler("today_summary")
+def _today_summary(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    s = twin.state
+    twin.rely_on_unknown("today_summary.edge_case.request_form")
+    active_seconds = len([x for x in s._today_slots() if x.active()]) * 15 * 60
+    return {
+        "total_steps": s.steps,
+        "running_steps": 0,  # the twin does not model running
+        "calories": s.calories,
+        "distance": s.distance,
+        "activity_seconds": min(active_seconds, 65535),  # 15 minutes per active slot
+    }
+
+
+@handler("menstruation_settings")
+def _menstruation(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    action, code = _action(twin, "menstruation_settings", req)
+    data = twin.state.menstruation
+    if action == "write":
+        for name in vars(data):
+            setattr(data, name, req[name])
+    return {"action": code, **vars(data)}
 
 
 _TYPE_MAX = {"u8": 255, "u16": 65535, "u24": 2**24 - 1, "u32": 2**32 - 1}
@@ -589,6 +692,31 @@ def _hrv_history(twin: Twin, req: dict[str, Any]) -> HandlerResult:
             # days_ago echoes the requested day offset (today = 0).
             first = {"packet_index": 1, "days_ago": req["day_offset"], "values": padded}
             out.append(("first_values", first))
+        else:
+            out.append(("values", {"packet_index": i + 1, "values": padded}))
+    return out
+
+
+@handler("stress_history")
+def _stress_history(twin: Twin, req: dict[str, Any]) -> HandlerResult:
+    """Today's 48 half-hour values, laid out like hrv_history (the request has no day field)."""
+    day = twin.state.today()
+    if not twin.state.has_stress(day):
+        return [("no_data", {})]
+    values = twin.state.day_stress(day)
+    first_n = twin.codec.array_count("stress_history", "first_values", "values")
+    next_n = twin.codec.array_count("stress_history", "values", "values")
+    chunks = [values[:first_n]]
+    rest = values[first_n:]
+    chunks += [rest[i : i + next_n] for i in range(0, len(rest), next_n)]
+    out: list[tuple[str, dict[str, Any]]] = [
+        ("header", {"total_size": 1 + len(chunks), "interval": STRESS_SLOT_MINUTES})
+    ]
+    for i, chunk in enumerate(chunks):
+        width = first_n if i == 0 else next_n
+        padded = chunk + [0] * (width - len(chunk))
+        if i == 0:
+            out.append(("first_values", {"packet_index": 1, "start_offset": 0, "values": padded}))
         else:
             out.append(("values", {"packet_index": i + 1, "values": padded}))
     return out

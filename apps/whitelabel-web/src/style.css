@@ -421,6 +421,89 @@ button:disabled {
   margin: 0;
 }
 
+/* measurements settings: calm rows that wrap down to 360 px */
+.measurements {
+  overflow-wrap: anywhere;
+}
+
+.measure-list {
+  list-style: none;
+  margin: var(--moq-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--moq-space-3);
+}
+
+.measure-row {
+  background: var(--moq-color-surface);
+  border: 1px solid var(--moq-color-border);
+  border-radius: var(--moq-radius-md);
+  padding: var(--moq-space-3) var(--moq-space-4);
+}
+
+.measure-row p {
+  margin: 0.2rem 0;
+}
+
+.measure-head,
+.measure-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--moq-space-2) var(--moq-space-3);
+}
+
+.measure-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--moq-space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.measure-switch input {
+  width: 1.4rem;
+  height: 1.4rem;
+  accent-color: var(--moq-color-brand);
+}
+
+.measure-controls select {
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--moq-color-brand);
+  border-radius: var(--moq-radius-sm);
+  background: var(--moq-color-surface);
+  color: var(--moq-color-text);
+}
+
+.measures-input:focus-visible,
+.measure-switch input:focus-visible,
+.measure-controls select:focus-visible {
+  outline: 2px solid var(--moq-color-focus);
+  outline-offset: 2px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--moq-color-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--moq-color-text-muted);
+}
+
+.chip.verified {
+  border-color: var(--moq-color-brand);
+  color: var(--moq-color-brand);
+}
+
+.chip.estimate {
+  border-color: var(--moq-color-warning);
+  color: var(--moq-color-warning);
+}
+
 pre {
   max-height: 10rem;
   overflow: auto;

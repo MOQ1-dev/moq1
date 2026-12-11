@@ -89,11 +89,10 @@ def test_only_hardware_day_is_verified_and_no_blood_pressure_or_glucose(ring_spe
     assert kinds <= {"hardware-day", "hardware-day-sessions", "verification-2026-12-11"}, kinds
     root = find_root()
     hardware = (root / "devices" / "ring" / RING / "hardware.md").read_text(encoding="utf-8")
-    for line in hardware.splitlines():
-        if WELLNESS_FORBIDDEN.search(line):  # the one allowed mention is the "not exposed" note
-            assert "blood pressure and blood glucose" in line
+    if WELLNESS_FORBIDDEN.search(hardware):
+        assert "docs/measures.md" in hardware and "estimates, not medical" in hardware
     text = (root / "devices" / "ring" / RING / "device.yaml").read_text(encoding="utf-8")
-    assert not WELLNESS_FORBIDDEN.search(text)
+    assert "estimates, not medical readings" in text and "Wellness only" not in text
 
 
 def test_skin_temperature_scale_is_unknown_and_no_scale_is_asserted(ring_spec):

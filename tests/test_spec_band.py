@@ -59,7 +59,8 @@ def test_temperature_is_a_documented_gap_with_a_known_report_type(spec):
 def test_every_declared_feature_has_a_command_or_gap(spec):
     assert set(spec["features"]) == {
         "time-sync", "battery", "firmware-version", "find-device", "heart-rate", "hrv",
-        "spo2", "steps", "sleep", "temperature",
+        "spo2", "stress", "goals", "user-profile", "menstruation", "steps", "sleep",
+        "temperature",
     }  # fmt: skip
 
 
@@ -88,14 +89,14 @@ def test_every_packet_command_has_a_hex_example(spec):
             assert cmd.get("examples"), cmd["name"]
 
 
-def test_no_blood_pressure_or_glucose_anywhere_in_the_band_files():
+def test_band_summary_tags_the_medical_style_measures_as_estimates():
     root = find_root()
-    for path in (root / "devices" / "band" / DEVICE).glob("device.yaml"):
-        assert not WELLNESS_FORBIDDEN.search(path.read_text(encoding="utf-8"))
-    for line in (root / "devices" / "band" / DEVICE / "hardware.md").read_text().splitlines():
-        # the one allowed mention is the "not exposed" note
-        if WELLNESS_FORBIDDEN.search(line):
-            assert "does not expose" in line or "blood pressure and blood glucose" in line
+    text = (root / "devices" / "band" / DEVICE / "device.yaml").read_text(encoding="utf-8")
+    assert "estimates, not medical readings" in text and "Wellness only" not in text
+    hardware = (root / "devices" / "band" / DEVICE / "hardware.md").read_text(encoding="utf-8")
+    # medical-style measures are listed as estimates and point to the measures page
+    if WELLNESS_FORBIDDEN.search(hardware):
+        assert "docs/measures.md" in hardware and "estimates, not medical" in hardware
 
 
 # ---- big-data examples are decoded, not just parsed ---------------------------------------------

@@ -3,7 +3,7 @@
 import type { Confidence } from "../runtime/types";
 import type { DeviceId } from "./devices";
 
-export type CapabilityId = "time_sync" | "battery" | "battery_report" | "firmware_version" | "hardware_version" | "find_device" | "live_heart_rate" | "live_spo2" | "live_hrv" | "live_activity" | "steps_history" | "heart_rate_history" | "hrv_history" | "sleep_history" | "spo2_history" | "temperature" | "live_temperature" | "touch_control";
+export type CapabilityId = "time_sync" | "battery" | "battery_report" | "firmware_version" | "hardware_version" | "find_device" | "live_heart_rate" | "live_spo2" | "live_hrv" | "live_activity" | "steps_history" | "heart_rate_history" | "hrv_history" | "sleep_history" | "spo2_history" | "temperature" | "live_temperature" | "touch_control" | "spo2_settings" | "stress_settings" | "hrv_settings" | "stress_history" | "live_stress" | "goals" | "user_profile" | "today_summary" | "menstruation_settings";
 
 export const CAPABILITY_IDS: readonly CapabilityId[] = [
   "time_sync",
@@ -23,7 +23,16 @@ export const CAPABILITY_IDS: readonly CapabilityId[] = [
   "spo2_history",
   "temperature",
   "live_temperature",
-  "touch_control"
+  "touch_control",
+  "spo2_settings",
+  "stress_settings",
+  "hrv_settings",
+  "stress_history",
+  "live_stress",
+  "goals",
+  "user_profile",
+  "today_summary",
+  "menstruation_settings"
 ];
 
 export const CAPABILITY_SUMMARIES: Record<CapabilityId, string> = {
@@ -44,7 +53,16 @@ export const CAPABILITY_SUMMARIES: Record<CapabilityId, string> = {
   "spo2_history": "SpO2 log.",
   "temperature": "Temperature readings.",
   "live_temperature": "Live skin-temperature measurement.",
-  "touch_control": "Read and set what a touch or gesture on the device does."
+  "touch_control": "Read and set what a touch or gesture on the device does.",
+  "spo2_settings": "Switch automatic SpO2 measurement on or off.",
+  "stress_settings": "Switch automatic stress measurement on or off.",
+  "hrv_settings": "Switch automatic HRV measurement on or off.",
+  "stress_history": "Stress log.",
+  "live_stress": "Live stress measurement.",
+  "goals": "Read and set the daily goals.",
+  "user_profile": "Read and set the wearer's profile.",
+  "today_summary": "Today's totals as kept by the device.",
+  "menstruation_settings": "Read and set the menstrual cycle settings (sensitive data)."
 };
 
 /** One capability of one device. `confidence` is the lowest among the spec entries it
@@ -73,7 +91,10 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
       ],
       "notifications": [],
       "confidence": "vendor-doc",
-      "unknownFields": []
+      "unknownFields": [
+        "set_time.response.screen_width",
+        "set_time.response.screen_height"
+      ]
     },
     "battery": {
       "available": true,
@@ -269,6 +290,153 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
       "confidence": "unknown",
       "unknownFields": [],
       "reason": "the device does not list the 'touch-control' feature; the spec has no command 'touch_control'"
+    },
+    "spo2_settings": {
+      "available": true,
+      "feature": "spo2",
+      "commands": [
+        "spo2_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "stress_settings": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "stress_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "hrv_settings": {
+      "available": true,
+      "feature": "hrv",
+      "commands": [
+        "hrv_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "stress_history": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "stress_history"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "stress_history.first_values.values",
+        "stress_history.values.values"
+      ]
+    },
+    "live_stress": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "realtime_start",
+        "realtime_stop"
+      ],
+      "notifications": [],
+      "confidence": "vendor-doc",
+      "unknownFields": [
+        "realtime_start.response.error_code"
+      ]
+    },
+    "goals": {
+      "available": true,
+      "feature": "goals",
+      "commands": [
+        "goals"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "goals.request.steps",
+        "goals.request.calories",
+        "goals.request.distance",
+        "goals.request.exercise_minutes",
+        "goals.request.sleep_minutes",
+        "goals.response.steps",
+        "goals.response.calories",
+        "goals.response.distance",
+        "goals.response.exercise_minutes",
+        "goals.response.sleep_minutes"
+      ]
+    },
+    "user_profile": {
+      "available": true,
+      "feature": "user-profile",
+      "commands": [
+        "user_profile"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "user_profile.request.reserved_11",
+        "user_profile.response.action",
+        "user_profile.response.time_format",
+        "user_profile.response.units",
+        "user_profile.response.sex",
+        "user_profile.response.age",
+        "user_profile.response.height",
+        "user_profile.response.weight",
+        "user_profile.response.reserved_8",
+        "user_profile.response.reserved_9",
+        "user_profile.response.hr_alarm",
+        "user_profile.response.reserved_11"
+      ]
+    },
+    "today_summary": {
+      "available": true,
+      "feature": "steps",
+      "commands": [
+        "today_summary"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "today_summary.response.total_steps",
+        "today_summary.response.running_steps",
+        "today_summary.response.calories",
+        "today_summary.response.distance",
+        "today_summary.response.activity_seconds"
+      ]
+    },
+    "menstruation_settings": {
+      "available": true,
+      "feature": "menstruation",
+      "commands": [
+        "menstruation_settings"
+      ],
+      "notifications": [],
+      "confidence": "unknown",
+      "unknownFields": [
+        "menstruation_settings.request.action",
+        "menstruation_settings.request.enabled",
+        "menstruation_settings.request.period_days",
+        "menstruation_settings.request.cycle_days",
+        "menstruation_settings.request.days_until_next",
+        "menstruation_settings.request.reminder_enabled",
+        "menstruation_settings.request.reminder_1",
+        "menstruation_settings.request.reminder_2",
+        "menstruation_settings.request.reminder_hour",
+        "menstruation_settings.request.reminder_minute",
+        "menstruation_settings.response.action",
+        "menstruation_settings.response.enabled",
+        "menstruation_settings.response.period_days",
+        "menstruation_settings.response.cycle_days",
+        "menstruation_settings.response.days_until_next",
+        "menstruation_settings.response.reminder_enabled",
+        "menstruation_settings.response.reminder_1",
+        "menstruation_settings.response.reminder_2",
+        "menstruation_settings.response.reminder_hour",
+        "menstruation_settings.response.reminder_minute"
+      ]
     }
   },
   "ring-qc-01": {
@@ -280,7 +448,10 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
       ],
       "notifications": [],
       "confidence": "vendor-doc",
-      "unknownFields": []
+      "unknownFields": [
+        "set_time.response.screen_width",
+        "set_time.response.screen_height"
+      ]
     },
     "battery": {
       "available": true,
@@ -483,6 +654,154 @@ export const CAPABILITIES: Record<DeviceId, Record<CapabilityId, Capability>> = 
       "unknownFields": [
         "touch_control.response.reserved_1",
         "touch_control.response.reserved_2"
+      ]
+    },
+    "spo2_settings": {
+      "available": true,
+      "feature": "spo2",
+      "commands": [
+        "spo2_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "stress_settings": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "stress_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "hrv_settings": {
+      "available": true,
+      "feature": "hrv",
+      "commands": [
+        "hrv_settings"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": []
+    },
+    "stress_history": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "stress_history"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "stress_history.first_values.values",
+        "stress_history.values.values"
+      ]
+    },
+    "live_stress": {
+      "available": true,
+      "feature": "stress",
+      "commands": [
+        "realtime_start",
+        "realtime_stop"
+      ],
+      "notifications": [],
+      "confidence": "vendor-doc",
+      "unknownFields": [
+        "realtime_start.response.error_code",
+        "realtime_start.response.value"
+      ]
+    },
+    "goals": {
+      "available": true,
+      "feature": "goals",
+      "commands": [
+        "goals"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "goals.request.steps",
+        "goals.request.calories",
+        "goals.request.distance",
+        "goals.request.exercise_minutes",
+        "goals.request.sleep_minutes",
+        "goals.response.steps",
+        "goals.response.calories",
+        "goals.response.distance",
+        "goals.response.exercise_minutes",
+        "goals.response.sleep_minutes"
+      ]
+    },
+    "user_profile": {
+      "available": true,
+      "feature": "user-profile",
+      "commands": [
+        "user_profile"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "user_profile.request.reserved_11",
+        "user_profile.response.action",
+        "user_profile.response.time_format",
+        "user_profile.response.units",
+        "user_profile.response.sex",
+        "user_profile.response.age",
+        "user_profile.response.height",
+        "user_profile.response.weight",
+        "user_profile.response.reserved_8",
+        "user_profile.response.reserved_9",
+        "user_profile.response.hr_alarm",
+        "user_profile.response.reserved_11"
+      ]
+    },
+    "today_summary": {
+      "available": true,
+      "feature": "steps",
+      "commands": [
+        "today_summary"
+      ],
+      "notifications": [],
+      "confidence": "community",
+      "unknownFields": [
+        "today_summary.response.total_steps",
+        "today_summary.response.running_steps",
+        "today_summary.response.calories",
+        "today_summary.response.distance",
+        "today_summary.response.activity_seconds"
+      ]
+    },
+    "menstruation_settings": {
+      "available": true,
+      "feature": "menstruation",
+      "commands": [
+        "menstruation_settings"
+      ],
+      "notifications": [],
+      "confidence": "unknown",
+      "unknownFields": [
+        "menstruation_settings.request.action",
+        "menstruation_settings.request.enabled",
+        "menstruation_settings.request.period_days",
+        "menstruation_settings.request.cycle_days",
+        "menstruation_settings.request.days_until_next",
+        "menstruation_settings.request.reminder_enabled",
+        "menstruation_settings.request.reminder_1",
+        "menstruation_settings.request.reminder_2",
+        "menstruation_settings.request.reminder_hour",
+        "menstruation_settings.request.reminder_minute",
+        "menstruation_settings.response.action",
+        "menstruation_settings.response.enabled",
+        "menstruation_settings.response.period_days",
+        "menstruation_settings.response.cycle_days",
+        "menstruation_settings.response.days_until_next",
+        "menstruation_settings.response.reminder_enabled",
+        "menstruation_settings.response.reminder_1",
+        "menstruation_settings.response.reminder_2",
+        "menstruation_settings.response.reminder_hour",
+        "menstruation_settings.response.reminder_minute"
       ]
     }
   }

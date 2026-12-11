@@ -31,6 +31,10 @@ def _prepare(twin: Twin, command: str, example: str) -> None:
             slots[i] = Slot(steps=st, calories=st // 3, distance=st // 2)
     elif command == "heart_rate_history" and example.startswith("request"):
         s.day_hr(HR_EXAMPLE_DAY)[:] = [60 + (i % 7) for i in range(288)]
+    elif command == "today_summary":
+        slots = s.day_slots(s.today())
+        slots[40] = Slot(steps=1000, calories=25000, distance=450)
+        slots[41] = Slot(steps=234, calories=25000, distance=450)
     elif command == "realtime_start":
         s.heart_rate = 72
     elif command == "hrv_history" and example == "today":
@@ -60,7 +64,8 @@ def test_spec_has_the_band_commands(spec):
         "set_time", "battery", "blink", "reboot", "realtime_start", "realtime_stop",
         "realtime_keepalive", "steps_history", "heart_rate_history", "heart_rate_settings",
         "find_device", "firmware_version", "hardware_version", "hrv_history", "sleep_history",
-        "spo2_history",
+        "spo2_history", "spo2_settings", "stress_settings", "hrv_settings", "stress_history",
+        "goals", "user_profile", "today_summary", "menstruation_settings", "factory_reset",
     } == names  # fmt: skip
 
 
@@ -143,8 +148,10 @@ def test_set_time_stores_time_and_reports_features(twin, codec):
     assert twin.state.clock.now() == datetime(2026, 12, 8, 23, 59, 58)
     assert "set_time.edge_case.time_zone" in twin.log.records[0].unknown_fields
     v = codec.decode(o.data, "response").values
-    assert v["feature_flags_1"] == {"supports_spo2"} and v["feature_flags_4"] == {"supports_hrv"}
-    assert v["supports_temperature"] is False
+    assert v["feature_flags_1"] == {"supports_spo2"}
+    assert v["feature_flags_4"] == {"supports_stress", "supports_hrv"}
+    assert v["feature_flags_3"] == {"supports_manual_heart_rate"}
+    assert v["supports_temperature"] is False and v["supports_plate"] is False
 
 
 def test_set_time_invalid_date_ignored(twin, codec):

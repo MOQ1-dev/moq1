@@ -47,6 +47,7 @@ unknown fields are errors (they usually mean a typo).
 | `lang` | `en`, `pt`, `es` or `fr` (optional) | the default language, before the browser's; `?lang=` still wins. `moq1 app new` writes it from the config's first country. |
 | `device` | a device id (optional) | preselected when the app asks which device it reached after chrome's chooser. `moq1 app new` writes the config's `device`. |
 | `features` | list of module ids | modules the brand offers: `live`, `workouts`, `sleep`, `history`, `integrations`, or one you added. a module also needs the connected device to support what it uses; otherwise it is hidden and the reason is listed under "about this connection". ids must be unique. |
+| `medicalMeasures` | `true` or `false` (optional) | show the measures tagged medical (blood pressure, blood sugar, lipids, ecg) and the sensitive menstruation setting in the measurements screen. default `false`: they are hidden. `moq1 app new` does not write it yet. |
 | `workout.maxHr` | number, 100 to 250 | maximum heart rate (bpm) the five zones are percentages of. an assumption you set, not medical advice. default 190. |
 | `live.keepaliveSec` | number, 1 to 60 | seconds between keep-alive commands during a live measurement. default 10. the spec gives no interval, so this is a choice. |
 | `integrations.webhook.url` | `https://` URL (plain `http://` only for `127.0.0.1` or `localhost`, any port) | where to POST. no credentials in it. a plain `http://` URL to any other host is refused. |
@@ -68,6 +69,35 @@ the id after `?brand=` may only use lower-case letters, digits and dashes, and m
 `integrations/` with a `brand.json`; anything else is ignored with a banner. for your own brand,
 copy one of those folders (for example to `integrations/my-brand/`), edit it, and open
 `?brand=my-brand`, or put your settings straight into `public/brand.json` for the default.
+
+### the measurements screen
+
+below the tabs the app has a closed panel called "measurements" (next to "about this connection").
+it lists what the connected device can measure by itself and lets you switch each one on or off
+(and pick how often, where the spec has an interval). the list comes from the device's own spec
+through the sdk's `measuresFor`, and a measure the device says it does not have (the flags in its
+`set_time` answer) is left out. each row says what it is, how heavy it is on the battery, whether it
+is `verified` or `unverified`, and, for estimates, "estimate, not medical". a measure whose bytes are
+not in our spec yet is listed with "documented by the maker, not yet in our spec" and no switch.
+blood pressure, blood sugar, lipids, ecg and the menstruation setting stay hidden unless the brand
+sets `medicalMeasures` to `true`; the app never sends menstruation data anywhere, it only toggles the
+device's own setting.
+
+nothing is read from the device until the panel is opened, so the live screen and the demo are
+unchanged. on the twin, a switch writes the setting and then reads it back; what you see is what the
+twin says. on a real device the settings are read, but writing is off until the person turns on
+"try on a real device (not checked yet)".
+
+a beginner example: turn stress off and on again for a ring in the twin.
+
+```sh
+uv run moq1 twin ring-qc-01          # terminal 1
+npm --prefix apps/whitelabel-web run dev   # terminal 2, then open http://localhost:5173
+```
+
+open "measurements", find the "stress" row (it reads "on"), turn its switch off and watch the row
+say "off" once the twin has answered, then turn it on again. a sentence about estimates appears at
+the top because stress is an estimate. the dev server forwards to the twin on port 4242 by default.
 
 ## 4. add a feature module
 

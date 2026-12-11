@@ -24,6 +24,7 @@ import { fill, h } from "./dom";
 import { errorParam } from "./errors";
 import { LANG_LABEL, fmtTime, lang, msg, nextLang, onLangChange, setLang, t, type Key, type Message } from "./i18n";
 import { legalUrl, type LegalPage } from "./legal";
+import { MeasurementsView } from "./measurements-ui";
 import { ALL_MODULES, gateModules, type FeatureModule, type Gated } from "./modules";
 import { ConsentStore } from "./privacy/consent";
 import { dropLegacyOutbox, onStorageChange } from "./privacy/data";
@@ -128,6 +129,8 @@ export class App {
   private offSession: (() => void)[] = [];
   private services: Services | null = null;
   private readonly store = new HistoryStore();
+  /** The measurements settings panel: closed, and reads nothing from the device until opened. */
+  private readonly measurements = new MeasurementsView();
 
   private readonly bar = h("header", { class: "bar" });
   private readonly banners = h("div", { class: "banners", "data-testid": "banners", role: "status" });
@@ -170,7 +173,7 @@ export class App {
   }
 
   start(): void {
-    fill(this.root, this.bar, this.privacy.slot, this.banners, this.notice, this.nav, this.host, this.about, this.aboutApp, this.privacy.panel, this.footer);
+    fill(this.root, this.bar, this.privacy.slot, this.banners, this.notice, this.nav, this.host, this.measurements.panel, this.about, this.aboutApp, this.privacy.panel, this.footer);
     this.renderAll();
     this.privacy.render(); // redrawn on its own when the consent, the saved data or the language changes
     onLangChange(() => this.onLanguage());
@@ -192,6 +195,7 @@ export class App {
     }
     this.renderAll();
     this.privacy.render();
+    this.measurements.relabel();
     // The active module changes its words in place (`relabel`): it is not unmounted, so nothing is
     // sent to the band and a measurement in progress keeps running.
     if (this.redrawPicker) this.redrawPicker();
@@ -288,6 +292,7 @@ export class App {
     if (this.generation !== generation) return;
     this.conditions = session.conditions();
     this.renderAll();
+    if (target.deviceId) this.measurements.attach({ session, deviceId: target.deviceId, mode: kind, brand: this.brand });
     this.select(this.activeId && this.gated.enabled.some((m) => m.id === this.activeId) ? this.activeId : this.gated.enabled[0]?.id);
     this.settleFocus();
   }
@@ -324,6 +329,7 @@ export class App {
 
   private teardown(): void {
     this.cancelPick?.();
+    this.measurements.attach(null);
     this.unmountActive();
     for (const off of this.offSession.splice(0)) off();
     this.services?.dispose();

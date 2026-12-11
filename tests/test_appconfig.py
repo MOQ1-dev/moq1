@@ -133,6 +133,17 @@ def test_a_minimal_config_validates():
     assert appconfig.validate(cfg()) == []
 
 
+def test_medical_measures_validates_and_maps_to_the_brand():
+    assert appconfig.validate(cfg(medicalMeasures=True)) == []
+    assert appconfig.validate(cfg(medicalMeasures=False)) == []
+    assert appconfig.validate(cfg(medicalMeasures="yes")) != []
+    assert "medicalMeasures" not in appconfig.to_brand(appconfig.resolve(cfg()))
+    off = appconfig.to_brand(appconfig.resolve(cfg(medicalMeasures=False)))
+    assert "medicalMeasures" not in off
+    on = appconfig.to_brand(appconfig.resolve(cfg(medicalMeasures=True)))
+    assert on["medicalMeasures"] is True
+
+
 @pytest.mark.parametrize(
     "bad, needle",
     [

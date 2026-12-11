@@ -144,8 +144,8 @@ def test_every_spec_command_round_trips_over_the_socket(spec, codec):
                 if cmd["name"] == "heart_rate_history":
                     day = int(datetime(2026, 12, 8).replace(tzinfo=None).timestamp())
                     req = codec.encode_request(cmd["name"], {"day_start": (day // 86400) * 86400})
-                if cmd["name"] == "reboot":
-                    continue  # tested separately: it drops the socket
+                if cmd["name"] in ("reboot", "factory_reset"):
+                    continue  # reboot is tested separately; both drop the socket
                 await ws.send(write_msg(codec.char_uuid(fr.write_ref), req))
                 msgs = [m for m in await drain(ws) if m["op"] == "notify"]
                 if cmd["response"].get("none"):

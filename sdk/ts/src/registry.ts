@@ -13,6 +13,7 @@ import {
   type PlatformInfo,
   type ScanFilter,
 } from "./generated/devices";
+import { MEASURES, type Measure } from "./generated/measures";
 import { DEVICE_SPECS, PLATFORM_SPECS } from "./generated/specs";
 import { Codec } from "./runtime/codec";
 import type { FieldValues, Spec } from "./runtime/types";
@@ -57,6 +58,12 @@ export function availableCapabilities(id: DeviceId): CapabilityId[] {
 /** Does the device offer this capability? */
 export function hasCapability(id: DeviceId, capability: CapabilityId): boolean {
   return CAPABILITIES[id][capability].available;
+}
+
+/** The measures a device offers: only those whose commands exist in its merged spec, in
+ *  catalogue order, each with its confidence (the lowest of what it relies on) and `verified`. */
+export function measuresFor(id: DeviceId): readonly Measure[] {
+  return MEASURES[id];
 }
 
 export function platformOf(id: DeviceId): PlatformId {

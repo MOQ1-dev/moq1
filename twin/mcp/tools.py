@@ -16,7 +16,7 @@ import yaml
 
 from moq1 import appconfig
 from moq1.appconfig import AppConfigError
-from moq1.cliutil import to_jsonable
+from moq1.cliutil import changing_by_first_byte, to_jsonable
 from moq1.core.codec import Codec
 from moq1.docs.render import answer_shape, id_text
 from moq1.explain import ExplainError, explain_packet, parse_hex
@@ -132,7 +132,26 @@ async def _play_recording(box: Toolbox, args: dict[str, Any]) -> dict[str, Any]:
     return await box.target.play_recording(args.get("name"), args["speed"], args["loop"])
 
 
+def _changing_command(box: Toolbox, args: dict[str, Any]) -> str | None:
+    """The command a send would run when the spec marks it ``changes_device``, else None."""
+    name = args.get("command")
+    if name is None and args.get("hex"):
+        try:
+            raw = parse_hex(args["hex"])
+        except ExplainError:  # bad hex: the send itself reports it
+            return None
+        try:
+            name = box.codec.decode(raw, "request").command
+        except Exception:  # not decodable: fall back to the command byte
+            return changing_by_first_byte(box.codec.commands, raw)
+    cmd = box.codec.commands.get(name or "")
+    return name if cmd and cmd.get("changes_device") else None
+
+
 async def _send_command(box: Toolbox, args: dict[str, Any]) -> dict[str, Any]:
+    guarded = _changing_command(box, args)
+    if guarded and not args.get("confirm"):
+        raise TargetError(f"this changes the device ({guarded}): pass confirm: true to send it")
     result = await box.target.send_command(
         args.get("command"), args["values"], args.get("hex"), min(args["wait_s"], MAX_WAIT_S)
     )
@@ -410,8 +429,10 @@ def build_tools() -> list[Tool]:
             "command (a spec command name from list_commands, with values for its request "
             "fields) or hex (raw packet bytes). Early return: no answer expected, one answer, "
             "or a multi-packet answer fully assembled; a stream (live measurement) returns on "
-            "its first answer and continues in get_packet_log. Answers list the unknown-"
-            "confidence fields they rely on. Text a device sent is marked untrusted: " + NOTICE,
+            "its first answer and continues in get_packet_log. A command that changes the "
+            "device (factory_reset, reboot) is refused unless confirm is true. Answers list the "
+            "unknown-confidence fields they rely on. Text a device sent is marked untrusted: "
+            + NOTICE,
             _obj(
                 {
                     "command": {"type": "string"},
@@ -421,6 +442,12 @@ def build_tools() -> list[Tool]:
                         "description": 'request field values, e.g. {"data_type": "heart_rate"}',
                     },
                     "hex": {"type": "string", "description": "raw packet instead of command"},
+                    "confirm": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "must be true to send a command that changes the device "
+                        "(factory_reset, reboot); without it such a command is refused",
+                    },
                     "wait_s": {
                         "type": "number",
                         "minimum": 0,

@@ -45,7 +45,7 @@
   "band-qc-01": {
    "id": "band-qc-01",
    "name": "Screenless activity tracker",
-   "summary": "Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, battery and time sync over Bluetooth LE. Wellness only.",
+   "summary": "Screenless band: heart rate, HRV, SpO2, stress, temperature, steps, sleep, battery, goals, profile and time sync over Bluetooth LE, and the further measures its maker documents (blood pressure, blood sugar, ECG), which are estimates, not medical readings, and off by default in apps. A wellness device: no diagnosis, no medical claims.",
    "category": "band",
    "platform": "qc-wireless",
    "maker": "maker-a",
@@ -58,6 +58,10 @@
     "heart-rate",
     "hrv",
     "spo2",
+    "stress",
+    "goals",
+    "user-profile",
+    "menstruation",
     "steps",
     "sleep",
     "temperature"
@@ -67,7 +71,7 @@
   "ring-qc-01": {
    "id": "ring-qc-01",
    "name": "Smart ring",
-   "summary": "Wellness smart ring: heart rate, HRV, SpO2, skin temperature, steps, sleep, battery and time sync over Bluetooth LE, plus touch and gesture control. Wellness only.",
+   "summary": "Smart ring: heart rate, HRV, SpO2, stress, skin temperature, steps, sleep, battery, goals, profile and time sync over Bluetooth LE, plus touch and gesture control, and the further measures its maker documents (blood pressure, blood sugar, ECG), which are estimates, not medical readings, and off by default in apps. A wellness device: no diagnosis, no medical claims.",
    "category": "ring",
    "platform": "qc-wireless",
    "maker": "maker-a",
@@ -80,6 +84,10 @@
     "heart-rate",
     "hrv",
     "spo2",
+    "stress",
+    "goals",
+    "user-profile",
+    "menstruation",
     "steps",
     "sleep",
     "temperature",
@@ -106,7 +114,16 @@
   "spo2_history",
   "temperature",
   "live_temperature",
-  "touch_control"
+  "touch_control",
+  "spo2_settings",
+  "stress_settings",
+  "hrv_settings",
+  "stress_history",
+  "live_stress",
+  "goals",
+  "user_profile",
+  "today_summary",
+  "menstruation_settings"
  ],
  "capabilitySummaries": {
   "time_sync": "Set the device clock.",
@@ -126,7 +143,16 @@
   "spo2_history": "SpO2 log.",
   "temperature": "Temperature readings.",
   "live_temperature": "Live skin-temperature measurement.",
-  "touch_control": "Read and set what a touch or gesture on the device does."
+  "touch_control": "Read and set what a touch or gesture on the device does.",
+  "spo2_settings": "Switch automatic SpO2 measurement on or off.",
+  "stress_settings": "Switch automatic stress measurement on or off.",
+  "hrv_settings": "Switch automatic HRV measurement on or off.",
+  "stress_history": "Stress log.",
+  "live_stress": "Live stress measurement.",
+  "goals": "Read and set the daily goals.",
+  "user_profile": "Read and set the wearer's profile.",
+  "today_summary": "Today's totals as kept by the device.",
+  "menstruation_settings": "Read and set the menstrual cycle settings (sensitive data)."
  },
  "capabilities": {
   "band-qc-01": {
@@ -138,7 +164,10 @@
     ],
     "notifications": [],
     "confidence": "vendor-doc",
-    "unknownFields": []
+    "unknownFields": [
+     "set_time.response.screen_width",
+     "set_time.response.screen_height"
+    ]
    },
    "battery": {
     "available": true,
@@ -334,6 +363,153 @@
     "confidence": "unknown",
     "unknownFields": [],
     "reason": "the device does not list the 'touch-control' feature; the spec has no command 'touch_control'"
+   },
+   "spo2_settings": {
+    "available": true,
+    "feature": "spo2",
+    "commands": [
+     "spo2_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "stress_settings": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "stress_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "hrv_settings": {
+    "available": true,
+    "feature": "hrv",
+    "commands": [
+     "hrv_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "stress_history": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "stress_history"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "stress_history.first_values.values",
+     "stress_history.values.values"
+    ]
+   },
+   "live_stress": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "notifications": [],
+    "confidence": "vendor-doc",
+    "unknownFields": [
+     "realtime_start.response.error_code"
+    ]
+   },
+   "goals": {
+    "available": true,
+    "feature": "goals",
+    "commands": [
+     "goals"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "goals.request.steps",
+     "goals.request.calories",
+     "goals.request.distance",
+     "goals.request.exercise_minutes",
+     "goals.request.sleep_minutes",
+     "goals.response.steps",
+     "goals.response.calories",
+     "goals.response.distance",
+     "goals.response.exercise_minutes",
+     "goals.response.sleep_minutes"
+    ]
+   },
+   "user_profile": {
+    "available": true,
+    "feature": "user-profile",
+    "commands": [
+     "user_profile"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "user_profile.request.reserved_11",
+     "user_profile.response.action",
+     "user_profile.response.time_format",
+     "user_profile.response.units",
+     "user_profile.response.sex",
+     "user_profile.response.age",
+     "user_profile.response.height",
+     "user_profile.response.weight",
+     "user_profile.response.reserved_8",
+     "user_profile.response.reserved_9",
+     "user_profile.response.hr_alarm",
+     "user_profile.response.reserved_11"
+    ]
+   },
+   "today_summary": {
+    "available": true,
+    "feature": "steps",
+    "commands": [
+     "today_summary"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "today_summary.response.total_steps",
+     "today_summary.response.running_steps",
+     "today_summary.response.calories",
+     "today_summary.response.distance",
+     "today_summary.response.activity_seconds"
+    ]
+   },
+   "menstruation_settings": {
+    "available": true,
+    "feature": "menstruation",
+    "commands": [
+     "menstruation_settings"
+    ],
+    "notifications": [],
+    "confidence": "unknown",
+    "unknownFields": [
+     "menstruation_settings.request.action",
+     "menstruation_settings.request.enabled",
+     "menstruation_settings.request.period_days",
+     "menstruation_settings.request.cycle_days",
+     "menstruation_settings.request.days_until_next",
+     "menstruation_settings.request.reminder_enabled",
+     "menstruation_settings.request.reminder_1",
+     "menstruation_settings.request.reminder_2",
+     "menstruation_settings.request.reminder_hour",
+     "menstruation_settings.request.reminder_minute",
+     "menstruation_settings.response.action",
+     "menstruation_settings.response.enabled",
+     "menstruation_settings.response.period_days",
+     "menstruation_settings.response.cycle_days",
+     "menstruation_settings.response.days_until_next",
+     "menstruation_settings.response.reminder_enabled",
+     "menstruation_settings.response.reminder_1",
+     "menstruation_settings.response.reminder_2",
+     "menstruation_settings.response.reminder_hour",
+     "menstruation_settings.response.reminder_minute"
+    ]
    }
   },
   "ring-qc-01": {
@@ -345,7 +521,10 @@
     ],
     "notifications": [],
     "confidence": "vendor-doc",
-    "unknownFields": []
+    "unknownFields": [
+     "set_time.response.screen_width",
+     "set_time.response.screen_height"
+    ]
    },
    "battery": {
     "available": true,
@@ -549,8 +728,862 @@
      "touch_control.response.reserved_1",
      "touch_control.response.reserved_2"
     ]
+   },
+   "spo2_settings": {
+    "available": true,
+    "feature": "spo2",
+    "commands": [
+     "spo2_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "stress_settings": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "stress_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "hrv_settings": {
+    "available": true,
+    "feature": "hrv",
+    "commands": [
+     "hrv_settings"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": []
+   },
+   "stress_history": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "stress_history"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "stress_history.first_values.values",
+     "stress_history.values.values"
+    ]
+   },
+   "live_stress": {
+    "available": true,
+    "feature": "stress",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "notifications": [],
+    "confidence": "vendor-doc",
+    "unknownFields": [
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   "goals": {
+    "available": true,
+    "feature": "goals",
+    "commands": [
+     "goals"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "goals.request.steps",
+     "goals.request.calories",
+     "goals.request.distance",
+     "goals.request.exercise_minutes",
+     "goals.request.sleep_minutes",
+     "goals.response.steps",
+     "goals.response.calories",
+     "goals.response.distance",
+     "goals.response.exercise_minutes",
+     "goals.response.sleep_minutes"
+    ]
+   },
+   "user_profile": {
+    "available": true,
+    "feature": "user-profile",
+    "commands": [
+     "user_profile"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "user_profile.request.reserved_11",
+     "user_profile.response.action",
+     "user_profile.response.time_format",
+     "user_profile.response.units",
+     "user_profile.response.sex",
+     "user_profile.response.age",
+     "user_profile.response.height",
+     "user_profile.response.weight",
+     "user_profile.response.reserved_8",
+     "user_profile.response.reserved_9",
+     "user_profile.response.hr_alarm",
+     "user_profile.response.reserved_11"
+    ]
+   },
+   "today_summary": {
+    "available": true,
+    "feature": "steps",
+    "commands": [
+     "today_summary"
+    ],
+    "notifications": [],
+    "confidence": "community",
+    "unknownFields": [
+     "today_summary.response.total_steps",
+     "today_summary.response.running_steps",
+     "today_summary.response.calories",
+     "today_summary.response.distance",
+     "today_summary.response.activity_seconds"
+    ]
+   },
+   "menstruation_settings": {
+    "available": true,
+    "feature": "menstruation",
+    "commands": [
+     "menstruation_settings"
+    ],
+    "notifications": [],
+    "confidence": "unknown",
+    "unknownFields": [
+     "menstruation_settings.request.action",
+     "menstruation_settings.request.enabled",
+     "menstruation_settings.request.period_days",
+     "menstruation_settings.request.cycle_days",
+     "menstruation_settings.request.days_until_next",
+     "menstruation_settings.request.reminder_enabled",
+     "menstruation_settings.request.reminder_1",
+     "menstruation_settings.request.reminder_2",
+     "menstruation_settings.request.reminder_hour",
+     "menstruation_settings.request.reminder_minute",
+     "menstruation_settings.response.action",
+     "menstruation_settings.response.enabled",
+     "menstruation_settings.response.period_days",
+     "menstruation_settings.response.cycle_days",
+     "menstruation_settings.response.days_until_next",
+     "menstruation_settings.response.reminder_enabled",
+     "menstruation_settings.response.reminder_1",
+     "menstruation_settings.response.reminder_2",
+     "menstruation_settings.response.reminder_hour",
+     "menstruation_settings.response.reminder_minute"
+    ]
    }
   }
+ },
+ "measureKeys": [
+  "heart_rate",
+  "spo2",
+  "hrv",
+  "stress",
+  "temperature",
+  "blood_pressure",
+  "blood_sugar",
+  "lipids",
+  "ecg",
+  "menstruation",
+  "steps",
+  "sleep"
+ ],
+ "settingsMissingText": "documented by the maker, not yet in our spec",
+ "measures": {
+  "band-qc-01": [
+   {
+    "key": "heart_rate",
+    "summary": "Heart rate, live and an automatic log.",
+    "kind": "continuous",
+    "commands": [
+     "heart_rate_settings",
+     "heart_rate_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "heart_rate_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": "interval",
+     "intervalChoices": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      60
+     ]
+    },
+    "supportFlag": "set_time.feature_flags_3.supports_manual_heart_rate",
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "spo2",
+    "summary": "Blood oxygen (SpO2), live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "spo2_settings",
+     "spo2_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "spo2_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_1.supports_spo2",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "high",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "spo2_history.response.blocks.hours.min",
+     "spo2_history.response.blocks.hours.max",
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "hrv",
+    "summary": "Heart rate variability (HRV), live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "hrv_settings",
+     "hrv_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "hrv_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_4.supports_hrv",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "hrv_history.first_values.values",
+     "hrv_history.values.values",
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "stress",
+    "summary": "Stress level, live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "stress_settings",
+     "stress_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "stress_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_4.supports_stress",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "stress_history.first_values.values",
+     "stress_history.values.values",
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "blood_pressure",
+    "summary": "Blood pressure, measured on demand. An estimate, not a medical reading; off by default in apps.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": "set_time.feature_flags_1.supports_blood_pressure",
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "blood_sugar",
+    "summary": "Blood sugar, measured on demand. An estimate, not a medical reading; off by default in apps.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": "set_time.feature_flags_3.supports_blood_sugar",
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "lipids",
+    "summary": "Blood lipids. An estimate, not a medical reading; off by default in apps. The maker documents it, our spec has no bytes for it.",
+    "kind": "on_demand",
+    "commands": [],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "unknown",
+    "verified": false,
+    "unknownFields": []
+   },
+   {
+    "key": "ecg",
+    "summary": "ECG, measured on demand. Not a diagnosis; off by default in apps. Only the live start and stop are in our spec, not the answer.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code"
+    ]
+   },
+   {
+    "key": "menstruation",
+    "summary": "Menstrual cycle settings and reminders. Sensitive personal data; off by default in apps.",
+    "kind": "settings_only",
+    "commands": [
+     "menstruation_settings"
+    ],
+    "settings": {
+     "command": "menstruation_settings",
+     "enabledField": "enabled",
+     "onValue": true,
+     "offValue": false,
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.supports_menstruation",
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": true
+    },
+    "defaultEnabledInApps": false,
+    "battery": "low",
+    "confidence": "unknown",
+    "verified": false,
+    "unknownFields": [
+     "menstruation_settings.request.action",
+     "menstruation_settings.request.enabled",
+     "menstruation_settings.request.period_days",
+     "menstruation_settings.request.cycle_days",
+     "menstruation_settings.request.days_until_next",
+     "menstruation_settings.request.reminder_enabled",
+     "menstruation_settings.request.reminder_1",
+     "menstruation_settings.request.reminder_2",
+     "menstruation_settings.request.reminder_hour",
+     "menstruation_settings.request.reminder_minute",
+     "menstruation_settings.response.action",
+     "menstruation_settings.response.enabled",
+     "menstruation_settings.response.period_days",
+     "menstruation_settings.response.cycle_days",
+     "menstruation_settings.response.days_until_next",
+     "menstruation_settings.response.reminder_enabled",
+     "menstruation_settings.response.reminder_1",
+     "menstruation_settings.response.reminder_2",
+     "menstruation_settings.response.reminder_hour",
+     "menstruation_settings.response.reminder_minute"
+    ]
+   },
+   {
+    "key": "steps",
+    "summary": "Steps, calories and distance: today's totals and a log.",
+    "kind": "history",
+    "commands": [
+     "steps_history",
+     "today_summary"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "low",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "steps_history.request.reserved_5",
+     "steps_history.header.calorie_scale_flag",
+     "steps_history.slot.calories",
+     "today_summary.response.total_steps",
+     "today_summary.response.running_steps",
+     "today_summary.response.calories",
+     "today_summary.response.distance",
+     "today_summary.response.activity_seconds"
+    ]
+   },
+   {
+    "key": "sleep",
+    "summary": "Sleep log with stages.",
+    "kind": "history",
+    "commands": [
+     "sleep_history"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "low",
+    "confidence": "verified",
+    "verified": true,
+    "unknownFields": []
+   }
+  ],
+  "ring-qc-01": [
+   {
+    "key": "heart_rate",
+    "summary": "Heart rate, live and an automatic log.",
+    "kind": "continuous",
+    "commands": [
+     "heart_rate_settings",
+     "heart_rate_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "heart_rate_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": "interval",
+     "intervalChoices": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      60
+     ]
+    },
+    "supportFlag": "set_time.feature_flags_3.supports_manual_heart_rate",
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "spo2",
+    "summary": "Blood oxygen (SpO2), live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "spo2_settings",
+     "spo2_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "spo2_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_1.supports_spo2",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "high",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "spo2_history.response.blocks.hours.min",
+     "spo2_history.response.blocks.hours.max",
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "hrv",
+    "summary": "Heart rate variability (HRV), live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "hrv_settings",
+     "hrv_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "hrv_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_4.supports_hrv",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "hrv_history.first_values.values",
+     "hrv_history.values.values",
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "stress",
+    "summary": "Stress level, live, automatic and a log. An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "stress_settings",
+     "stress_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": {
+     "command": "stress_settings",
+     "enabledField": "enabled",
+     "onValue": "on",
+     "offValue": "off",
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.feature_flags_4.supports_stress",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "medium",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "stress_history.first_values.values",
+     "stress_history.values.values",
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "temperature",
+    "summary": "Skin temperature, live and a log (the ring). An estimate, not a medical reading.",
+    "kind": "continuous",
+    "commands": [
+     "temperature_history",
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": "set_time.supports_temperature",
+    "tags": {
+     "estimate": true,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "low",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "temperature_history.response.samples",
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "blood_pressure",
+    "summary": "Blood pressure, measured on demand. An estimate, not a medical reading; off by default in apps.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": "set_time.feature_flags_1.supports_blood_pressure",
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "blood_sugar",
+    "summary": "Blood sugar, measured on demand. An estimate, not a medical reading; off by default in apps.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": "set_time.feature_flags_3.supports_blood_sugar",
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "lipids",
+    "summary": "Blood lipids. An estimate, not a medical reading; off by default in apps. The maker documents it, our spec has no bytes for it.",
+    "kind": "on_demand",
+    "commands": [],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": true,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "unknown",
+    "verified": false,
+    "unknownFields": []
+   },
+   {
+    "key": "ecg",
+    "summary": "ECG, measured on demand. Not a diagnosis; off by default in apps. Only the live start and stop are in our spec, not the answer.",
+    "kind": "on_demand",
+    "commands": [
+     "realtime_start",
+     "realtime_stop"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": true,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": false,
+    "battery": "medium",
+    "confidence": "vendor-doc",
+    "verified": false,
+    "unknownFields": [
+     "realtime_start.response.error_code",
+     "realtime_start.response.value"
+    ]
+   },
+   {
+    "key": "menstruation",
+    "summary": "Menstrual cycle settings and reminders. Sensitive personal data; off by default in apps.",
+    "kind": "settings_only",
+    "commands": [
+     "menstruation_settings"
+    ],
+    "settings": {
+     "command": "menstruation_settings",
+     "enabledField": "enabled",
+     "onValue": true,
+     "offValue": false,
+     "intervalField": null,
+     "intervalChoices": null
+    },
+    "supportFlag": "set_time.supports_menstruation",
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": true
+    },
+    "defaultEnabledInApps": false,
+    "battery": "low",
+    "confidence": "unknown",
+    "verified": false,
+    "unknownFields": [
+     "menstruation_settings.request.action",
+     "menstruation_settings.request.enabled",
+     "menstruation_settings.request.period_days",
+     "menstruation_settings.request.cycle_days",
+     "menstruation_settings.request.days_until_next",
+     "menstruation_settings.request.reminder_enabled",
+     "menstruation_settings.request.reminder_1",
+     "menstruation_settings.request.reminder_2",
+     "menstruation_settings.request.reminder_hour",
+     "menstruation_settings.request.reminder_minute",
+     "menstruation_settings.response.action",
+     "menstruation_settings.response.enabled",
+     "menstruation_settings.response.period_days",
+     "menstruation_settings.response.cycle_days",
+     "menstruation_settings.response.days_until_next",
+     "menstruation_settings.response.reminder_enabled",
+     "menstruation_settings.response.reminder_1",
+     "menstruation_settings.response.reminder_2",
+     "menstruation_settings.response.reminder_hour",
+     "menstruation_settings.response.reminder_minute"
+    ]
+   },
+   {
+    "key": "steps",
+    "summary": "Steps, calories and distance: today's totals and a log.",
+    "kind": "history",
+    "commands": [
+     "steps_history",
+     "today_summary"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "low",
+    "confidence": "community",
+    "verified": false,
+    "unknownFields": [
+     "steps_history.request.reserved_5",
+     "steps_history.header.calorie_scale_flag",
+     "steps_history.slot.calories",
+     "today_summary.response.total_steps",
+     "today_summary.response.running_steps",
+     "today_summary.response.calories",
+     "today_summary.response.distance",
+     "today_summary.response.activity_seconds"
+    ]
+   },
+   {
+    "key": "sleep",
+    "summary": "Sleep log with stages.",
+    "kind": "history",
+    "commands": [
+     "sleep_history"
+    ],
+    "settings": null,
+    "supportFlag": null,
+    "tags": {
+     "estimate": false,
+     "medical": false,
+     "sensitive": false
+    },
+    "defaultEnabledInApps": true,
+    "battery": "low",
+    "confidence": "verified",
+    "verified": true,
+    "unknownFields": []
+   }
+  ]
  },
  "commandNames": {
   "band-qc-01": [
@@ -566,6 +1599,15 @@
    "heart_rate_settings",
    "find_device",
    "hrv_history",
+   "spo2_settings",
+   "stress_settings",
+   "hrv_settings",
+   "stress_history",
+   "goals",
+   "user_profile",
+   "today_summary",
+   "menstruation_settings",
+   "factory_reset",
    "sleep_history",
    "spo2_history"
   ],
@@ -582,6 +1624,15 @@
    "heart_rate_settings",
    "find_device",
    "hrv_history",
+   "spo2_settings",
+   "stress_settings",
+   "hrv_settings",
+   "stress_history",
+   "goals",
+   "user_profile",
+   "today_summary",
+   "menstruation_settings",
+   "factory_reset",
    "sleep_history",
    "spo2_history",
    "touch_control",

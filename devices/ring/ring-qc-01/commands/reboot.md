@@ -12,6 +12,7 @@ Restart (or power off) the device. No answer; the link drops.
 | id | `0x08` |
 | framing | `packet16` |
 | answer | none |
+| changes the device | yes: the cli and the mcp server ask for confirmation first |
 | confidence | `vendor-doc` |
 | sources | `community-client`, `community-gadgetbridge`, `vendor-sdk-android-code` |
 

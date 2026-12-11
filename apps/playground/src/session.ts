@@ -6,7 +6,7 @@ import { deviceSpec, type Confidence, type DeviceId } from "@moq1/sdk";
 // The real-band chunk (realband.ts) takes the SDK from here. Since two lazy chunks share it, the
 // bundler puts the SDK in a chunk of its own (`registry-*`), which scripts/check-size.mjs counts
 // with the twin chunk; it still loads with the twin, before anything else needs it.
-export { createCodec, deviceSpec, platformOf, requestDeviceOptions } from "@moq1/sdk";
+export { createCodec, deviceSpec, measuresFor, platformOf, requestDeviceOptions } from "@moq1/sdk";
 import { createTwinHost, type TwinHost } from "@moq1/twin";
 import { startAppLink, type AppLink } from "./applink.ts";
 import { confidenceLookup } from "./confidence.ts";

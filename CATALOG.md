@@ -7,5 +7,5 @@ twin: always yes, because the twin is driven by the spec, so any device with a s
 
 | device | category | platform | sensors | capabilities | twin | verified | status |
 |---|---|---|---|---|---|---|---|
-| [band-qc-01](devices/band/band-qc-01/README.md) | band | qc-wireless | Nordic nRF54L15, Goodix GH3026, ST LSM6DSO | time-sync, battery, firmware-version, find-device, heart-rate, hrv, spo2, steps, sleep, temperature | yes | 34 items | twin-only |
-| [ring-qc-01](devices/ring/ring-qc-01/README.md) | ring | qc-wireless | - | time-sync, battery, firmware-version, find-device, heart-rate, hrv, spo2, steps, sleep, temperature, touch-control | yes | 20 items | twin-only |
+| [band-qc-01](devices/band/band-qc-01/README.md) | band | qc-wireless | Nordic nRF54L15, Goodix GH3026, ST LSM6DSO | time-sync, battery, firmware-version, find-device, heart-rate, hrv, spo2, stress, goals, user-profile, menstruation, steps, sleep, temperature | yes | 34 items | twin-only |
+| [ring-qc-01](devices/ring/ring-qc-01/README.md) | ring | qc-wireless | - | time-sync, battery, firmware-version, find-device, heart-rate, hrv, spo2, stress, goals, user-profile, menstruation, steps, sleep, temperature, touch-control | yes | 20 items | twin-only |

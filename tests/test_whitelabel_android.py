@@ -219,7 +219,8 @@ LOCALES = {
     "fr": MAIN / "res" / "values-fr" / "strings.xml",
 }
 # words that keep capitals in the house style: the project name, acronyms
-CAPITAL_OK = {"MOQ1", "HR", "HRV", "SpO2", "BLE", "REM", "JSON", "SDK", "UI", "USB"}
+# (VFC is HRV in pt-BR, es and fr)
+CAPITAL_OK = {"MOQ1", "HR", "HRV", "SpO2", "BLE", "REM", "JSON", "SDK", "UI", "USB", "VFC"}
 PLACEHOLDER = re.compile(r"%(\d)\$[sd]")
 
 
@@ -352,12 +353,13 @@ def test_no_binaries_or_vendor_files_in_the_app_folder():
     assert not (APP_DIR / "gradlew").exists()
 
 
-def test_no_issue_keys_blood_topics_or_vendor_names_in_the_app():
+def test_no_issue_keys_and_medical_measures_off_by_default_in_the_app():
     for p in _app_files():
         text = p.read_text(encoding="utf-8", errors="ignore")
         assert not re.search(r"MOQ1-\d+", text), p
-        low = text.lower()
-        assert "blood" not in low and "glucose" not in low, p
+    # data policy (2026-12-12): medical estimates may be named, but an app starts with them off
+    config = next(p for p in _app_files() if p.name == "AppConfig.kt")
+    assert "val medicalMeasures: Boolean = false" in config.read_text(encoding="utf-8")
 
 
 def test_all_device_talk_is_behind_the_link_and_client_interfaces():

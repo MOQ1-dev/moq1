@@ -27,10 +27,16 @@ import {
   HRV_SLOT_MINUTES,
   HR_SLOT_MINUTES,
   LiveMeasurement,
+  STRESS_SLOT_MINUTES,
   TEMP_SLOT_MINUTES,
   tempToRaw,
 } from "./state";
 import { MAX_DAY, MIN_DAY, civilFromDays, datetimeError, isoMs, naiveMs } from "./time";
+
+// Live data types whose answer layout no source documents: the twin answers them with a temporary
+// error and value 0 (the spec's realtime_start edge case below).
+const NO_LIVE_VALUE = new Set(["blood_pressure", "blood_sugar", "ecg", "fatigue", "health_check"]);
+const BEYOND_THREE = "data_types_beyond_heart_rate_spo2_and_hrv";
 
 export type HandlerResult = null | FieldValues | [string, FieldValues][];
 export type Handler = (twin: Twin, req: FieldValues) => HandlerResult;
@@ -132,6 +138,11 @@ export class Twin {
     this.linkUp = true;
     this.rx.clear();
     this.emitEvent("link_up");
+  }
+
+  /** After a factory reset the live totals start again from the cleared state. */
+  resetReportedLive(): void {
+    this.reportedLive = this.liveTotals();
   }
 
   /** Handlers call this when they use a spec edge case marked `confidence: unknown`. */
@@ -323,13 +334,20 @@ export class Twin {
   /** The realtime_start answer values for the current state (not worn: error, value 0). */
   liveAnswer(kind: string): FieldValues {
     if (!this.state.worn) return { data_type: kind, error_code: "not_worn", value: 0 };
+    if (NO_LIVE_VALUE.has(kind)) {
+      // the value layout is not documented: a temporary error
+      this.relyOnUnknown(`realtime_start.edge_case.${BEYOND_THREE}`);
+      return { data_type: kind, error_code: "temporary_error", value: 0 };
+    }
     const value: Record<string, number> = {
       heart_rate: this.state.heart_rate,
       spo2: this.state.spo2,
       hrv: this.state.hrv,
+      stress: this.state.stress, // 0 to 100, illustrative (spec edge case)
       skin_temperature: this.state.skinTempRaw, // scale unknown in the spec
     };
     if (kind === "skin_temperature") this.relyOnUnknown("realtime_start.edge_case.skin_temperature_scale");
+    if (kind === "stress") this.relyOnUnknown(`realtime_start.edge_case.${BEYOND_THREE}`);
     if (!(kind in value)) throw new KeyError(kind);
     return { data_type: kind, error_code: "ok", value: value[kind] };
   }
@@ -390,6 +408,14 @@ HANDLERS.reboot = (twin) => {
   return null;
 };
 
+HANDLERS.factory_reset = (twin) => {
+  twin.state.factoryReset();
+  twin.state.applyProfile(twin.spec.id ?? ""); // the ring's own defaults come back
+  twin.resetReportedLive();
+  twin.dropLink("factory_reset");
+  return null;
+};
+
 HANDLERS.realtime_start = (twin, req) => {
   const kind = req.data_type;
   const action = req.action;
@@ -430,6 +456,74 @@ HANDLERS.heart_rate_settings = (twin, req) => {
   }
   const code = twin.codec.enumCode("heart_rate_settings", "request", "action", action);
   return { action: code, enabled: auto.enabled ? "on" : "off", interval: auto.interval };
+};
+
+/** Register the handler of an on/off settings command (spo2, stress, hrv): the switch lives in
+ *  `DeviceState.<attr>`. Any enabled value other than "on" counts as off (spec edge case). */
+function autoSwitch(command: string, attr: "spo2_auto" | "stress_auto" | "hrv_auto"): void {
+  HANDLERS[command] = (twin, req) => {
+    const action = req.action;
+    if (action !== "read" && action !== "write") throw new Reject(`unsupported action ${repr(action)}`);
+    if (action === "write") {
+      const enabled = req.enabled;
+      if (enabled !== "off" && enabled !== "on") twin.relyOnUnknown(`${command}.edge_case.off_written_as_2`);
+      twin.state[attr] = enabled === "on";
+    }
+    const code = twin.codec.enumCode(command, "request", "action", action);
+    return { action: code, enabled: twin.state[attr] ? "on" : "off" };
+  };
+}
+
+autoSwitch("spo2_settings", "spo2_auto");
+autoSwitch("stress_settings", "stress_auto");
+autoSwitch("hrv_settings", "hrv_auto");
+
+function actionOf(twin: Twin, command: string, req: FieldValues): [string, number] {
+  const action = req.action;
+  if (action !== "read" && action !== "write") throw new Reject(`unsupported action ${repr(action)}`);
+  return [action, twin.codec.enumCode(command, "request", "action", action)];
+}
+
+HANDLERS.goals = (twin, req) => {
+  const [action, code] = actionOf(twin, "goals", req);
+  const goals = twin.state.goals;
+  const names = ["steps", "calories", "distance", "exercise_minutes", "sleep_minutes"] as const;
+  if (action === "write") for (const name of names) goals[name] = req[name] as number;
+  twin.relyOnUnknown("goals.edge_case.byte_order_of_the_goals");
+  return { action: code, steps: goals.steps, calories: goals.calories, distance: goals.distance, exercise_minutes: goals.exercise_minutes, sleep_minutes: goals.sleep_minutes };
+};
+
+HANDLERS.user_profile = (twin, req) => {
+  const [action, code] = actionOf(twin, "user_profile", req);
+  const profile = twin.state.profile as unknown as Record<string, unknown>;
+  if (action === "write") {
+    for (const name of ["time_format", "units", "sex"]) {
+      if (typeof req[name] !== "string") throw new Reject(`unsupported ${name} value ${repr(req[name])}`);
+    }
+    for (const name of Object.keys(profile)) profile[name] = req[name];
+  }
+  twin.relyOnUnknown("user_profile.edge_case.answer_layout");
+  return { action: code, ...profile } as FieldValues;
+};
+
+HANDLERS.today_summary = (twin) => {
+  const s = twin.state;
+  twin.relyOnUnknown("today_summary.edge_case.request_form");
+  const activeSeconds = s.activeSlots(s.today()).length * 15 * 60;
+  return {
+    total_steps: s.steps,
+    running_steps: 0, // the twin does not model running
+    calories: s.calories,
+    distance: s.distance,
+    activity_seconds: Math.min(activeSeconds, 65535), // 15 minutes per active slot
+  };
+};
+
+HANDLERS.menstruation_settings = (twin, req) => {
+  const [action, code] = actionOf(twin, "menstruation_settings", req);
+  const data = twin.state.menstruation as unknown as Record<string, unknown>;
+  if (action === "write") for (const name of Object.keys(data)) data[name] = req[name];
+  return { action: code, ...data } as FieldValues;
 };
 
 const TYPE_MAX: Record<string, number> = { u8: 255, u16: 65535, u24: 2 ** 24 - 1, u32: 2 ** 32 - 1 };
@@ -552,6 +646,25 @@ HANDLERS.hrv_history = (twin, req) => {
     const p = padded(chunk, i === 0 ? firstN : nextN);
     // days_ago echoes the requested day offset (today = 0).
     if (i === 0) out.push(["first_values", { packet_index: 1, days_ago: req.day_offset, values: p }]);
+    else out.push(["values", { packet_index: i + 1, values: p }]);
+  });
+  return out;
+};
+
+/** Today's 48 half-hour values, laid out like hrv_history (the request has no day field). */
+HANDLERS.stress_history = (twin) => {
+  const day = twin.state.today();
+  if (!twin.state.hasStress(day)) return [["no_data", {}]];
+  const values = twin.state.dayStress(day);
+  const firstN = arrayCount(twin.codec, "stress_history", "first_values", "values");
+  const nextN = arrayCount(twin.codec, "stress_history", "values", "values");
+  const chunks = chunked(values, firstN, nextN);
+  const out: [string, FieldValues][] = [
+    ["header", { total_size: 1 + chunks.length, interval: STRESS_SLOT_MINUTES }],
+  ];
+  chunks.forEach((chunk, i) => {
+    const p = padded(chunk, i === 0 ? firstN : nextN);
+    if (i === 0) out.push(["first_values", { packet_index: 1, start_offset: 0, values: p }]);
     else out.push(["values", { packet_index: i + 1, values: p }]);
   });
   return out;

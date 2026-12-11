@@ -7,6 +7,7 @@ import dev.moq1.sdk.CodecError
 import dev.moq1.sdk.Decoded
 import dev.moq1.sdk.Direction
 import dev.moq1.sdk.LengthPrefixedFraming
+import dev.moq1.sdk.MeasureSettings
 import dev.moq1.sdk.Moq1Sdk
 import dev.moq1.sdk.Reassembler
 import kotlinx.coroutines.CancellationException
@@ -54,6 +55,9 @@ private object Spec {
     const val HEART_RATE = "heart_rate"
     const val SPO2 = "spo2"
     const val HRV = "hrv"
+    const val ACTION = "action"
+    const val ACTION_READ = "read"
+    const val ACTION_WRITE = "write"
     const val ACTION_START = "start"
     const val ACTION_STOP = "stop"
     const val NOT_WORN = "not_worn"
@@ -114,6 +118,8 @@ class SdkDeviceClient(
     private val _readings = MutableStateFlow(Readings(simulated = false))
     override val state: StateFlow<LinkState> = _state.asStateFlow()
     override val readings: StateFlow<Readings> = _readings.asStateFlow()
+
+    private val _support = MutableStateFlow<Set<String>?>(null)
 
     private val gate = Mutex()
 
@@ -307,6 +313,31 @@ class SdkDeviceClient(
         send(Spec.FIND_DEVICE)
     }
 
+    // --- measure settings
+
+    override val support: StateFlow<Set<String>?> = _support.asStateFlow()
+
+    override suspend fun readMeasure(settings: MeasureSettings): MeasureValue {
+        val d = ask(settings.command, mapOf(Spec.ACTION to Spec.ACTION_READ), answerMs).decoded
+        val raw = d.fields[settings.enabledField]
+        val on = when (raw) {
+            settings.onValue -> true
+            settings.offValue -> false
+            else -> throw LinkException("${settings.command}: unexpected value for ${settings.enabledField}")
+        }
+        val interval = settings.intervalField?.let { whole(d.fields[it]) }
+        return MeasureValue(on, interval)
+    }
+
+    override suspend fun writeMeasure(settings: MeasureSettings, on: Boolean, intervalMin: Int?) {
+        val fields = HashMap<String, Any?>()
+        fields[Spec.ACTION] = Spec.ACTION_WRITE
+        fields[settings.enabledField] = if (on) settings.onValue else settings.offValue
+        val intervalField = settings.intervalField
+        if (intervalField != null && intervalMin != null) fields[intervalField] = intervalMin
+        ask(settings.command, fields, answerMs)
+    }
+
     // --- histories
 
     override suspend fun sleepHistory(dayOffset: Int): SleepSummary? {
@@ -449,6 +480,15 @@ class SdkDeviceClient(
                 Spec.SPO2 -> if (usable) _readings.update { it.copy(spo2 = value) }
                 Spec.HRV -> if (usable) _readings.update { it.copy(hrv = value) }
             }
+        } else if (d.command == Spec.SET_TIME) {
+            // full paths, as the SDK writes Measure.supportFlag: set_time.<field> for a bool field
+            // that is true, set_time.<field>.<bit name> for each set bit of a flags byte
+            val set = HashSet<String>()
+            for ((name, value) in f) {
+                if (value == true) set += "${Spec.SET_TIME}.$name"
+                if (value is List<*>) value.forEach { if (it is String) set += "${Spec.SET_TIME}.$name.$it" }
+            }
+            _support.value = set
         } else if (d.command == Spec.REPORT && d.kind == Spec.REPORT_ACTIVITY) {
             _readings.update { it.copy(steps = whole(f["steps"]) ?: it.steps, distanceM = whole(f["distance"]) ?: it.distanceM) }
         }

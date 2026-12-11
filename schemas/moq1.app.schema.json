@@ -63,6 +63,11 @@
       },
       "description": "Where the app's users are, as studio country ids. The first one sets the app's language, units, number and date formats and its privacy region; all of them say which compliance notes apply. Empty or left out: any country, the strictest defaults."
     },
+    "medicalMeasures": {
+      "type": "boolean",
+      "default": false,
+      "description": "show medical-grade estimates (blood pressure, blood sugar, lipids, ECG) and menstruation settings in the app; off by default"
+    },
     "platform": {
       "enum": ["web", "android", "ios"],
       "description": "The platform to build first. web and android are built today; ios is planned (the CLI says so and exits)."

@@ -107,4 +107,35 @@
     <string name="about_wellness">bien-être uniquement : cette appli n’est pas un appareil médical et ne diagnostique, ne traite ni ne prévient aucune affection.</string>
     <string name="about_privacy">rien ne quitte votre téléphone : pas de compte, pas d’analyse, pas d’appel réseau sauf vers le jumeau sur votre propre ordinateur.</string>
     <string name="about_device">appareil : %1$s</string>
+
+    <string name="measures_card_hint">choisissez les mesures que votre bracelet ou bague fait tout seul, et à quelle fréquence.</string>
+    <string name="measures_open">mesures</string>
+    <string name="measures_title">mesures</string>
+    <string name="measures_back">retour</string>
+    <string name="measures_disclaimer">ces chiffres sont des estimations du capteur optique d’un objet connecté grand public ; ce n’est pas un dispositif médical et ils ne doivent servir ni à diagnostiquer ni à traiter quoi que ce soit ; les créateurs qui les affichent sont responsables de ce qu’ils affirment sur leur marché.</string>
+    <string name="measures_try_real">essayer sur un appareil réel (pas encore vérifié)</string>
+    <string name="measures_real_note">l’écriture sur un appareil réel n’est pas encore vérifiée</string>
+    <string name="measures_tag_estimate">estimation, non médicale</string>
+    <string name="measures_verified">vérifié</string>
+    <string name="measures_unverified">non vérifié</string>
+    <string name="measures_missing">documenté par le fabricant, pas encore dans notre spécification</string>
+    <string name="measures_battery">consommation de batterie : %1$s</string>
+    <string name="measures_battery_low">faible</string>
+    <string name="measures_battery_medium">moyenne</string>
+    <string name="measures_battery_high">élevée</string>
+    <string name="measures_interval_label">à quelle fréquence</string>
+    <string name="measures_interval_choice">toutes les %1$d min</string>
+    <string name="measures_reading">lecture…</string>
+    <string name="measures_failed">ce réglage n’a pas pu être lu ni écrit.</string>
+    <string name="measures_empty">cet appareil ne liste aucune mesure.</string>
+    <string name="measures_sensitive_note">cela ne change que le réglage de l’appareil lui-même : l’appli ne le stocke ni ne l’envoie jamais.</string>
+    <string name="measures_switch_description">%1$s : mesure automatique</string>
+    <string name="measure_name_heart_rate">fréquence cardiaque</string>
+    <string name="measure_name_spo2">SpO2</string>
+    <string name="measure_name_hrv">VFC</string>
+    <string name="measure_name_stress">stress</string>
+    <string name="measure_name_temperature">température</string>
+    <string name="measure_name_steps">pas</string>
+    <string name="measure_name_sleep">sommeil</string>
+    <string name="measure_name_menstruation">cycle menstruel</string>
 </resources>

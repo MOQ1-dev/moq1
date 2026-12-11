@@ -320,30 +320,30 @@ def test_gatt_read_needs_a_readable_characteristic(tree):
     one(run(tree), "(firmware).characteristic", "not a readable characteristic")
 
 
-# ---- rule 6: wellness only -----
+# ---- rule 6 is retired: the specs may name every measure the devices document -----
 
 
-def test_forbidden_command_name(tree):
+def test_command_name_for_a_medical_style_measure_is_accepted(tree):
     tree.cmd("ping")["name"] = "blood_pressure"
-    one(run(tree), "commands[0] (blood_pressure).name", "blood pressure", "wellness only")
+    assert not run(tree)
 
 
-def test_forbidden_enum_value_in_spaced_form(tree):
+def test_enum_value_in_spaced_form_is_accepted(tree):
     tree.cmd("setup")["request"]["fields"][0]["values"][3] = "Blood Glucose"
-    one(run(tree), "request.fields[0] (mode).values.3", "wellness only")
+    assert not run(tree)
 
 
-def test_forbidden_flag_bit_and_packet_kind(tree):
+def test_flag_bit_and_packet_kind_are_accepted(tree):
     tree.cmd("ping")["response"]["fields"].append(
         fld("status", 2, "flags", bits={0: "blood_sugar_high"})
     )
-    one(run(tree), "response.fields[1] (status).bits.0", "wellness only")
+    assert not run(tree)
     tree.cmd("ping")["response"]["fields"].pop()
     tree.cmd("history")["response"]["packets"][1]["kind"] = "bloodpressure_item"
-    one(run(tree), "packets[1] (bloodpressure_item).kind", "wellness only")
+    assert not run(tree)
 
 
-def test_forbidden_notification_name(tree):
+def test_notification_name_is_accepted(tree):
     tree.platform["notifications"] = [
         {
             "name": "blood_glucose_report",
@@ -356,7 +356,7 @@ def test_forbidden_notification_name(tree):
             "source": SRC,
         }
     ]
-    one(run(tree), "notifications[0] (blood_glucose_report).name", "wellness only")
+    assert not run(tree)
 
 
 @pytest.mark.parametrize(

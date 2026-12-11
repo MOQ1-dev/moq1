@@ -39,8 +39,7 @@ rules for the spec:
   states, `community` for open-source projects (cite them), `unknown` for gaps. nothing is
   `verified` until a real unit proves it (that is a separate step, see
   prompts/verify-a-real-device.md).
-- wellness only: heart rate, HRV, SpO2, steps, sleep, temperature, battery, find-device, time
-  sync. leave out blood pressure and blood glucose even if the device has them.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 - add SOURCES.md and hardware.md for the device, in your own words, with unknowns marked.
 
 then run: `uv run moq1 validate`, `uv run moq1 docs`, `uv run moq1 sdk`,

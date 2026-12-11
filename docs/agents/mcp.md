@@ -73,10 +73,13 @@ for the real band, replace `twin` with `real` (add `--sim` to rehearse without h
 
 ### real target: safety
 
-on `--target real`, `send_command` can write raw `hex` and destructive commands such as `reboot`
-to the real band, with no confirmation. tell your agent to use named commands from
-`list_commands` only, and to read `get_command_doc` before sending anything with side effects.
-opt-in gating for raw hex and destructive commands is planned. the twin has no such risk.
+commands the spec marks `changes_device` (`reboot`, `factory_reset`) are refused by
+`send_command` unless the call has `"confirm": true`; the message names the command. this holds
+for raw `hex` that decodes to one of them, and on the twin as well as the real target. ask the
+person before you set it. raw `hex` that is not one of those commands is still sent without a
+confirmation on `--target real`, so use named commands from `list_commands` only, and read
+`get_command_doc` before sending anything with side effects. opt-in gating for other raw hex is
+planned.
 
 ## tools
 

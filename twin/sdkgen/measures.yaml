@@ -1,0 +1,214 @@
+# Every measure the devices offer and what an app needs to let the user decide what is on.
+# Hand-written data for `moq1 sdk` and the CLI (`moq1 device settings`); the apps build their
+# settings screen from it. Like capabilities.yaml it holds no bytes: commands, fields and values
+# are named, and the bytes come from the specs at run time.
+#
+# A measure is listed for a device only when every command in `commands` and every entry in
+# `enum_values` (same form as in capabilities.yaml) exists in the device's merged spec. Its
+# `confidence` is the lowest among the spec entries it relies on (verified > vendor-doc >
+# community > unknown) and `verified` is true only when that is `verified`. A measure that relies
+# on nothing in the spec (`commands: []`, for example lipids) is listed with confidence unknown:
+# the maker documents it, our spec has no bytes for it.
+#
+# Fields of an entry:
+#   summary             one line of plain text
+#   kind                continuous (measured by itself, on a schedule), on_demand (measured when the
+#                       user starts it), history (a log the device keeps) or settings_only (only
+#                       settings, no readings)
+#   commands            spec commands it relies on (settings, history and live commands)
+#   enum_values         enum values it relies on, e.g. the live data type
+#   settings            how to switch it on and off, or null when no bytes are known (then an app
+#                       shows `settings_missing_text`):
+#                         command         the settings command
+#                         enabled_field   the request and answer field that holds the switch
+#                         on_value        enum name written to switch it on (a boolean when the
+#                                         field is a bool)
+#                         off_value       enum name written to switch it off (same)
+#                         interval_field  field that holds the interval in minutes, or null
+#                         interval_choices minutes an app should offer, or null
+#   support_flag        which field of the set_time answer says the unit has it, as
+#                       set_time.<field> or set_time.<flags field>.<bit name>; null when none is
+#                       documented
+#   tags                estimate (a value that is an estimate, not a medical reading), medical (a
+#                       medical-style measure) and sensitive (personal data of a sensitive kind)
+#   default_enabled_in_apps  false for medical and sensitive measures, true otherwise
+#   battery             low, medium or high: a one-word hint of what leaving it on costs. The
+#                       values for heart rate, SpO2, HRV, stress and temperature are the project's
+#                       hint; the others are an assumption (no source states a cost).
+
+version: 1
+settings_missing_text: documented by the maker, not yet in our spec
+
+measures:
+  heart_rate:
+    summary: Heart rate, live and an automatic log.
+    kind: continuous
+    commands: [heart_rate_settings, heart_rate_history, realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: heart_rate}
+    settings:
+      command: heart_rate_settings
+      enabled_field: enabled
+      on_value: "on"
+      off_value: "off"
+      interval_field: interval
+      # 10, 15, 20, 30 and 60 are the vendor Android guide's list; 5 is the vendor iOS demo's.
+      interval_choices: [5, 10, 15, 20, 30, 60]
+    support_flag: set_time.feature_flags_3.supports_manual_heart_rate
+    tags: {estimate: false, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: medium
+
+  spo2:
+    summary: Blood oxygen (SpO2), live, automatic and a log. An estimate, not a medical reading.
+    kind: continuous
+    commands: [spo2_settings, spo2_history, realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: spo2}
+    settings:
+      command: spo2_settings
+      enabled_field: enabled
+      on_value: "on"
+      off_value: "off"
+      interval_field: null
+      interval_choices: null
+    support_flag: set_time.feature_flags_1.supports_spo2
+    tags: {estimate: true, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: high
+
+  hrv:
+    summary: Heart rate variability (HRV), live, automatic and a log. An estimate, not a medical reading.
+    kind: continuous
+    commands: [hrv_settings, hrv_history, realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: hrv}
+    settings:
+      command: hrv_settings
+      enabled_field: enabled
+      on_value: "on"
+      off_value: "off"
+      interval_field: null
+      interval_choices: null
+    support_flag: set_time.feature_flags_4.supports_hrv
+    tags: {estimate: true, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: medium
+
+  stress:
+    summary: Stress level, live, automatic and a log. An estimate, not a medical reading.
+    kind: continuous
+    commands: [stress_settings, stress_history, realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: stress}
+    settings:
+      command: stress_settings
+      enabled_field: enabled
+      on_value: "on"
+      off_value: "off"
+      interval_field: null
+      interval_choices: null
+    support_flag: set_time.feature_flags_4.supports_stress
+    tags: {estimate: true, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: medium
+
+  temperature:
+    summary: Skin temperature, live and a log (the ring). An estimate, not a medical reading.
+    kind: continuous
+    commands: [temperature_history, realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: skin_temperature}
+    settings: null  # the maker's shared settings command has no bytes in hand (platform gaps)
+    support_flag: set_time.supports_temperature
+    tags: {estimate: true, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: low
+
+  blood_pressure:
+    summary: Blood pressure, measured on demand. An estimate, not a medical reading; off by default in apps.
+    kind: on_demand
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: blood_pressure}
+    settings: null  # a schedule command exists (0x0C) with no known layout (platform gaps)
+    support_flag: set_time.feature_flags_1.supports_blood_pressure
+    tags: {estimate: true, medical: true, sensitive: false}
+    default_enabled_in_apps: false
+    battery: medium
+
+  blood_sugar:
+    summary: Blood sugar, measured on demand. An estimate, not a medical reading; off by default in apps.
+    kind: on_demand
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: blood_sugar}
+    settings: null  # the maker's shared settings command has no bytes in hand (platform gaps)
+    support_flag: set_time.feature_flags_3.supports_blood_sugar
+    tags: {estimate: true, medical: true, sensitive: false}
+    default_enabled_in_apps: false
+    battery: medium
+
+  lipids:
+    summary: Blood lipids. An estimate, not a medical reading; off by default in apps. The maker documents it, our spec has no bytes for it.
+    kind: on_demand
+    commands: []
+    enum_values: []
+    settings: null  # the maker's shared settings command has no bytes in hand (platform gaps)
+    support_flag: null
+    tags: {estimate: true, medical: true, sensitive: false}
+    default_enabled_in_apps: false
+    battery: medium
+
+  ecg:
+    summary: ECG, measured on demand. Not a diagnosis; off by default in apps. Only the live start and stop are in our spec, not the answer.
+    kind: on_demand
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: ecg}
+    settings: null
+    support_flag: null
+    tags: {estimate: false, medical: true, sensitive: false}
+    default_enabled_in_apps: false
+    battery: medium
+
+  menstruation:
+    summary: Menstrual cycle settings and reminders. Sensitive personal data; off by default in apps.
+    kind: settings_only
+    commands: [menstruation_settings]
+    enum_values: []
+    # the switch is a bool field here, so on_value and off_value are booleans, not enum names; a
+    # write also carries the cycle fields, which an app must send along (read them first)
+    settings:
+      command: menstruation_settings
+      enabled_field: enabled
+      on_value: true
+      off_value: false
+      interval_field: null
+      interval_choices: null
+    support_flag: set_time.supports_menstruation
+    tags: {estimate: false, medical: false, sensitive: true}
+    default_enabled_in_apps: false
+    battery: low
+
+  steps:
+    summary: "Steps, calories and distance: today's totals and a log."
+    kind: history
+    commands: [steps_history, today_summary]
+    enum_values: []
+    settings: null  # the daily goal is the goals command, not an on/off switch
+    support_flag: null
+    tags: {estimate: false, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: low
+
+  sleep:
+    summary: Sleep log with stages.
+    kind: history
+    commands: [sleep_history]
+    enum_values: []
+    settings: null
+    support_flag: null
+    tags: {estimate: false, medical: false, sensitive: false}
+    default_enabled_in_apps: true
+    battery: low

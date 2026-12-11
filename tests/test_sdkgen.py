@@ -36,6 +36,10 @@ features:
   - hrv
   - spo2
   - steps
+  - stress
+  - goals
+  - user-profile
+  - menstruation
 identify:
   name_prefixes: ["TESTRING"]
   hardware_revision_prefixes: ["HW-TEST"]

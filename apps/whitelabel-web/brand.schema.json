@@ -19,6 +19,10 @@
       "enum": ["eu", "uk", "br", "cn", "ca", "au", "us", "us-wa", "us-ca", "us-other", "unknown"],
       "description": "Where the app's users are. It picks the privacy notice and defaults the app shows; the user can change it. Missing or unknown means the strictest defaults."
     },
+    "medicalMeasures": {
+      "type": "boolean",
+      "description": "Show medical-grade estimates (blood pressure, blood sugar, lipids, ECG) and menstruation settings in the app. Optional, default false: they are hidden."
+    },
     "privacyPolicy": {
       "type": "string",
       "pattern": "^https://[^\\s/?#@]+(/\\S*)?$|^(?!(.*/)?\\.\\.(/|$))[A-Za-z0-9._][A-Za-z0-9._/-]*$",

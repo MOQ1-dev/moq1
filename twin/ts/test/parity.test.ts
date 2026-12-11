@@ -91,8 +91,10 @@ for (const device of vectorDevices()) {
             );
           }
         }
-        // The records published as log events are the records of the log, in order.
-        expect(got.logEvents.length, "log events").toBe(log.length);
+        // The records published as log events are the records of the log, in order. A read is not
+        // followed by a pump, so the record of a last step that is a read is not published yet.
+        const unpublished = v.steps[v.steps.length - 1]?.op === "read" ? 1 : 0;
+        expect(got.logEvents.length, "log events").toBe(log.length - unpublished);
         got.logEvents.forEach((r, i) => {
           if (!same(r, log[i])) throw new Error(`${device}/${v.scenario}: log event ${i} differs from the log`);
         });

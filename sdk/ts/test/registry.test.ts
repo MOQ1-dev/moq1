@@ -11,10 +11,32 @@ import {
   hasCapability,
   identifyDevice,
   matchAdvertisement,
+  measuresFor,
   platformOf,
   requestDeviceOptions,
   scanFilter,
 } from "../src";
+
+describe("measures catalogue", () => {
+  it("lists measures per device, with unique keys", () => {
+    for (const id of DEVICE_IDS) {
+      const keys = measuresFor(id).map((m) => m.key);
+      expect(keys).toContain("heart_rate");
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+
+  it("keeps medical measures and menstruation off by default and tagged", () => {
+    const list = measuresFor("band-qc-01");
+    for (const key of ["blood_pressure", "blood_sugar", "ecg", "menstruation"]) {
+      const m = list.find((x) => x.key === key);
+      expect(m, key).toBeDefined();
+      expect(m?.defaultEnabledInApps).toBe(false);
+    }
+    expect(list.find((x) => x.key === "blood_pressure")?.tags.estimate).toBe(true);
+    expect(list.find((x) => x.key === "menstruation")?.tags.sensitive).toBe(true);
+  });
+});
 
 describe("registry", () => {
   it("lists the band under its platform", () => {

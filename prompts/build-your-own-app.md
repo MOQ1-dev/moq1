@@ -26,8 +26,7 @@ rules:
   `uvx --from . moq1 twin band-qc-01` and use the MCP server
   (`uvx --from . moq1 mcp band-qc-01 --target twin`, see docs/agents/mcp.md) to call get_state,
   send_command, inject_fault (at least a dropped link and a low battery) and get_packet_log.
-- wellness only: heart rate, HRV, SpO2, steps, sleep, temperature, battery. no blood pressure,
-  no blood glucose.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 - if a command or field i need is not in the spec, stop and report it as a gap. do not guess.
 
 when you finish, tell me in plain words what works, what is only simulated and what is unknown.
@@ -42,7 +41,7 @@ when you finish, tell me in plain words what works, what is only simulated and w
 - write a README that lists simulated parts and fields below `verified`.
 
 red flags: hex literals or UUIDs typed into your app code, a claim that something is "verified",
-or a feature that shows blood pressure or glucose.
+or a medical measure (blood pressure, blood sugar) switched on by default.
 
 ## how to check it worked against the twin
 

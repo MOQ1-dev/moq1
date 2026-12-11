@@ -44,6 +44,43 @@ data class DeviceInfo(
     val identify: IdentifyRules?,
 )
 
+/**
+ * How to switch a measure on and off. [onValue] and [offValue] are enum names (String), or
+ * Boolean when the field is a bool. [intervalChoices] are minutes.
+ */
+data class MeasureSettings(
+    val command: String,
+    val enabledField: String,
+    val onValue: Any,
+    val offValue: Any,
+    val intervalField: String?,
+    val intervalChoices: List<Int>?,
+)
+
+/** [estimate]: the value is an estimate, not a medical reading. */
+data class MeasureTags(val estimate: Boolean, val medical: Boolean, val sensitive: Boolean)
+
+/**
+ * One measure a device offers. [settings] is null when no bytes are known (show
+ * [Moq1Sdk.settingsMissingText]). [supportFlag] names the set_time answer field that says the unit
+ * has it, or null. [confidence] is the lowest among the spec entries it relies on; [verified] is
+ * true only when that is "verified".
+ */
+data class Measure(
+    val key: String,
+    val summary: String,
+    val kind: String,
+    val commands: List<String>,
+    val settings: MeasureSettings?,
+    val supportFlag: String?,
+    val tags: MeasureTags,
+    val defaultEnabledInApps: Boolean,
+    val battery: String,
+    val confidence: String,
+    val verified: Boolean,
+    val unknownFields: List<String>,
+)
+
 /** Manufacturer data a real unit advertises: company id and the payload's first bytes. */
 data class ManufacturerDataFilter(val companyIdentifier: Int, val dataPrefix: List<Int>) {
     /** The prefix as bytes (for android's `ScanFilter.Builder.setManufacturerData`). */
@@ -128,6 +165,9 @@ object Moq1Sdk {
         val capabilityIds: List<String>,
         val capabilitySummaries: Map<String, String>,
         val capabilities: Map<String, Map<String, Capability>>,
+        val measureKeys: List<String>,
+        val settingsMissingText: String,
+        val measures: Map<String, List<Measure>>,
         val commandNames: Map<String, List<String>>,
         val readCommandNames: Map<String, List<String>>,
         val notificationNames: Map<String, List<String>>,
@@ -170,6 +210,13 @@ object Moq1Sdk {
             capabilityIds = reg.strings("capabilityIds") ?: emptyList(),
             capabilitySummaries = summaries,
             capabilities = caps,
+            measureKeys = reg.strings("measureKeys") ?: emptyList(),
+            settingsMissingText = reg.str("settingsMissingText") ?: "",
+            measures =
+                (reg.sub("measures") ?: JsonObject(emptyMap())).entries.associate { (id, v) ->
+                    id to ((v as? kotlinx.serialization.json.JsonArray) ?: kotlinx.serialization.json.JsonArray(emptyList()))
+                        .map { measure(it.obj("measure of $id")) }
+                },
             commandNames = names("commandNames"),
             readCommandNames = names("readCommandNames"),
             notificationNames = names("notificationNames"),
@@ -186,6 +233,38 @@ object Moq1Sdk {
             unknownFields = o.strings("unknownFields") ?: emptyList(),
             reason = o.str("reason"),
         )
+
+    private fun switchValue(o: JsonObject, key: String): Any {
+        val p = o[key] as? kotlinx.serialization.json.JsonPrimitive ?: return ""
+        return if (p.isString) p.content else p.content.toBoolean()
+    }
+
+    private fun measure(o: JsonObject): Measure {
+        val tags = o.sub("tags") ?: JsonObject(emptyMap())
+        return Measure(
+            key = o.str("key") ?: "",
+            summary = o.str("summary") ?: "",
+            kind = o.str("kind") ?: "",
+            commands = o.strings("commands") ?: emptyList(),
+            settings = o.sub("settings")?.let {
+                MeasureSettings(
+                    command = it.str("command") ?: "",
+                    enabledField = it.str("enabledField") ?: "",
+                    onValue = switchValue(it, "onValue"),
+                    offValue = switchValue(it, "offValue"),
+                    intervalField = it.str("intervalField"),
+                    intervalChoices = it.list("intervalChoices")?.map { c -> (c as kotlinx.serialization.json.JsonPrimitive).content.toInt() },
+                )
+            },
+            supportFlag = o.str("supportFlag"),
+            tags = MeasureTags(tags.bool("estimate") ?: false, tags.bool("medical") ?: false, tags.bool("sensitive") ?: false),
+            defaultEnabledInApps = o.bool("defaultEnabledInApps") ?: false,
+            battery = o.str("battery") ?: "",
+            confidence = o.str("confidence") ?: "unknown",
+            verified = o.bool("verified") ?: false,
+            unknownFields = o.strings("unknownFields") ?: emptyList(),
+        )
+    }
 
     private fun deviceInfo(o: JsonObject) =
         DeviceInfo(
@@ -272,6 +351,18 @@ object Moq1Sdk {
 
     /** Does the device offer this capability? An id the registry does not know is false. */
     fun hasCapability(deviceId: String, capability: String): Boolean = capabilities(deviceId)[capability]?.available ?: false
+
+    /** Every measure key of the catalogue, in catalogue order. */
+    val measureKeys: List<String> get() = data.measureKeys
+
+    /** What an app shows where a measure has no settings bytes in the spec. */
+    val settingsMissingText: String get() = data.settingsMissingText
+
+    /**
+     * The measures a device offers: only those whose commands exist in its merged spec, in
+     * catalogue order, each with its confidence and `verified`.
+     */
+    fun measuresFor(deviceId: String): List<Measure> = known(data.measures, "device", deviceId)
 
     fun platformOf(deviceId: String): String = deviceInfo(deviceId).platform
 

@@ -42,6 +42,7 @@ examples: [examples/studio/](../../examples/studio/README.md).
 | `modules` | no | studio module ids (table below), **in screen order** (first = top); `[]` means none; left out: the template's modules in the studio's fixed order |
 | `style` | no | `theme` (clear, night, friendly), `brand` and `accent` (`#rrggbb` or `null` for the theme's own), `background` (plain, tinted, gradient), `font` (inter, system, mono), `corners` (sharp, rounded, round) |
 | `countries` | no | where the users are: `us`, `us-ca`, `us-wa`, `gb`, `ca`, `au`, `br`, `pt`, `es`, `mx`, `fr`, `de`, `cn`. the first sets the app's language, units and privacy region; all of them say which compliance notes apply. empty: the strictest defaults |
+| `medicalMeasures` | no | `true` shows medical-grade estimates (blood pressure, blood sugar, lipids, ecg) and menstruation settings in the app; off by default (the android app reads it from its config) |
 
 **a key left out takes the template's value.** `{"schema": "moq1.app.v1", "template": "gym",
 "device": "band-qc-01", "platform": "web"}` is the whole gym layout. the studio always writes every

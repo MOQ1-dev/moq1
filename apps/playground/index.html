@@ -31,6 +31,7 @@
         <button type="button" id="mode-2d" data-testid="mode-2d" data-i18n-aria="view2dAria" aria-pressed="false">[2D]</button>
       </span>
       <button type="button" id="real-toggle" data-testid="real-toggle" aria-pressed="false" aria-controls="real-root" hidden><span class="key">[R]</span> <span data-i18n="realToggle">real device</span></button>
+      <button type="button" id="measures-toggle" data-testid="measures-toggle" aria-pressed="false" aria-controls="measures-root"><span class="key">[M]</span> <span data-i18n="measuresToggle">measurements</span></button>
       <button type="button" id="lang" data-testid="lang-switch" data-i18n-aria="langAria"><span class="key">[L]</span> <span data-i18n="langLabel">language:</span> <span id="lang-now">EN</span></button>
     </nav>
     </div>
@@ -47,6 +48,7 @@
 
   <main class="split" id="split" data-tab="device">
     <section class="pane pane-device" id="pane-device" role="tabpanel" aria-labelledby="tab-device" data-testid="pane-device" data-real="off">
+      <div id="measures-root" data-testid="measures-root" hidden></div>
       <div id="real-root" data-testid="real-root" hidden></div>
       <div id="device-root"></div>
     </section>

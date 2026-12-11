@@ -28,7 +28,7 @@ rules:
 - check the `confidence` of every field the app reads and tell me which are below `verified`.
 - test against the twin: `uvx --from . moq1 twin band-qc-01`, and drive it with the MCP server
   (`uvx --from . moq1 mcp band-qc-01 --target twin`).
-- wellness only: no blood pressure, no blood glucose.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 - keep my app's own conventions, tests and style. do not add telemetry or send data anywhere.
 
 finish with a short note: what i changed in my app, what works against the twin, what is only

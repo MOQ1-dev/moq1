@@ -37,7 +37,7 @@ describe("the config follows the schema file", () => {
     expect(p.name.maxLength).toBe(32);
     expect(p.schema.const).toBe("moq1.app.v1");
     expect(schema.required).toEqual(["schema", "template", "device", "platform"]);
-    expect(Object.keys(p)).toEqual(["$schema", "schema", "name", "template", "modules", "style", "device", "countries", "platform"]);
+    expect(Object.keys(p)).toEqual(["$schema", "schema", "name", "template", "modules", "style", "device", "countries", "medicalMeasures", "platform"]);
     expect(Object.keys(p.style.properties)).toEqual(["theme", "brand", "accent", "background", "font", "corners"]);
   });
 

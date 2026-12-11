@@ -11,6 +11,7 @@ from typing import Any
 
 from moq1.cliutil import to_jsonable
 from moq1.sdkgen.errors import SdkError
+from moq1.sdkgen.measures import to_camel
 from moq1.sdkgen.model import DeviceModel, SdkModel
 from moq1.sdkgen.targets.base import Target
 
@@ -83,8 +84,63 @@ class TsTarget(Target):
             base + "commands.ts": self._commands(model),
             base + "examples.ts": self._examples(model),
             base + "names.ts": self._names(model),
+            base + "measures.ts": self._measures(model),
             base + "index.ts": self._index(),
         }
+
+    # ------------------------------------------------------------------------- measures.ts
+
+    def _measures(self, model: SdkModel) -> str:
+        by_device = {d.id: [to_camel(m) for m in d.measures] for d in model.devices}
+        return (
+            f"{HEADER}\n"
+            'import type { Confidence } from "../runtime/types";\n'
+            'import type { DeviceId } from "./devices";\n\n'
+            f"export type MeasureKey = {_union(model.measure_keys)};\n\n"
+            f"export const MEASURE_KEYS: readonly MeasureKey[] = {_json(model.measure_keys)};\n\n"
+            "/** What an app shows where a measure has no settings bytes in the spec. */\n"
+            f"export const SETTINGS_MISSING_TEXT = {json.dumps(model.settings_missing_text)};\n\n"
+            "/** continuous: measured on a schedule; on_demand: when the user starts it; history: a\n"
+            " *  log the device keeps; settings_only: settings without readings. */\n"
+            'export type MeasureKind = "continuous" | "on_demand" | "history" | "settings_only";\n\n'
+            "/** How to switch a measure on and off. `onValue` and `offValue` are enum names, or\n"
+            " *  booleans when the field is a bool. `intervalChoices` are minutes. */\n"
+            "export interface MeasureSettings {\n"
+            "  readonly command: string;\n"
+            "  readonly enabledField: string;\n"
+            "  readonly onValue: string | boolean;\n"
+            "  readonly offValue: string | boolean;\n"
+            "  readonly intervalField: string | null;\n"
+            "  readonly intervalChoices: readonly number[] | null;\n"
+            "}\n\n"
+            "export interface MeasureTags {\n"
+            "  /** the value is an estimate, not a medical reading */\n"
+            "  readonly estimate: boolean;\n"
+            "  readonly medical: boolean;\n"
+            "  readonly sensitive: boolean;\n"
+            "}\n\n"
+            "/** One measure a device offers. `settings` is null when no bytes are known (show\n"
+            " *  SETTINGS_MISSING_TEXT). `supportFlag` names the set_time answer field that says the\n"
+            " *  unit has it (`set_time.<field>` or `set_time.<flags field>.<bit>`), or null.\n"
+            " *  `confidence` is the lowest among the spec entries it relies on; `verified` is true only\n"
+            " *  when that is `verified`. */\n"
+            "export interface Measure {\n"
+            "  readonly key: MeasureKey;\n"
+            "  readonly summary: string;\n"
+            "  readonly kind: MeasureKind;\n"
+            "  readonly commands: readonly string[];\n"
+            "  readonly settings: MeasureSettings | null;\n"
+            "  readonly supportFlag: string | null;\n"
+            "  readonly tags: MeasureTags;\n"
+            "  readonly defaultEnabledInApps: boolean;\n"
+            '  readonly battery: "low" | "medium" | "high";\n'
+            "  readonly confidence: Confidence;\n"
+            "  readonly verified: boolean;\n"
+            "  readonly unknownFields: readonly string[];\n"
+            "}\n\n"
+            "/** Measures whose commands exist in each device's merged spec, in catalogue order. */\n"
+            f"export const MEASURES: Record<DeviceId, readonly Measure[]> = {_json(by_device)};\n"
+        )
 
     # ------------------------------------------------------------------------- names.ts
 
@@ -345,4 +401,5 @@ class TsTarget(Target):
             'export * from "./commands";\n'
             'export * from "./examples";\n'
             'export * from "./names";\n'
+            'export * from "./measures";\n'
         )

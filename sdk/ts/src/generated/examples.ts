@@ -521,6 +521,456 @@ export const EXAMPLES: readonly ExampleVector[] = [
   },
   {
     "device": "band-qc-01",
+    "command": "spo2_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D"
+    },
+    "responses": [
+      {
+        "hex": "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "spo2_settings",
+    "section": "commands",
+    "example": "write off",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+      "fields": {
+        "action": "write",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "stress_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": [
+      {
+        "hex": "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "stress_settings",
+    "section": "commands",
+    "example": "write on",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39",
+      "fields": {
+        "action": "write",
+        "enabled": "on"
+      },
+      "warnings": [],
+      "encoded": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "hrv_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+    },
+    "responses": [
+      {
+        "hex": "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "hrv_settings",
+    "section": "commands",
+    "example": "write on",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B",
+      "fields": {
+        "action": "write",
+        "enabled": "on"
+      },
+      "warnings": [],
+      "encoded": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "stress_history",
+    "section": "commands",
+    "example": "today",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "index": 0
+      },
+      "warnings": [],
+      "encoded": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "stress_history",
+    "section": "commands",
+    "example": "no data",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "index": 0
+      },
+      "warnings": [],
+      "encoded": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": [
+      {
+        "hex": "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36",
+        "kind": "no_data",
+        "fields": {},
+        "warnings": [],
+        "encoded": "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "goals",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22",
+      "fields": {
+        "action": "read",
+        "steps": 0,
+        "calories": 0,
+        "distance": 0,
+        "exercise_minutes": 0,
+        "sleep_minutes": 0
+      },
+      "warnings": [],
+      "encoded": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "goals",
+    "section": "commands",
+    "example": "write 8000 steps, 300 kcal, 5000 m, 30 min, 480 min",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+      "fields": {
+        "action": "write",
+        "steps": 8000,
+        "calories": 300000,
+        "distance": 5000,
+        "exercise_minutes": 30,
+        "sleep_minutes": 480
+      },
+      "warnings": [],
+      "encoded": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+    },
+    "responses": [
+      {
+        "hex": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "steps": 8000,
+          "calories": 300000,
+          "distance": 5000,
+          "exercise_minutes": 30,
+          "sleep_minutes": 480
+        },
+        "warnings": [],
+        "encoded": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "user_profile",
+    "section": "commands",
+    "example": "write 24h, metric, other, 30 years, 170 cm, 65 kg",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+      "fields": {
+        "action": "write",
+        "time_format": "24h",
+        "units": "metric",
+        "sex": "other",
+        "age": 30,
+        "height": 170,
+        "weight": 65,
+        "reserved_8": 0,
+        "reserved_9": 0,
+        "hr_alarm": 0,
+        "reserved_11": 0
+      },
+      "warnings": [],
+      "encoded": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+    },
+    "responses": [
+      {
+        "hex": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "time_format": "24h",
+          "units": "metric",
+          "sex": "other",
+          "age": 30,
+          "height": 170,
+          "weight": 65,
+          "reserved_8": 0,
+          "reserved_9": 0,
+          "hr_alarm": 0,
+          "reserved_11": 0
+        },
+        "warnings": [],
+        "encoded": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "user_profile",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B",
+      "fields": {
+        "action": "read",
+        "time_format": "24h",
+        "units": "metric",
+        "sex": "male",
+        "age": 0,
+        "height": 0,
+        "weight": 0,
+        "reserved_8": 0,
+        "reserved_9": 0,
+        "hr_alarm": 0,
+        "reserved_11": 0
+      },
+      "warnings": [],
+      "encoded": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "today_summary",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48",
+      "fields": {},
+      "warnings": [],
+      "encoded": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48"
+    },
+    "responses": [
+      {
+        "hex": "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7",
+        "kind": "response",
+        "fields": {
+          "total_steps": 1234,
+          "running_steps": 0,
+          "calories": 50000,
+          "distance": 900,
+          "activity_seconds": 1800
+        },
+        "warnings": [],
+        "encoded": "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "menstruation_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C",
+      "fields": {
+        "action": "read",
+        "enabled": false,
+        "period_days": 0,
+        "cycle_days": 0,
+        "days_until_next": 0,
+        "reminder_enabled": false,
+        "reminder_1": 0,
+        "reminder_2": 0,
+        "reminder_hour": 0,
+        "reminder_minute": 0
+      },
+      "warnings": [],
+      "encoded": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
+    "command": "menstruation_settings",
+    "section": "commands",
+    "example": "write off",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+      "fields": {
+        "action": "write",
+        "enabled": false,
+        "period_days": 6,
+        "cycle_days": 28,
+        "days_until_next": 0,
+        "reminder_enabled": false,
+        "reminder_1": 0,
+        "reminder_2": 0,
+        "reminder_hour": 0,
+        "reminder_minute": 0
+      },
+      "warnings": [],
+      "encoded": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+    },
+    "responses": [
+      {
+        "hex": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "enabled": false,
+          "period_days": 6,
+          "cycle_days": 28,
+          "days_until_next": 0,
+          "reminder_enabled": false,
+          "reminder_1": 0,
+          "reminder_2": 0,
+          "reminder_hour": 0,
+          "reminder_minute": 0
+        },
+        "warnings": [],
+        "encoded": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "factory_reset",
+    "section": "commands",
+    "example": "factory reset",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB",
+      "fields": {
+        "magic_1": 102,
+        "magic_2": 102
+      },
+      "warnings": [],
+      "encoded": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB"
+    },
+    "responses": []
+  },
+  {
+    "device": "band-qc-01",
     "command": "sleep_history",
     "section": "commands",
     "example": "request",
@@ -736,6 +1186,48 @@ export const EXAMPLES: readonly ExampleVector[] = [
         },
         "warnings": [],
         "encoded": "BC 2A 31 00 21 A1 01 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62 5F 62"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "device_report",
+    "section": "notifications",
+    "example": "button event, single press",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": null,
+    "responses": [
+      {
+        "hex": "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3",
+        "kind": "button_event",
+        "fields": {
+          "event": "single"
+        },
+        "warnings": [],
+        "encoded": "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3"
+      }
+    ]
+  },
+  {
+    "device": "band-qc-01",
+    "command": "device_report",
+    "section": "notifications",
+    "example": "tap count 5",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": null,
+    "responses": [
+      {
+        "hex": "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D",
+        "kind": "tap_count",
+        "fields": {
+          "count": 5
+        },
+        "warnings": [],
+        "encoded": "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D"
       }
     ]
   },
@@ -1317,6 +1809,456 @@ export const EXAMPLES: readonly ExampleVector[] = [
   },
   {
     "device": "ring-qc-01",
+    "command": "spo2_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D"
+    },
+    "responses": [
+      {
+        "hex": "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "spo2_settings",
+    "section": "commands",
+    "example": "write off",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+      "fields": {
+        "action": "write",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "stress_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": [
+      {
+        "hex": "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "stress_settings",
+    "section": "commands",
+    "example": "write on",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39",
+      "fields": {
+        "action": "write",
+        "enabled": "on"
+      },
+      "warnings": [],
+      "encoded": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "hrv_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+      "fields": {
+        "action": "read",
+        "enabled": "off"
+      },
+      "warnings": [],
+      "encoded": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39"
+    },
+    "responses": [
+      {
+        "hex": "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A",
+        "kind": "response",
+        "fields": {
+          "action": 1,
+          "enabled": "on"
+        },
+        "warnings": [],
+        "encoded": "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "hrv_settings",
+    "section": "commands",
+    "example": "write on",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B",
+      "fields": {
+        "action": "write",
+        "enabled": "on"
+      },
+      "warnings": [],
+      "encoded": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "stress_history",
+    "section": "commands",
+    "example": "today",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "index": 0
+      },
+      "warnings": [],
+      "encoded": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "stress_history",
+    "section": "commands",
+    "example": "no data",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+      "fields": {
+        "index": 0
+      },
+      "warnings": [],
+      "encoded": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37"
+    },
+    "responses": [
+      {
+        "hex": "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36",
+        "kind": "no_data",
+        "fields": {},
+        "warnings": [],
+        "encoded": "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "goals",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22",
+      "fields": {
+        "action": "read",
+        "steps": 0,
+        "calories": 0,
+        "distance": 0,
+        "exercise_minutes": 0,
+        "sleep_minutes": 0
+      },
+      "warnings": [],
+      "encoded": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "goals",
+    "section": "commands",
+    "example": "write 8000 steps, 300 kcal, 5000 m, 30 min, 480 min",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+      "fields": {
+        "action": "write",
+        "steps": 8000,
+        "calories": 300000,
+        "distance": 5000,
+        "exercise_minutes": 30,
+        "sleep_minutes": 480
+      },
+      "warnings": [],
+      "encoded": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+    },
+    "responses": [
+      {
+        "hex": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "steps": 8000,
+          "calories": 300000,
+          "distance": 5000,
+          "exercise_minutes": 30,
+          "sleep_minutes": 480
+        },
+        "warnings": [],
+        "encoded": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "user_profile",
+    "section": "commands",
+    "example": "write 24h, metric, other, 30 years, 170 cm, 65 kg",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+      "fields": {
+        "action": "write",
+        "time_format": "24h",
+        "units": "metric",
+        "sex": "other",
+        "age": 30,
+        "height": 170,
+        "weight": 65,
+        "reserved_8": 0,
+        "reserved_9": 0,
+        "hr_alarm": 0,
+        "reserved_11": 0
+      },
+      "warnings": [],
+      "encoded": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+    },
+    "responses": [
+      {
+        "hex": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "time_format": "24h",
+          "units": "metric",
+          "sex": "other",
+          "age": 30,
+          "height": 170,
+          "weight": 65,
+          "reserved_8": 0,
+          "reserved_9": 0,
+          "hr_alarm": 0,
+          "reserved_11": 0
+        },
+        "warnings": [],
+        "encoded": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "user_profile",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B",
+      "fields": {
+        "action": "read",
+        "time_format": "24h",
+        "units": "metric",
+        "sex": "male",
+        "age": 0,
+        "height": 0,
+        "weight": 0,
+        "reserved_8": 0,
+        "reserved_9": 0,
+        "hr_alarm": 0,
+        "reserved_11": 0
+      },
+      "warnings": [],
+      "encoded": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "today_summary",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48",
+      "fields": {},
+      "warnings": [],
+      "encoded": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48"
+    },
+    "responses": [
+      {
+        "hex": "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7",
+        "kind": "response",
+        "fields": {
+          "total_steps": 1234,
+          "running_steps": 0,
+          "calories": 50000,
+          "distance": 900,
+          "activity_seconds": 1800
+        },
+        "warnings": [],
+        "encoded": "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "menstruation_settings",
+    "section": "commands",
+    "example": "read",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C",
+      "fields": {
+        "action": "read",
+        "enabled": false,
+        "period_days": 0,
+        "cycle_days": 0,
+        "days_until_next": 0,
+        "reminder_enabled": false,
+        "reminder_1": 0,
+        "reminder_2": 0,
+        "reminder_hour": 0,
+        "reminder_minute": 0
+      },
+      "warnings": [],
+      "encoded": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "menstruation_settings",
+    "section": "commands",
+    "example": "write off",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+      "fields": {
+        "action": "write",
+        "enabled": false,
+        "period_days": 6,
+        "cycle_days": 28,
+        "days_until_next": 0,
+        "reminder_enabled": false,
+        "reminder_1": 0,
+        "reminder_2": 0,
+        "reminder_hour": 0,
+        "reminder_minute": 0
+      },
+      "warnings": [],
+      "encoded": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+    },
+    "responses": [
+      {
+        "hex": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+        "kind": "response",
+        "fields": {
+          "action": 2,
+          "enabled": false,
+          "period_days": 6,
+          "cycle_days": 28,
+          "days_until_next": 0,
+          "reminder_enabled": false,
+          "reminder_1": 0,
+          "reminder_2": 0,
+          "reminder_hour": 0,
+          "reminder_minute": 0
+        },
+        "warnings": [],
+        "encoded": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "factory_reset",
+    "section": "commands",
+    "example": "factory reset",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": {
+      "hex": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB",
+      "fields": {
+        "magic_1": 102,
+        "magic_2": 102
+      },
+      "warnings": [],
+      "encoded": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB"
+    },
+    "responses": []
+  },
+  {
+    "device": "ring-qc-01",
     "command": "sleep_history",
     "section": "commands",
     "example": "request",
@@ -1658,6 +2600,48 @@ export const EXAMPLES: readonly ExampleVector[] = [
         },
         "warnings": [],
         "encoded": "BC 25 05 00 BF A4 02 1E 82 0E 0F"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "device_report",
+    "section": "notifications",
+    "example": "button event, single press",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": null,
+    "responses": [
+      {
+        "hex": "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3",
+        "kind": "button_event",
+        "fields": {
+          "event": "single"
+        },
+        "warnings": [],
+        "encoded": "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3"
+      }
+    ]
+  },
+  {
+    "device": "ring-qc-01",
+    "command": "device_report",
+    "section": "notifications",
+    "example": "tap count 5",
+    "transport": "packet",
+    "framing": "fixed",
+    "framingName": "packet16",
+    "request": null,
+    "responses": [
+      {
+        "hex": "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D",
+        "kind": "tap_count",
+        "fields": {
+          "count": 5
+        },
+        "warnings": [],
+        "encoded": "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D"
       }
     ]
   },

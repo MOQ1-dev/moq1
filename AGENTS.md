@@ -41,7 +41,9 @@ these apply to every agent, in this repository and in a builder's own project.
   and the MCP tool `compliance_checklist`), tell the builder what applies, and record it in their
   project. when nobody can answer (an unattended run), use the strictest defaults and record the
   assumption.
-- wellness only: no diagnosis, no medical claims.
+- estimate, not medical: no diagnosis, no medical claims. medical-grade estimates (blood pressure,
+  blood sugar, lipids, ECG) and menstruation are off by default and carry the disclaimer in
+  [docs/measures.md](docs/measures.md).
 
 ## quickstart
 
@@ -158,9 +160,14 @@ the details, the module table and the link format: [docs/agents/studio.md](docs/
 2. **check `confidence`** on every field: `verified` (proven on the real band) > `vendor-doc` /
    `community` > `unknown`. say so whenever you depend on anything below `verified`.
 3. **use the twin (and its MCP server) to test.** do not build against assumptions.
-4. **wellness only.** heart rate, HRV, SpO2, steps, sleep, temperature, battery, find-device and
-   time sync are in. blood pressure and blood glucose are out of all docs, templates, examples
-   and the twin's default profile.
+4. **every measure is tagged; estimate, not medical.** everything the devices document is in the
+   spec, blood pressure, blood sugar, lipids, ECG and menstruation included. every measure says
+   `verified` or unverified and, where it applies (blood pressure, blood sugar, lipids, SpO2, HRV,
+   stress, temperature, scores), "estimate, not medical", with the disclaimer in
+   [docs/measures.md](docs/measures.md). medical measures and menstruation are off by default in
+   apps and never on the stand demo path; the builder switches them on. menstruation data stays on
+   the device or the phone. commands marked `changes_device` (factory reset, reboot) need `--yes`
+   or `confirm: true` and never go in an app's main screen.
 5. **no vendor files, ever.** no PDFs, `.framework`, `.aar`, `.bin`, `.zip`, `.xcuserstate`,
    no CAD, archives, compiled libraries, office files, camera photos or git LFS pointers, no
    payment documents. only facts, in our own words. `tools/vendor_guard.py` enforces this in the

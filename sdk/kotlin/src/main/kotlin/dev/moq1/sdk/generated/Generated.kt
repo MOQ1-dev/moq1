@@ -33,6 +33,31 @@ object CapabilityIds {
     const val TEMPERATURE = "temperature"
     const val LIVE_TEMPERATURE = "live_temperature"
     const val TOUCH_CONTROL = "touch_control"
+    const val SPO2_SETTINGS = "spo2_settings"
+    const val STRESS_SETTINGS = "stress_settings"
+    const val HRV_SETTINGS = "hrv_settings"
+    const val STRESS_HISTORY = "stress_history"
+    const val LIVE_STRESS = "live_stress"
+    const val GOALS = "goals"
+    const val USER_PROFILE = "user_profile"
+    const val TODAY_SUMMARY = "today_summary"
+    const val MENSTRUATION_SETTINGS = "menstruation_settings"
+}
+
+/** Measure keys of the measures catalogue. */
+object MeasureKeys {
+    const val HEART_RATE = "heart_rate"
+    const val SPO2 = "spo2"
+    const val HRV = "hrv"
+    const val STRESS = "stress"
+    const val TEMPERATURE = "temperature"
+    const val BLOOD_PRESSURE = "blood_pressure"
+    const val BLOOD_SUGAR = "blood_sugar"
+    const val LIPIDS = "lipids"
+    const val ECG = "ecg"
+    const val MENSTRUATION = "menstruation"
+    const val STEPS = "steps"
+    const val SLEEP = "sleep"
 }
 
 /** Packet command names, per device id. */
@@ -50,9 +75,18 @@ object Commands {
         const val HEART_RATE_SETTINGS = "heart_rate_settings"
         const val FIND_DEVICE = "find_device"
         const val HRV_HISTORY = "hrv_history"
+        const val SPO2_SETTINGS = "spo2_settings"
+        const val STRESS_SETTINGS = "stress_settings"
+        const val HRV_SETTINGS = "hrv_settings"
+        const val STRESS_HISTORY = "stress_history"
+        const val GOALS = "goals"
+        const val USER_PROFILE = "user_profile"
+        const val TODAY_SUMMARY = "today_summary"
+        const val MENSTRUATION_SETTINGS = "menstruation_settings"
+        const val FACTORY_RESET = "factory_reset"
         const val SLEEP_HISTORY = "sleep_history"
         const val SPO2_HISTORY = "spo2_history"
-        val ALL: List<String> = listOf("set_time", "battery", "blink", "reboot", "realtime_start", "realtime_stop", "realtime_keepalive", "steps_history", "heart_rate_history", "heart_rate_settings", "find_device", "hrv_history", "sleep_history", "spo2_history")
+        val ALL: List<String> = listOf("set_time", "battery", "blink", "reboot", "realtime_start", "realtime_stop", "realtime_keepalive", "steps_history", "heart_rate_history", "heart_rate_settings", "find_device", "hrv_history", "spo2_settings", "stress_settings", "hrv_settings", "stress_history", "goals", "user_profile", "today_summary", "menstruation_settings", "factory_reset", "sleep_history", "spo2_history")
     }
     object RingQc01 {
         const val SET_TIME = "set_time"
@@ -67,12 +101,21 @@ object Commands {
         const val HEART_RATE_SETTINGS = "heart_rate_settings"
         const val FIND_DEVICE = "find_device"
         const val HRV_HISTORY = "hrv_history"
+        const val SPO2_SETTINGS = "spo2_settings"
+        const val STRESS_SETTINGS = "stress_settings"
+        const val HRV_SETTINGS = "hrv_settings"
+        const val STRESS_HISTORY = "stress_history"
+        const val GOALS = "goals"
+        const val USER_PROFILE = "user_profile"
+        const val TODAY_SUMMARY = "today_summary"
+        const val MENSTRUATION_SETTINGS = "menstruation_settings"
+        const val FACTORY_RESET = "factory_reset"
         const val SLEEP_HISTORY = "sleep_history"
         const val SPO2_HISTORY = "spo2_history"
         const val TOUCH_CONTROL = "touch_control"
         const val DEVICE_SUPPORT = "device_support"
         const val TEMPERATURE_HISTORY = "temperature_history"
-        val ALL: List<String> = listOf("set_time", "battery", "blink", "reboot", "realtime_start", "realtime_stop", "realtime_keepalive", "steps_history", "heart_rate_history", "heart_rate_settings", "find_device", "hrv_history", "sleep_history", "spo2_history", "touch_control", "device_support", "temperature_history")
+        val ALL: List<String> = listOf("set_time", "battery", "blink", "reboot", "realtime_start", "realtime_stop", "realtime_keepalive", "steps_history", "heart_rate_history", "heart_rate_settings", "find_device", "hrv_history", "spo2_settings", "stress_settings", "hrv_settings", "stress_history", "goals", "user_profile", "today_summary", "menstruation_settings", "factory_reset", "sleep_history", "spo2_history", "touch_control", "device_support", "temperature_history")
     }
 }
 

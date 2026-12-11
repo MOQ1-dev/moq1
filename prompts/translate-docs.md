@@ -32,7 +32,7 @@ rules:
 - own words and the builder's tone: plain, short, no word-for-word calques. do not add facts that
   are not in the english. do not name the factory, band maker or band model.
 - never invent protocol bytes or change a confidence label, a number or a command.
-- wellness only: no blood pressure, no blood glucose.
+- every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 
 then run `python tools/translation_check.py` and `uv run pytest -q` and report the result.
 ```

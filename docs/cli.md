@@ -421,6 +421,31 @@ answer received or none expected), `assembled`, `request_unknown_fields`, and pe
 text fields (spec type `utf8`, such as the `version` of `firmware_version`) are marked untrusted
 in `values` and `assembled`.
 
+a command the spec marks `changes_device` (`reboot`, `factory_reset`) is refused unless you pass
+`--yes`; the refusal is a usage error (exit 2) that names the command. with `--sim` the flag is
+needed too, so a script behaves the same on both targets.
+
+#### `moq1 device settings get [--include-sensitive]`
+
+reads every settings command the device's spec has: automatic heart rate, SpO2, stress and HRV,
+goals and the user profile. the menstrual cycle settings are sensitive personal data and are read
+only with `--include-sensitive`. each entry carries the confidence of its spec and says
+"unverified" below `verified`.
+
+#### `moq1 device settings set MEASURE [on|off] [options]`
+
+`MEASURE` is `heart_rate`, `spo2`, `stress`, `hrv`, `goals` or `profile`.
+
+- `heart_rate`, `spo2`, `stress`, `hrv`: `on` or `off`. `--interval MIN` (heart rate only) takes
+  one of the listed choices (5, 10, 15, 20, 30, 60); `--any-interval` allows another value.
+- `goals`: `--steps`, `--calories-kcal`, `--distance-m`, `--exercise-min`, `--sleep-min`. fields
+  you leave out keep the value the device reports now.
+- `profile`: `--time-format 24h|12h`, `--units metric|imperial`, `--sex male|female|other`,
+  `--age`, `--height-cm`, `--weight-kg`. fields you leave out keep the current value.
+
+on a real device the answer notes that the write is unverified where the spec says so. add `--sim`
+to try it on the twin first.
+
 #### `moq1 device record [--duration S | --minutes M] [--out PATH]`
 
 `--minutes M` is `--duration` in minutes (`--minutes 5` is `--duration 300`); give one of the two,

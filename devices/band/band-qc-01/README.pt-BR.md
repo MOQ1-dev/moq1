@@ -6,7 +6,7 @@
 traduzido do inglês; se houver diferença, vale o inglês.
 
 uma pulseira de atividade sem tela, para usar no pulso. ela mede, o seu app mostra. categoria
-`band`, família de protocolo `qc-wireless`, fabricante `maker-a`. só bem-estar (wellness).
+`band`, família de protocolo `qc-wireless`, fabricante `maker-a`. estimativas, não médico: [todas as medidas](../../../docs/measures.md).
 
 ![band-qc-01, preta, pulseira de silicone](images/band-front-black-silicone.webp)
 ![band-qc-01, ouro rosé, pulseira de silicone](images/band-front-rosegold-silicone.webp)
@@ -40,17 +40,19 @@ unidade real. mais em [hardware.md](hardware.md).
 comece pelo app white-label ([apps/whitelabel-web/](../../../apps/whitelabel-web/)) ou pelo SDK
 gerado ([sdk/README.md](../../../sdk/README.md)).
 
-## só bem-estar
+## todas as medidas, e o que você pode ligar ou desligar
 
-frequência cardíaca, HRV, SpO2, passos, sono, temperatura, bateria, localizar o dispositivo e
-acerto de hora. nada de pressão arterial nem de glicemia: nem na documentação, nem nos modelos,
-nem nos exemplos, nem no twin.
+frequência cardíaca, HRV, SpO2, estresse, passos, sono, bateria, localizar o dispositivo e acerto
+de hora, mais todas as outras medidas que o fabricante documenta (pressão arterial, glicemia,
+lipídios, ECG, menstruação), cada uma marcada como verificada ou não verificada e "estimativa, não
+médico" onde se aplica. as médicas vêm desligadas por padrão nos apps. a tabela completa, o que um
+app pode ligar ou desligar e o aviso: [docs/measures.md](../../../docs/measures.md).
 
 ## estado do twin e da verificação
 
 | o quê | estado |
 |---|---|
-| twin | fala a especificação inteira: 16 comandos que o app envia e 1 relatório que a pulseira envia (17 no total). rode: `uvx --from . moq1 twin band-qc-01`. |
+| twin | fala a especificação inteira: 25 comandos que o app envia e 1 relatório que a pulseira envia (26 no total). rode: `uvx --from . moq1 twin band-qc-01`. |
 | pulseira real | só alguns comandos foram verificados em uma pulseira real (2026-12-11: bateria, versão de firmware e de hardware, histórico de passos; os pedidos de histórico de frequência cardíaca, HRV, sono e SpO2 foram respondidos e decodificados, mas os campos não foram conferidos um a um); a frequência cardíaca ao vivo, set_time e a maioria dos campos não. veja [verification/](verification/). |
 | temperatura | desconhecida: nenhuma fonte documenta os bytes. veja as lacunas em [protocol.md](protocol.md). |
 

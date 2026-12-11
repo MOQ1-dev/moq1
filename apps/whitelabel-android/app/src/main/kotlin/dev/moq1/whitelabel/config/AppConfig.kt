@@ -37,6 +37,12 @@ data class ResolvedConfig(
     val units: Units,
     /** the maximum heart rate the workout zones are percentages of (an assumption, not advice). */
     val maxHr: Int,
+    /**
+     * the optional `medicalMeasures` flag of the config (default false): shows the measures that
+     * look medical (blood pressure, blood sugar, lipids, ecg) and the sensitive menstruation
+     * setting on the measurements screen. the builder who turns it on owns the claims.
+     */
+    val medicalMeasures: Boolean = false,
 )
 
 /** the resolution tables, read from `assets/rules.json` (generated from `twin/appconfig.py`). */
@@ -125,6 +131,7 @@ object ConfigResolver {
             region = region,
             units = units,
             maxHr = maxHr,
+            medicalMeasures = config.optBoolean("medicalMeasures", false),
         )
     }
 }

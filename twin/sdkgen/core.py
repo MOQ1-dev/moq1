@@ -14,6 +14,8 @@ from typing import Any
 
 from moq1.sdkgen.capabilities import evaluate, load_definitions
 from moq1.sdkgen.errors import SdkError
+from moq1.sdkgen.measures import load_definitions as load_measures
+from moq1.sdkgen.measures import measures_for, missing_text
 from moq1.sdkgen.model import DeviceModel, PlatformModel, ScanFilter, SdkModel
 from moq1.sdkgen.targets import TARGETS, Target
 from moq1.sdkgen.vectors import build_vectors
@@ -156,6 +158,7 @@ def build_model(root: Path | None = None) -> SdkModel:
                     capabilities={cid: evaluate(d, s) for cid, d in definitions.items()},
                     vectors=build_vectors(s),
                     source=source,
+                    measures=measures_for(s),
                 )
             )
         except SdkError as e:
@@ -188,6 +191,8 @@ def build_model(root: Path | None = None) -> SdkModel:
         capability_ids=list(definitions),
         capability_summaries={cid: d.get("summary", "") for cid, d in definitions.items()},
         stand_names=_stand_names(root),
+        measure_keys=list(load_measures()),
+        settings_missing_text=missing_text(),
     )
 
 

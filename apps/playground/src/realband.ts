@@ -10,7 +10,7 @@
 // Shown only where Web Bluetooth exists (desktop Chrome and Edge on a secure page); the CI tests put
 // the twin behind a mocked navigator.bluetooth, so no radio is ever touched there.
 
-import { DEVICES, displayName, type DeviceId } from "@moq1/sdk";
+import { DEVICES, displayName, type DeviceId, type FieldValues } from "@moq1/sdk";
 import type { Snapshot } from "@moq1/twin";
 import { h } from "./dom.ts";
 import type { Lang } from "./lang.ts";
@@ -28,6 +28,7 @@ import {
 import "./realband/realband.css";
 import { advertisedCategory, deviceOfKind, kindOf, knownDevice, remember, scanOptions, serviceLookup } from "./realband/scan.ts";
 import { createCodec, deviceSpec } from "./session.ts";
+import type { MeasureAccess } from "./measures/types.ts";
 
 export interface RealBandOptions {
   lang: Lang;
@@ -47,6 +48,9 @@ export interface RealBandHandle {
   setLang(lang: Lang): void;
   /** Another device was picked at the top: a running connection is closed (its spec changed). */
   setDevice(deviceId: string): void;
+  /** For the measurements panel: a way to read the connected unit's settings, or null when no unit is
+   *  connected. It reads only: the panel never writes to a real device. */
+  access(): MeasureAccess | null;
   dispose(): void;
 }
 
@@ -63,6 +67,8 @@ class RealBand implements RealBandHandle {
   private readonly bluetooth: BluetoothLike | undefined;
   private client: RealBandClient | null = null;
   private values: RealValues = emptyValues();
+  /** The last set_time answer of the connected unit (its support flags), for the measurements panel. */
+  private setTimeFields: Record<string, unknown> | null = null;
   private status: Status = null;
   private epoch = 0;
   private disposed = false;
@@ -131,6 +137,18 @@ class RealBand implements RealBandHandle {
     this.applyLabels();
     this.render();
     void this.refreshOffer();
+  }
+
+  access(): MeasureAccess | null {
+    const client = this.client;
+    if (!client || !this.values.link_up) return null;
+    return {
+      mode: "real",
+      // only "read" requests are ever made through this (the panel has no switch in this mode)
+      request: async (command, request) => (await client.request(command, request as FieldValues))?.fields,
+      // the clock request was sent at connect; its answer is kept, a second one would set the clock again
+      supportFields: async () => this.setTimeFields,
+    };
   }
 
   dispose(): void {
@@ -297,6 +315,7 @@ class RealBand implements RealBandHandle {
     const name = link.name ? displayName(link.name, DEVICES[deviceId].category) : this.t("noName");
     client.on((ev) => {
       if (this.client !== client) return;
+      if (ev.type === "packet" && ev.decoded.command === "set_time") this.setTimeFields = ev.decoded.fields;
       if (ev.type === "values") {
         this.values = ev.values;
         // back after a drop
@@ -338,6 +357,7 @@ class RealBand implements RealBandHandle {
     this.client = null;
     if (client) void client.stop();
     this.values = emptyValues();
+    this.setTimeFields = null;
     this.switched = null;
     this.options.onFollow(null);
     this.setStatus(status ? { key: status } : this.status?.key === "lostFinal" ? this.status : null);

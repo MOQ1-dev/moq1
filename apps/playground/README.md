@@ -162,6 +162,18 @@ CI builds it in the `playground` job of `ci.yml`.
   the tests put the twin
   behind a mocked `navigator.bluetooth` (`test/twin-bluetooth.ts`, `e2e/realband.spec.ts`); CI never
   touches a radio. guide and hardware-day checklist: [docs/real-band-browser.md](../../docs/real-band-browser.md).
+- **[M] measurements** (a button in the top bar and the [M] key; closed on load, so the demo path never
+  sees it) opens a panel above the device, its own chunk (`src/measures.ts`, `src/measures/`). for the
+  picked device it lists the measures of the SDK catalogue (`measuresFor`): name, the spec's one line,
+  a verified or unverified chip, the tag "estimate, not medical" where the value is an estimate, the
+  battery cost, and, where the spec has the bytes (heart rate with an interval, spo2, stress, hrv), a
+  switch that writes the setting to the page's twin and reads it back, so the row shows what the twin
+  answered. a measure with no settings bytes says "documented by the maker, not yet in our spec". a
+  measure the twin's `set_time` support flags say it lacks is not drawn. medical-grade and sensitive
+  measures sit in a collapsed section with their tags and no switch. the estimate disclaimer shows
+  whenever an estimate row does, in the four languages. while the real device panel is connected the
+  panel reads the unit's settings and writes nothing ("writing to a real device is not checked yet").
+  a link line points to [docs/measures.md](https://github.com/MOQ1-dev/moq1/blob/main/docs/measures.md).
 - the footer is one short legal line with the page's one legal link, "privacy and disclaimer"
   (pt-BR "privacidade e aviso legal", es "privacidad y aviso legal", fr "confidentialité et
   avertissement"), going to `/legal/?lang=<lang>`, the site's disclaimer and privacy page. that
@@ -197,6 +209,7 @@ it in a test-only frame at `/app/?twin=parent&device=<id>&lang=<code>&embed=1`, 
 | `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
 | `src/studio/build.ts` and what it imports | the start building panel (a chunk of its own, loaded when it first opens): `build-i18n.ts` (its four languages), `config.ts` (`moq1.app.json`, its check, the agent prompt in four languages, the CLI line), `saved.ts` (layouts saved in the browser). |
 | `src/realband.ts`, `src/realband/` | the real band mode (its own chunk): the panel, `link.ts` (web bluetooth, bytes only), `client.ts` (the SDK codec, values), `scan.ts` (scan options from the spec), `i18n.ts` (its four languages), `realband.css`. |
+| `src/measures.ts`, `src/measures/` | the measurements panel (its own chunk): the panel, `list.ts` (listing, support-flag filter, requests; pure), `i18n.ts` (its four languages), `types.ts` (how it reaches the device), `measures.css`. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
@@ -204,7 +217,8 @@ size budget (gzip, checked by `build`): page shell 30 KB, twin chunk 120 KB, rec
 three.js chunk 250 KB (loaded only in 3D), status tile plus the shared widget code 30 KB, studio
 40 KB (loaded at page start, after the twin), start building panel 20 KB (loaded the first time it
 opens), real band 20 KB (loaded only when switched on; the SDK it shares
-with the twin sits in a `registry-*` chunk counted with the twin), any model file 1 MB (there is
+with the twin sits in a `registry-*` chunk counted with the twin), measurements 15 KB (loaded the
+first time [M] opens it), any model file 1 MB (there is
 none today). no CDN:
 everything is bundled.
 
@@ -242,6 +256,10 @@ loads each of the eight templates by link and from the picker, checks its sample
 and its key cards react, then checks them again on the ring; plus the four languages, the minors
 note of the school template (on its card in the picker), the export download and no request to
 another origin.
+`e2e/measures.spec.ts` and `e2e/measures-real.spec.ts` cover the measurements panel: closed on load,
+[M], the rows, a switch written to the twin and read back (stress off on the ring), the interval, the
+support-flag filter, the collapsed medical section, the disclaimer, the docs link, four languages, and,
+with a unit behind a mocked `navigator.bluetooth`, reads only.
 `e2e/realband.spec.ts` covers the real band mode with the page's own twin behind a mocked
 `navigator.bluetooth`: hidden without web bluetooth, the permission text before any request, the
 spec's scan filter, values through the codec (a slider and a fault reach the panel), the studio

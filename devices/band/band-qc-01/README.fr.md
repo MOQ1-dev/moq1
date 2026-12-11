@@ -6,8 +6,7 @@
 traduit de l'anglais ; en cas de différence, l'anglais fait foi.
 
 un bracelet d'activité sans écran, à porter au poignet. il mesure, votre application affiche.
-catégorie `band`, famille de protocole `qc-wireless`, fabricant `maker-a`. bien-être (wellness)
-uniquement.
+catégorie `band`, famille de protocole `qc-wireless`, fabricant `maker-a`. estimations, pas médical : [toutes les mesures](../../../docs/measures.md).
 
 ![band-qc-01, noir, bracelet en silicone](images/band-front-black-silicone.webp)
 ![band-qc-01, or rose, bracelet en silicone](images/band-front-rosegold-silicone.webp)
@@ -41,17 +40,20 @@ chaque composant est une affirmation tirée des documents du fabricant lui-même
 partez de l'application white-label ([apps/whitelabel-web/](../../../apps/whitelabel-web/)) ou du
 SDK généré ([sdk/README.md](../../../sdk/README.md)).
 
-## bien-être uniquement
+## toutes les mesures, et ce que vous pouvez activer ou désactiver
 
-rythme cardiaque, HRV, SpO2, pas, sommeil, température, batterie, localisation de l'appareil et
-mise à l'heure. pas de tension artérielle ni de glycémie : ni dans la documentation, ni dans les
-modèles, ni dans les exemples, ni dans le twin.
+rythme cardiaque, HRV, SpO2, stress, pas, sommeil, batterie, localisation de l’appareil et mise à
+l’heure, plus toutes les autres mesures que le fabricant documente (tension artérielle, glycémie,
+lipides, ECG, menstruation), chacune marquée vérifiée ou non vérifiée et « estimation, pas
+médical » là où cela s’applique. les mesures médicales sont désactivées par défaut dans les
+applications. le tableau complet, ce qu’une application peut activer ou désactiver et l’avertissement :
+[docs/measures.md](../../../docs/measures.md).
 
 ## état du twin et de la vérification
 
 | quoi | état |
 |---|---|
-| twin | parle toute la spécification : 16 commandes envoyées par l'application et 1 rapport envoyé par le bracelet (17 au total). lancez-le : `uvx --from . moq1 twin band-qc-01`. |
+| twin | parle toute la spécification : 25 commandes envoyées par l'application et 1 rapport envoyé par le bracelet (26 au total). lancez-le : `uvx --from . moq1 twin band-qc-01`. |
 | bracelet réel | seules quelques commandes sont vérifiées sur un vrai bracelet (2026-12-11 : batterie, versions firmware et matériel, historique des pas ; les demandes d'historique de fréquence cardiaque, HRV, sommeil et SpO2 ont reçu une réponse décodée, mais leurs champs n'ont pas été vérifiés un par un) ; pas la fréquence cardiaque en direct, set_time ni la plupart des champs. voir [verification/](verification/). |
 | température | inconnue : aucune source ne documente ses octets. voir les lacunes dans [protocol.md](protocol.md). |
 

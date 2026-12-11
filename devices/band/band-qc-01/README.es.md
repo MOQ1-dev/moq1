@@ -6,8 +6,7 @@
 traducido del inglés; si difieren, vale el inglés.
 
 una pulsera de actividad sin pantalla, para llevar en la muñeca. la pulsera mide y tu app muestra.
-categoría `band`, familia de protocolo `qc-wireless`, fabricante `maker-a`. solo bienestar
-(wellness).
+categoría `band`, familia de protocolo `qc-wireless`, fabricante `maker-a`. estimaciones, no médico: [todas las medidas](../../../docs/measures.md).
 
 ![band-qc-01, negra, correa de silicona](images/band-front-black-silicone.webp)
 ![band-qc-01, oro rosa, correa de silicona](images/band-front-rosegold-silicone.webp)
@@ -41,17 +40,20 @@ una unidad real. más en [hardware.md](hardware.md).
 empieza por la app white-label ([apps/whitelabel-web/](../../../apps/whitelabel-web/)) o por el
 SDK generado ([sdk/README.md](../../../sdk/README.md)).
 
-## solo bienestar
+## todas las medidas, y lo que puedes activar o desactivar
 
-frecuencia cardíaca, HRV, SpO2, pasos, sueño, temperatura, batería, localizar el dispositivo y
-ajuste de hora. nada de presión arterial ni de glucosa: ni en la documentación, ni en las
-plantillas, ni en los ejemplos, ni en el twin.
+frecuencia cardíaca, HRV, SpO2, estrés, pasos, sueño, batería, localizar el dispositivo y ajuste
+de hora, más todas las demás medidas que documenta el fabricante (presión arterial, glucosa,
+lípidos, ECG, menstruación), cada una marcada como verificada o no verificada y "estimación, no
+médico" donde corresponde. las médicas vienen desactivadas por defecto en las apps. la tabla
+completa, lo que una app puede activar o desactivar y el aviso:
+[docs/measures.md](../../../docs/measures.md).
 
 ## estado del twin y de la verificación
 
 | qué | estado |
 |---|---|
-| twin | habla toda la especificación: 16 comandos que envía la app y 1 informe que envía la pulsera (17 en total). ejecútalo: `uvx --from . moq1 twin band-qc-01`. |
+| twin | habla toda la especificación: 25 comandos que envía la app y 1 informe que envía la pulsera (26 en total). ejecútalo: `uvx --from . moq1 twin band-qc-01`. |
 | pulsera real | solo unos pocos comandos están verificados en una pulsera real (2026-12-11: batería, versión de firmware y de hardware, historial de pasos; las peticiones de historial de ritmo cardíaco, HRV, sueño y SpO2 se respondieron y decodificaron, pero sus campos no se comprobaron uno a uno); el ritmo cardíaco en vivo, set_time y la mayoría de los campos no. ver [verification/](verification/). |
 | temperatura | desconocida: ninguna fuente documenta sus bytes. mira las lagunas en [protocol.md](protocol.md). |
 

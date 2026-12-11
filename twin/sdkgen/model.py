@@ -52,6 +52,8 @@ class DeviceModel:
     capabilities: dict[str, dict[str, Any]]
     vectors: list[dict[str, Any]]
     source: str = ""  # spec file, relative to the root, for error messages
+    # Measures the device's spec supports (see sdkgen.measures), snake_case keys.
+    measures: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -62,3 +64,5 @@ class SdkModel:
     capability_summaries: dict[str, str]
     # The stand name map (stand/names.json): [{"suffix", "name", "category"}], file order.
     stand_names: list[dict[str, str]] = field(default_factory=list)
+    measure_keys: list[str] = field(default_factory=list)
+    settings_missing_text: str = ""

@@ -331,6 +331,63 @@ def _add_device(sub) -> None:
     send.add_argument(
         "--wait", type=float, default=2.0, help="seconds to collect answers (default 2)"
     )
+    send.add_argument(
+        "--yes",
+        action="store_true",
+        help="confirm a command that changes the device (factory_reset, reboot); without it "
+        "such a command is refused",
+    )
+
+    settings = dsub.add_parser(
+        "settings",
+        help="read and change what the device measures by itself, goals and profile",
+        description=(
+            "Read every settings command of the device (heart rate, SpO2, stress, HRV, goals, "
+            "profile; menstruation only with --include-sensitive) or change one. Each answer "
+            "shows its confidence and says 'unverified' below verified. Writes to a real device "
+            "print a note that they are still to be checked on a real device."
+        ),
+    )
+    ssub = settings.add_subparsers(dest="settings_action", metavar="ACTION")
+    sget = ssub.add_parser("get", help="read the settings the device's spec has")
+    _device_common(sget)
+    sget.add_argument(
+        "--include-sensitive",
+        action="store_true",
+        help="also read the menstrual cycle settings (sensitive personal data)",
+    )
+    sset = ssub.add_parser(
+        "set",
+        help="change one setting: heart_rate, spo2, stress or hrv on|off, goals or profile",
+    )
+    _device_common(sset)
+    sset.add_argument(
+        "measure",
+        metavar="MEASURE",
+        help="heart_rate, spo2, stress, hrv, goals or profile",
+    )
+    sset.add_argument(
+        "state", nargs="?", choices=["on", "off"], help="on or off (heart_rate, spo2, stress, hrv)"
+    )
+    sset.add_argument(
+        "--interval", type=int, metavar="MIN", help="minutes between automatic measurements"
+    )
+    sset.add_argument(
+        "--any-interval",
+        action="store_true",
+        help="allow an interval that is not in the measure's list of choices",
+    )
+    sset.add_argument("--steps", type=int, help="goals: daily steps")
+    sset.add_argument("--calories-kcal", type=int, help="goals: daily calories in kcal")
+    sset.add_argument("--distance-m", type=int, help="goals: daily distance in metres")
+    sset.add_argument("--exercise-min", type=int, help="goals: daily exercise minutes")
+    sset.add_argument("--sleep-min", type=int, help="goals: daily sleep minutes")
+    sset.add_argument("--time-format", choices=["24h", "12h"], help="profile: time format")
+    sset.add_argument("--units", choices=["metric", "imperial"], help="profile: units")
+    sset.add_argument("--sex", choices=["male", "female", "other"], help="profile: sex")
+    sset.add_argument("--age", type=int, help="profile: age in years")
+    sset.add_argument("--height-cm", type=int, help="profile: height in cm")
+    sset.add_argument("--weight-kg", type=int, help="profile: weight in kg")
 
     rec = dsub.add_parser("record", help="record a sensor session to JSONL")
     _device_common(rec)

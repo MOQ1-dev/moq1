@@ -19,6 +19,7 @@ from moq1.cliutil import (
     emit,
     emit_line,
     fail,
+    to_jsonable,
     wants_json,
 )
 from moq1.device.ble import BleClient, BleError, Found
@@ -39,7 +40,12 @@ def run(args: argparse.Namespace) -> int:
         "send": _send,
         "record": _record,
         "verify": _verify,
+        "settings": _settings,
     }[action]
+    if action == "settings":
+        if not getattr(args, "settings_action", None):
+            return fail(args, prog, "give an action: get or set", EXIT_USAGE)
+        prog = f"moq1 device settings {args.settings_action}"
     if action == "verify" and getattr(args, "target", None):
         args.device = args.target  # `moq1 device verify band-qc-01`
     try:
@@ -182,6 +188,23 @@ async def _connect(args: argparse.Namespace, spec: dict[str, Any], prog: str) ->
     return EXIT_OK
 
 
+def changing_command(spec: dict[str, Any], command: str | None, raw: bytes | None) -> str | None:
+    """The name of the command a send would run when the spec marks it ``changes_device``
+    (a factory reset, a reboot), else None. A raw packet is decoded with the spec to find it."""
+    from moq1.core.codec import Codec
+
+    codec = Codec(spec)
+    if command is None and raw is not None:
+        try:
+            command = codec.decode(raw, "request").command
+        except Exception:  # not decodable: fall back to the command byte
+            from moq1.cliutil import changing_by_first_byte
+
+            return changing_by_first_byte(codec.commands, raw)
+    cmd = codec.commands.get(command or "")
+    return command if cmd and cmd.get("changes_device") else None
+
+
 def parse_value(text: str) -> Any:
     """``12`` and ``0x0C`` are numbers, ``true``/``false`` booleans, anything else a string."""
     low = text.lower()
@@ -223,6 +246,9 @@ async def _send(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
         if not raw:
             raise ValueError("--hex is empty")
     values = parse_fields(args.fields)
+    guarded = changing_command(spec, command, raw)
+    if guarded and not getattr(args, "yes", False):
+        raise ValueError(f"this changes the device ({guarded}): pass --yes to send it")
     async with _session(args, spec) as session:
         if command:
             session._known(command)  # fail on a bad name before connecting
@@ -237,6 +263,202 @@ async def _send(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> in
         "capture": _display(session.capture_path),
     }
     emit(args, payload, _send_text(result, payload["capture"]))
+    return EXIT_OK
+
+
+# What `settings get` reads: (name shown, spec command). The first four are measures of the
+# catalogue; goals and profile are plain settings. Menstruation is sensitive: only on request.
+SETTINGS_READ = (
+    ("heart_rate", "heart_rate_settings"),
+    ("spo2", "spo2_settings"),
+    ("stress", "stress_settings"),
+    ("hrv", "hrv_settings"),
+    ("goals", "goals"),
+    ("profile", "user_profile"),
+)
+SENSITIVE_READ = (("menstruation", "menstruation_settings"),)
+SWITCHABLE = ("heart_rate", "spo2", "stress", "hrv")
+REAL_NOTE = "to be checked on a real device"
+GOAL_FIELDS = ("steps", "calories", "distance", "exercise_minutes", "sleep_minutes")
+PROFILE_FIELDS = ("time_format", "units", "sex", "age", "height", "weight")
+
+
+def _confidence_of(session: DeviceSession, command: str) -> dict[str, Any]:
+    conf = session.codec.command(command).get("confidence", "unknown")
+    return {"confidence": conf, "unverified": conf != "verified"}
+
+
+async def _read_setting(session: DeviceSession, command: str, wait: float) -> dict[str, Any]:
+    res = await session.request(command, {"action": "read"}, wait=wait)
+    if not res.answers:
+        return {}
+    return {k: v for k, v in res.answers[0].values.items() if k != "action"}
+
+
+async def _settings(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> int:
+    if args.settings_action == "get":
+        return await _settings_get(args, spec)
+    return await _settings_set(args, spec, prog)
+
+
+async def _settings_get(args: argparse.Namespace, spec: dict[str, Any]) -> int:
+    wait = min(args.timeout, REQUEST_WAIT)
+    wanted = list(SETTINGS_READ)
+    if getattr(args, "include_sensitive", False):
+        wanted += SENSITIVE_READ
+    rows: list[dict[str, Any]] = []
+    notes: list[str] = []
+    async with _session(args, spec) as session:
+        await _open(session, args)
+        for name, command in wanted:
+            if command not in session.codec.commands:
+                notes.append(f"the spec has no {command} command; {name} skipped")
+                continue
+            values = await _read_setting(session, command, wait)
+            if not values:
+                notes.append(f"no answer for {name} within the wait")
+            rows.append(
+                {
+                    "setting": name,
+                    "command": command,
+                    "values": to_jsonable(values),
+                    **_confidence_of(session, command),
+                }
+            )
+        simulated = session.simulated
+    payload: dict[str, Any] = {"simulated": simulated, "settings": rows}
+    if notes:
+        payload["notes"] = notes
+    if not getattr(args, "include_sensitive", False):
+        payload["sensitive_skipped"] = [n for n, _ in SENSITIVE_READ]
+    lines = []
+    for r in rows:
+        flag = "  [unverified]" if r["unverified"] else ""
+        shown = " ".join(f"{k}={v}" for k, v in r["values"].items()) or "(no answer)"
+        lines.append(f"{r['setting']:<12} {shown}  (confidence {r['confidence']}){flag}")
+    lines += [f"note: {n}" for n in notes]
+    if payload.get("sensitive_skipped"):
+        lines.append("menstruation not read (sensitive); add --include-sensitive to read it")
+    emit(args, payload, "\n".join(lines))
+    return EXIT_OK
+
+
+def _switch_request(
+    spec: dict[str, Any], args: argparse.Namespace, current: dict[str, Any]
+) -> tuple[str, dict[str, Any], str]:
+    """The settings command, write values and measure key for ``settings set <measure> on|off``."""
+    from moq1.sdkgen import measures
+
+    key = args.measure
+    entry = next((m for m in measures.measures_for(spec) if m["key"] == key), None)
+    st = entry["settings"] if entry else None
+    if st is None:
+        raise ValueError(f"this device has no settings for {key} in its spec")
+    if args.state not in ("on", "off"):
+        raise ValueError(f"give on or off after {key}")
+    values: dict[str, Any] = {
+        "action": "write",
+        st["enabled_field"]: st["on_value"] if args.state == "on" else st["off_value"],
+    }
+    interval = getattr(args, "interval", None)
+    if interval is not None:
+        if st["interval_field"] is None:
+            raise ValueError(f"{key} has no interval field in its spec; leave out --interval")
+        choices = st["interval_choices"]
+        if choices and interval not in choices and not getattr(args, "any_interval", False):
+            raise ValueError(
+                f"{interval} is not one of the intervals offered for {key} "
+                f"({', '.join(map(str, choices))}); pass --any-interval to send it anyway"
+            )
+        values[st["interval_field"]] = interval
+    elif st["interval_field"] and st["interval_field"] in current:
+        values[st["interval_field"]] = current[st["interval_field"]]  # keep the stored interval
+    return st["command"], values, key
+
+
+def _merge_setting(
+    current: dict[str, Any], given: dict[str, Any], required: tuple[str, ...], what: str
+) -> dict[str, Any]:
+    values = dict(current)  # keep what the device holds (reserved fields too), change what is given
+    values.update(given)
+    missing = [k for k in required if k not in values]
+    if missing:
+        raise ValueError(
+            f"the device sent no current {what} to start from; give every option "
+            f"(missing: {', '.join(missing)})"
+        )
+    return values
+
+
+async def _settings_set(args: argparse.Namespace, spec: dict[str, Any], prog: str) -> int:
+    target = args.measure
+    wait = min(args.timeout, REQUEST_WAIT)
+    if target not in (*SWITCHABLE, "goals", "profile"):
+        raise ValueError(
+            f"cannot set {target!r}; use one of {', '.join((*SWITCHABLE, 'goals', 'profile'))}"
+        )
+    given: dict[str, Any] = {}
+    if target == "goals":
+        opts = {
+            "steps": args.steps,
+            "calories": None if args.calories_kcal is None else args.calories_kcal * 1000,
+            "distance": args.distance_m,
+            "exercise_minutes": args.exercise_min,
+            "sleep_minutes": args.sleep_min,
+        }
+        given = {k: v for k, v in opts.items() if v is not None}
+        if not given:
+            raise ValueError("give at least one goal (--steps, --calories-kcal, ...)")
+    elif target == "profile":
+        opts = {
+            "time_format": args.time_format,
+            "units": args.units,
+            "sex": args.sex,
+            "age": args.age,
+            "height": args.height_cm,
+            "weight": args.weight_kg,
+        }
+        given = {k: v for k, v in opts.items() if v is not None}
+        if not given:
+            raise ValueError("give at least one profile option (--age, --height-cm, ...)")
+    elif args.state is None:
+        raise ValueError(f"give on or off after {target}")
+    command = {"goals": "goals", "profile": "user_profile"}.get(target)
+    async with _session(args, spec) as session:
+        await _open(session, args)
+        if command is None:  # a switch: the command comes from the catalogue
+            from moq1.sdkgen import measures
+
+            entry = next((m for m in measures.measures_for(spec) if m["key"] == target), None)
+            if entry is None or entry["settings"] is None:
+                raise ValueError(f"this device has no settings for {target} in its spec")
+            current = await _read_setting(session, entry["settings"]["command"], wait)
+            command, values, _ = _switch_request(spec, args, current)
+        else:
+            if command not in session.codec.commands:
+                raise ValueError(f"the spec has no {command} command")
+            current = await _read_setting(session, command, wait)
+            required = GOAL_FIELDS if target == "goals" else PROFILE_FIELDS
+            values = {"action": "write", **_merge_setting(current, given, required, target)}
+        res = await session.request(command, values, wait=wait)
+        answer = to_jsonable(res.answers[0].values) if res.answers else None
+        simulated = session.simulated
+        conf = _confidence_of(session, command)
+    payload: dict[str, Any] = {
+        "simulated": simulated,
+        "setting": target,
+        "command": command,
+        "written": to_jsonable({k: v for k, v in values.items() if k != "action"}),
+        "answer": answer,
+        **conf,
+    }
+    if not simulated:
+        payload["note"] = REAL_NOTE
+    flag = " [unverified]" if conf["unverified"] else ""
+    text = f"{target}: wrote {payload['written']}; answer {answer}{flag}"
+    if not simulated:
+        text += f"\n{REAL_NOTE}"
+    emit(args, payload, text)
     return EXIT_OK
 
 

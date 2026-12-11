@@ -249,11 +249,12 @@ def test_repository_docs_are_up_to_date():
     assert report.ok, (report.stale, report.missing, report.extra)
 
 
-def test_no_blood_terms_in_generated_band_docs():
-    from moq1.spec.validate import WELLNESS_FORBIDDEN
-
-    for rel, text in docs.generate(find_root()).items():
-        assert not WELLNESS_FORBIDDEN.search(text), rel
+def test_generated_docs_tag_blood_pressure_as_an_estimate():
+    """The specs may name every documented measure; the docs say it is an estimate."""
+    files = docs.generate(find_root())
+    text = files["devices/band/band-qc-01/commands/realtime_start.md"]
+    assert "blood pressure" in text and "estimates, not medical readings" in text
+    assert "changes the device" in files["devices/band/band-qc-01/commands/factory_reset.md"]
 
 
 # ---- CLI ------------------------------------------------------------------------------------

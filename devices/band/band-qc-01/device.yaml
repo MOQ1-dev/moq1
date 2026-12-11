@@ -8,8 +8,10 @@ kind: device
 id: band-qc-01
 name: Screenless activity tracker
 summary: >-
-  Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, battery and time
-  sync over Bluetooth LE. Wellness only.
+  Screenless band: heart rate, HRV, SpO2, stress, temperature, steps, sleep, battery, goals,
+  profile and time sync over Bluetooth LE, and the further measures its maker documents (blood
+  pressure, blood sugar, ECG), which are estimates, not medical readings, and off by default in
+  apps. A wellness device: no diagnosis, no medical claims.
 extends: qc-wireless
 category: band
 maker: maker-a
@@ -53,6 +55,10 @@ features:
   - heart-rate
   - hrv
   - spo2
+  - stress
+  - goals
+  - user-profile
+  - menstruation
   - steps
   - sleep
   - temperature

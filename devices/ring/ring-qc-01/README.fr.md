@@ -6,7 +6,7 @@
 traduit de l'anglais ; en cas de différence, l'anglais fait foi.
 
 un anneau connecté, à porter au doigt. il mesure, votre application affiche. catégorie `ring`,
-famille de protocole `qc-wireless`, fabricant `maker-a`. bien-être (wellness) uniquement.
+famille de protocole `qc-wireless`, fabricant `maker-a`. estimations, pas médical : [toutes les mesures](../../../docs/measures.md).
 
 ![photo bientôt](photo-placeholder.svg)
 
@@ -45,17 +45,20 @@ pour voir à quel point c'est court.
 partez de l'application white-label ([apps/whitelabel-web/](../../../apps/whitelabel-web/)) ou du
 SDK généré ([sdk/README.md](../../../sdk/README.md)).
 
-## bien-être uniquement
+## toutes les mesures, et ce que vous pouvez activer ou désactiver
 
-rythme cardiaque, HRV, SpO2, pas, sommeil, température de la peau, batterie, localisation de
-l'appareil et mise à l'heure, plus la commande par toucher. pas de tension artérielle ni de
-glycémie : ni dans la documentation, ni dans les modèles, ni dans les exemples, ni dans le twin.
+rythme cardiaque, HRV, SpO2, stress, pas, sommeil, température de la peau, batterie, localisation
+de l’appareil et mise à l’heure, plus la commande par toucher et toutes les autres mesures que le
+fabricant documente (tension artérielle, glycémie, lipides, ECG, menstruation), chacune marquée
+vérifiée ou non vérifiée et « estimation, pas médical » là où cela s’applique. les mesures
+médicales sont désactivées par défaut dans les applications. le tableau complet, ce qu’une
+application peut activer ou désactiver et l’avertissement : [docs/measures.md](../../../docs/measures.md).
 
 ## état du twin et de la vérification
 
 | quoi | état |
 |---|---|
-| twin | parle toute la spécification : 19 commandes envoyées par l'application et 1 rapport envoyé par l'anneau (20 au total). lancez-le : `uvx --from . moq1 twin ring-qc-01`. |
+| twin | parle toute la spécification : 28 commandes envoyées par l'application et 1 rapport envoyé par l'anneau (29 au total). lancez-le : `uvx --from . moq1 twin ring-qc-01`. |
 | anneau réel | seules quelques commandes sont vérifiées sur un vrai anneau (2026-12-11 : versions firmware et matériel, la demande d'historique des pas ; les demandes d'historique de fréquence cardiaque, HRV, sommeil, SpO2 et température, de commande tactile et de fonctions de l'appareil ont reçu une réponse décodée, mais leurs champs n'ont pas été vérifiés un par un) ; pas la fréquence cardiaque en direct, la batterie, set_time ni la plupart des champs. voir [verification/](verification/). |
 | température de la peau | l'échelle de la valeur brute est inconnue : les sources divergent. voir les lacunes dans [protocol.md](protocol.md). |
 | commande par toucher | les formats viennent du guide et de la bibliothèque du fabricant ; les réponses du twin à une écriture sont une supposition. |

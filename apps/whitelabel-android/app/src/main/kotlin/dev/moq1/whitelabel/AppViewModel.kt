@@ -124,6 +124,69 @@ class AppViewModel(
     /** the capabilities of the device the client talks to: the app's own, or a picked ring's. */
     private var active: DeviceCapabilities = capabilities
 
+    /** the id of the device the client talks to: the app's own, or a picked ring's. */
+    private var activeDevice: String = config.device
+
+    // --- the measurements screen
+
+    private val _measures = MutableStateFlow(MeasuresUi())
+    val measures: StateFlow<MeasuresUi> = _measures.asStateFlow()
+    private var measuresOpen = false
+    private var measuresJob: Job? = null
+
+    /** the measurements screen opened: lists the device's measures and reads each setting (reads only; nothing is written). */
+    fun openMeasures() {
+        measuresOpen = true
+        loadMeasures()
+    }
+
+    fun closeMeasures() {
+        measuresOpen = false
+        measuresJob?.cancel()
+        measuresJob = null
+        _measures.value = MeasuresUi()
+    }
+
+    private fun loadMeasures() {
+        measuresJob?.cancel()
+        val c = client ?: return
+        val real = c.state.value.source == Source.REAL_DEVICE
+        val all = runCatching { Moq1Sdk.measuresFor(activeDevice) }.getOrDefault(emptyList())
+        val rows = MeasuresLogic.rows(all, c.support.value, config.medicalMeasures)
+        // the "try on a real device" switch is off every time the screen loads
+        _measures.value = MeasuresUi(rows.map { it.copy(busy = it.measure.settings != null) }, tryReal = false, real = real)
+        measuresJob = viewModelScope.launch {
+            for (row in rows) replaceRow(MeasuresLogic.read(c, row))
+        }
+    }
+
+    private fun replaceRow(next: MeasureRow) {
+        _measures.update { ui -> ui.copy(rows = ui.rows.map { if (it.measure.key == next.measure.key) next else it }) }
+    }
+
+    /** the "try on a real device (not checked yet)" switch: only then may a write reach a real device. */
+    fun setTryReal(on: Boolean) {
+        _measures.update { it.copy(tryReal = on) }
+    }
+
+    /** switches a measure on or off on the device, then reads it back. a real device only after [setTryReal]. */
+    fun setMeasure(key: String, on: Boolean) = writeMeasure(key, on, null)
+
+    /** chooses the interval (minutes) of a measure that has one; the measure stays on. */
+    fun setMeasureInterval(key: String, minutes: Int) = writeMeasure(key, true, minutes)
+
+    private fun writeMeasure(key: String, on: Boolean, interval: Int?) {
+        val c = client ?: return
+        val ui = _measures.value
+        // checked against the live link too: a real device is never written to without the switch
+        if (c.state.value.source == Source.REAL_DEVICE && !ui.tryReal) return
+        if (!ui.writesAllowed) return
+        val row = ui.rows.firstOrNull { it.measure.key == key } ?: return
+        if (row.busy || row.measure.settings == null) return
+        replaceRow(row.copy(busy = true, failed = false))
+        viewModelScope.launch { replaceRow(MeasuresLogic.write(c, row, on, interval)) }
+    }
+
     /** call once when the screen first shows: the twin first, then the picker (or the notice without the permission). */
     fun start() {
         if (started) return
@@ -354,14 +417,15 @@ class AppViewModel(
         val shown = if (target is Target.Twin && candidate is TwinSocketLink) Target.Twin(candidate.url ?: "") else target
         // a picked device other than the app's own is gated on its own capabilities, so no command it does not offer is sent
         val caps = if (device != null && device != config.device) capabilitiesOf(device) else capabilities
-        attach(clients.create(candidate, device), candidate, shown, caps)
+        attach(clients.create(candidate, device), candidate, shown, caps, device ?: config.device)
         return true
     }
 
-    private suspend fun attach(c: DeviceClient, l: Link?, target: Target, caps: DeviceCapabilities = capabilities) {
+    private suspend fun attach(c: DeviceClient, l: Link?, target: Target, caps: DeviceCapabilities = capabilities, deviceId: String = config.device) {
         client = c
         link = l
         active = caps
+        activeDevice = deviceId
         // a real device's name here is the picker's friendly name, never the advertised one
         _ui.update {
             it.copy(gated = FeatureNeeds.gate(config.features, caps), connectedName = (target as? Target.Real)?.name)
@@ -380,6 +444,8 @@ class AppViewModel(
         }
         l?.let { watchJobs += viewModelScope.launch { it.failures.collect { reason -> log("link lost: $reason"); onLost() } } }
         startFeatures(c)
+        // the measurements screen is open while the device changed: list and read again for the new one
+        if (measuresOpen) loadMeasures()
     }
 
     /** the link dropped for good: a real device falls back to the twin; the twin is tried a few times. */
@@ -478,6 +544,9 @@ class AppViewModel(
     private suspend fun teardown() {
         watchJobs.forEach { it.cancel() }
         watchJobs.clear()
+        measuresJob?.cancel()
+        measuresJob = null
+        if (measuresOpen) _measures.value = MeasuresUi()
         workoutJob?.cancel()
         workoutJob = null
         val c = client

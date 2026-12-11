@@ -371,7 +371,7 @@ export const PLATFORM_SPECS = {
       {
         "name": "set_time",
         "id": 1,
-        "summary": "Set the device clock. The answer lists which features the device supports.",
+        "summary": "Set the device clock. The answer lists which features the device supports (measures, settings, screen and other extras).",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -525,13 +525,42 @@ export const PLATFORM_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 1 == 1); Android guide p.4"
             },
             {
+              "name": "supports_plate",
+              "offset": 2,
+              "type": "bool",
+              "description": "The device supports watch faces. Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "supports_menstruation",
+              "offset": 3,
+              "type": "bool",
+              "description": "The device supports the menstrual cycle settings (menstruation_settings). Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_1",
               "offset": 4,
               "type": "flags",
               "bits": {
-                "1": "supports_spo2"
+                "0": "supports_custom_wallpaper",
+                "1": "supports_spo2",
+                "2": "supports_blood_pressure",
+                "3": "supports_fatigue",
+                "4": "supports_one_key_check",
+                "5": "supports_weather",
+                "6": "supports_wechat",
+                "7": "supports_avatar"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 1 (supports_spo2) is the one with the vendor's own parser. The other bits are named by the community API notes; the vendor Android guide lists the same flags by name in the same order. Bit 3 is commented as fatigue in the vendor guide and its meaning is unclear. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -539,7 +568,31 @@ export const PLATFORM_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02); Android guide p.4 names the other flags"
+            },
+            {
+              "name": "screen_width",
+              "offset": 5,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen width. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "screen_height",
+              "offset": 7,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen height. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
             },
             {
               "name": "new_sleep_protocol",
@@ -555,13 +608,77 @@ export const PLATFORM_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 9 == 1); Android guide p.11 (sleep format follows this flag)"
             },
             {
+              "name": "max_watch_face",
+              "offset": 10,
+              "type": "u8",
+              "description": "How many watch faces the device holds.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "feature_flags_2",
+              "offset": 11,
+              "type": "flags",
+              "bits": {
+                "0": "supports_contacts",
+                "1": "supports_lyrics",
+                "2": "supports_album",
+                "3": "supports_gps",
+                "4": "supports_music_files"
+              },
+              "description": "Named by the community API notes. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "feature_flags_3",
+              "offset": 12,
+              "type": "flags",
+              "bits": {
+                "0": "supports_manual_heart_rate",
+                "1": "supports_ecard",
+                "2": "supports_location",
+                "4": "supports_music",
+                "5": "supports_rtk_mcu",
+                "6": "supports_ebook",
+                "7": "supports_blood_sugar"
+              },
+              "description": "Named by the community API notes; bit 5 (supports_rtk_mcu) is unclear. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "max_contacts",
+              "offset": 13,
+              "type": "u8",
+              "description": "How many contacts the device holds: 0 means 20, any other value times 10.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_4",
               "offset": 14,
               "type": "flags",
               "bits": {
+                "1": "supports_blood_pressure_settings",
+                "2": "supports_4g",
+                "3": "supports_navigation_picture",
+                "4": "supports_stress",
                 "5": "supports_hrv"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 5 (supports_hrv) is the one with the vendor's own parser. The other bits are named by the community API notes. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -569,7 +686,7 @@ export const PLATFORM_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20); Android guide p.4 names the other flags"
             }
           ]
         },
@@ -597,7 +714,7 @@ export const PLATFORM_SPECS = {
           },
           {
             "when": "answer seen on real devices",
-            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. The community API notes call command 0x2F \"package length\" (see the gaps); what its payload means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
             "value": 47,
             "confidence": "unknown",
             "source": [
@@ -739,6 +856,7 @@ export const PLATFORM_SPECS = {
         "name": "reboot",
         "id": 8,
         "summary": "Restart (or power off) the device. No answer; the link drops.",
+        "changes_device": true,
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -796,7 +914,7 @@ export const PLATFORM_SPECS = {
       {
         "name": "realtime_start",
         "id": 105,
-        "summary": "Start, pause, continue or stop a live measurement (heart rate, SpO2 or HRV). While running, the device keeps sending answers with the latest value.",
+        "summary": "Start, pause, continue or stop a live measurement (heart rate, blood pressure, SpO2, fatigue, health check, ECG, stress, blood sugar or HRV). While running, the device keeps sending answers with the latest value. Blood pressure, blood sugar, SpO2, HRV and stress values are estimates, not medical readings.",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -806,10 +924,16 @@ export const PLATFORM_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
-              "description": "Other values exist for features outside this spec.",
+              "description": "Heart rate, SpO2 and HRV are in the vendor's measurement request constants. The other types come from the community API notes and the community client; the layout of their answers is not documented (see the edge cases). Other values may exist.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -817,7 +941,7 @@ export const PLATFORM_SPECS = {
                 "vendor-sdk-android-code",
                 "vendor-sdk-android"
               ],
-              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10); Android guide p.22"
+              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10); Android guide p.22; the other types are named by the community sources"
             },
             {
               "name": "action",
@@ -854,7 +978,13 @@ export const PLATFORM_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
               "confidence": "vendor-doc",
@@ -893,7 +1023,7 @@ export const PLATFORM_SPECS = {
               "name": "value",
               "offset": 3,
               "type": "u8",
-              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet.",
+              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet. The layout of this value for the other data types (blood pressure, fatigue, health check, ECG, stress, blood sugar) is not documented; see the edge cases.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -990,6 +1120,15 @@ export const PLATFORM_SPECS = {
             "source": [
               "hardware-day-sessions"
             ]
+          },
+          {
+            "when": "data types beyond heart rate, SpO2 and HRV",
+            "behaviour": "The answer's value byte is documented only for heart rate and SpO2. For blood pressure, fatigue, health check, ECG, stress and blood sugar the layout is not known. The twin answers stress with a value from 0 to 100 (illustrative) and answers blood pressure, blood sugar, ECG, fatigue and health check with error_code 2 (temporary_error) and value 0.",
+            "confidence": "unknown",
+            "source": [
+              "community-client",
+              "community-api-notes"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -1016,7 +1155,13 @@ export const PLATFORM_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
               "confidence": "vendor-doc",
@@ -2263,6 +2408,1517 @@ export const PLATFORM_SPECS = {
         "vendor_ref": "Android SDK constants (HRV id 0x39), HRV request, HRV answer parser; Android guide p.15; iOS SDK command-builder header and iOS guide §3.42 (rings only)"
       },
       {
+        "name": "spo2_settings",
+        "id": 44,
+        "summary": "Read or change automatic SpO2 measurement (on or off). An SpO2 value is an estimate, not a medical reading.",
+        "description": "Same layout as the other settings commands: byte 1 is the action (1 read, 2 write), the payload follows. The vendor Android guide also describes an interval form of this setting; its bytes are not documented anywhere in hand, so no interval is modelled (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. Gadgetbridge writes 1 for on and 0 for off; the API notes call the field isEnabled without values. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D",
+            "response": [
+              "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+            ],
+            "note": "The answer (automatic SpO2 on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (an SpO2 setting with on or off, and an interval variant whose bytes are not documented)"
+      },
+      {
+        "name": "stress_settings",
+        "id": 54,
+        "summary": "Read or change automatic stress measurement (on or off). A stress value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The community API notes call this command \"pressure\". The vendor Android guide describes on or off only.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38"
+            ],
+            "note": "The answer (automatic stress on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (a stress setting, on or off only)"
+      },
+      {
+        "name": "hrv_settings",
+        "id": 56,
+        "summary": "Read or change automatic HRV measurement (on or off). An HRV value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The vendor iOS SDK marks it as ring only and has an interval flag whose bytes are not documented (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "response": [
+              "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A"
+            ],
+            "note": "The answer (automatic HRV on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "command id",
+            "behaviour": "Gadgetbridge uses 0x38. The community API notes disagree with themselves: the heading of the HRV section says 56 (0x38), the struct below it says 54 (0x36, the stress setting's id). 0x38 is used here until a real unit settles it.",
+            "value": 56,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (HRV setting, on or off, ring only; an interval flag without bytes)"
+      },
+      {
+        "name": "stress_history",
+        "id": 55,
+        "summary": "Read the stress log for one day, one value every 30 minutes, spread over several packets. Stress values are estimates, not medical readings.",
+        "description": "Answers like hrv_history. The vendor iOS SDK marks stress history as ring only and keeps 7 days. The scale of the values is not settled (see the values field).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "index",
+              "offset": 1,
+              "type": "u8",
+              "const": 0,
+              "description": "Gadgetbridge sends the id only; the community API notes call byte 1 an index and send 0 when asking.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "packets": [
+            {
+              "kind": "no_data",
+              "match": {
+                "offset": 1,
+                "equals": 255
+              },
+              "fields": [],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "header",
+              "match": {
+                "offset": 1,
+                "equals": 0
+              },
+              "fields": [
+                {
+                  "name": "total_size",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "Total packets including this header.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "interval",
+                  "offset": 3,
+                  "type": "u8",
+                  "unit": "min",
+                  "description": "Minutes between values (30, as in Gadgetbridge); the vendor Android guide says one point per half hour.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (stress history: one point per half hour)"
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "first_values",
+              "match": {
+                "offset": 1,
+                "equals": 1
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "start_offset",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "A start offset according to the community API notes; Gadgetbridge does not read it.",
+                  "confidence": "community",
+                  "source": [
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 3,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 12,
+                  "description": "Stress level, 0 means no reading. The scale is not settled: Gadgetbridge stores the raw byte, the vendor Android guide divides by 10 for display, and the vendor iOS SDK documents live stress as 0 to 100. Applies to the values packets too.",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android",
+                    "vendor-sdk-ios"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "values",
+              "match": {
+                "default": true
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 2,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 13,
+                  "description": "13 values from byte 2 (Gadgetbridge). The community API notes say an offset at byte 2 and 12 values from byte 3; the Gadgetbridge reading is used here. The scale is not settled (see first_values).",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ],
+          "multi_packet": {
+            "mode": "sequence",
+            "description": "Either one no_data packet, or a header (index 0), a first_values packet (index 1) and values packets (index 2 and up), like hrv_history. The answer is complete when packet_index reaches total_size - 1.",
+            "index_field": "values.packet_index",
+            "count_field": "header.total_size",
+            "end_condition": "packet_index == packet_count - 1",
+            "confidence": "community",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        },
+        "examples": [
+          {
+            "name": "today",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          },
+          {
+            "name": "no data",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36"
+            ],
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "values packet layout",
+            "behaviour": "Gadgetbridge reads 13 values from byte 2 of a values packet; the community API notes read an offset at byte 2 and 12 values from byte 3. The twin sends the Gadgetbridge layout.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (stress history, one point per half hour, shown value is the raw byte divided by 10); iOS SDK command-builder header (stress history, ring only, 7 days)"
+      },
+      {
+        "name": "goals",
+        "id": 33,
+        "summary": "Read or change the daily goals (steps, calories, distance, exercise minutes, sleep minutes).",
+        "description": "Byte 1 is the action (1 read, 2 write); the goals follow at the offsets below. In a read request the goal fields are zero. Gadgetbridge only reads this setting. No source states the byte order of the multi-byte goals: little-endian is assumed, like the rest of the channel, and every multi-byte field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "description": "Daily step goal. Byte order not stated by any source; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "description": "Daily calorie goal in small calories: the vendor Android guide says to write kilocalories times 1000; the vendor iOS SDK says calories. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "description": "Daily distance goal. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write 8000 steps, 300 kcal, 5000 m, 30 min, 480 min",
+            "request": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+            "response": [
+              "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+            ],
+            "note": "The answer echoes the stored goals; the little-endian byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "byte order of the goals",
+            "behaviour": "No source states it. The twin writes and reads the multi-byte goals little-endian. A capture from a real unit settles it.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (goals, calorie goal times 1000); iOS SDK command-builder header (goals)"
+      },
+      {
+        "name": "user_profile",
+        "id": 10,
+        "summary": "Read or change the wearer's profile (time format, units, sex, age, height, weight). The device uses it to compute calories.",
+        "description": "Byte 1 is the action (1 read, 2 write). Gadgetbridge only writes this command, so the answer layout is assumed to echo the request; every response field is therefore marked unknown. The vendor guides say the calories on the device use this profile.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "description": "0 is the 24-hour format (Gadgetbridge comment, vendor Android guide).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.31 (time format, 0 = 24-hour)"
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "description": "0 male and 1 female are agreed by Gadgetbridge and the vendor iOS SDK; 2 is from Gadgetbridge only.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sex, 0 male 1 female)"
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "description": "Reserved, 0.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "description": "Listed as open in the community API notes; the meaning is not known.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "write 24h, metric, other, 30 years, 170 cm, 65 kg",
+            "request": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+            "response": [
+              "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+            ],
+            "note": "The answer echoes the stored profile; that the device echoes it is an assumption.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "read",
+            "request": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "answer layout",
+            "behaviour": "Gadgetbridge only writes this command and reads no answer. The twin answers with the stored profile in the request's layout. What a real unit sends is not known.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide p.31 (user information, time format); iOS SDK command-builder header (user profile)"
+      },
+      {
+        "name": "today_summary",
+        "id": 72,
+        "summary": "Read today's totals as kept by the device: steps, running steps, calories, distance and active time.",
+        "description": "The id and the answer offsets come from the community API notes. The vendor Android guide has a \"get today's steps\" request and names a sleep duration field that the notes do not place (see the gaps). No source states the byte order: big-endian is assumed, like the totals of the live_activity report, and every field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": []
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "total_steps",
+              "offset": 1,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "running_steps",
+              "offset": 4,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 7,
+              "type": "u24",
+              "endian": "big",
+              "unit": "cal",
+              "description": "Unit and scale are not settled, as for the other calorie fields.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "distance",
+              "offset": 10,
+              "type": "u24",
+              "endian": "big",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "activity_seconds",
+              "offset": 13,
+              "type": "u16",
+              "endian": "big",
+              "unit": "s",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48",
+            "response": [
+              "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7"
+            ],
+            "note": "The answer (1234 steps, none running, 900 m, 1800 s) is illustrative; the byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "request form",
+            "behaviour": "The community API notes do not show the request, and the vendor Android guide has a \"get today's steps\" key request. The twin takes an id-only request.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "vendor-sdk-android"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.11 (get today's steps request)"
+      },
+      {
+        "name": "menstruation_settings",
+        "id": 43,
+        "summary": "Read or change the menstrual cycle settings. Sensitive personal data; off by default in apps.",
+        "description": "Every field name and offset comes from the community API notes, which say the names are guesses and untested, so every field is marked unknown. The vendor iOS SDK documents the same items (period 6 days by default, cycle 28 days by default, a reminder 1 to 3 days before). The twin stores and echoes the values and writes them nowhere but its packet log.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 6 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, period length)"
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 28 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, cycle length)"
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "description": "Days before; the vendor iOS SDK allows 1 to 3.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, reminder days)"
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+            "response": [
+              "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+            ],
+            "note": "The answer echoes the stored values; that the device echoes them is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "names are guesses",
+            "behaviour": "The community API notes say the field names are guesses and untested. Treat every field of this command as unconfirmed.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "unknown",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (menstrual settings)"
+      },
+      {
+        "name": "factory_reset",
+        "id": 255,
+        "summary": "Restore the device's factory settings. Changes the device, use with caution. No answer.",
+        "description": "The vendor guides say \"restore factory settings, use with caution\". Sending it changes the device for good, so the CLI and the MCP server refuse to send it unless the caller confirms.",
+        "changes_device": true,
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "magic_1",
+              "offset": 1,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "magic_2",
+              "offset": 2,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "none": true,
+          "confidence": "community",
+          "source": [
+            "community-gadgetbridge"
+          ]
+        },
+        "examples": [
+          {
+            "name": "factory reset",
+            "request": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "what the twin does",
+            "behaviour": "The twin resets its own state (settings, history, clock offset) and drops the link, like a reboot. A real unit's behaviour after the reset is not documented.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide and iOS guide (restore factory settings, use with caution)"
+      },
+      {
         "name": "sleep_history",
         "id": 188,
         "subcommand": {
@@ -2659,7 +4315,7 @@ export const PLATFORM_SPECS = {
       {
         "name": "device_report",
         "id": 115,
-        "summary": "The device reports an event on its own: battery change, live activity totals, or that new history is ready to read. The second byte says which kind.",
+        "summary": "The device reports an event on its own: battery change, live activity totals, a button or tap event, or that new history is ready to read. The second byte says which kind.",
         "direction": "device-to-app",
         "response": {
           "packets": [
@@ -2863,10 +4519,142 @@ export const PLATFORM_SPECS = {
               "source": [
                 "hardware-day-sessions"
               ]
+            },
+            {
+              "kind": "new_blood_pressure_data",
+              "match": {
+                "offset": 1,
+                "equals": 2
+              },
+              "description": "The device has new blood pressure data ready (an estimate, not a medical reading). Payload not documented; the report type number is the least settled of this list.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "sleep",
+              "match": {
+                "offset": 1,
+                "equals": 6
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, sleep 0x06)"
+            },
+            {
+              "kind": "new_sport_record",
+              "match": {
+                "offset": 1,
+                "equals": 7
+              },
+              "description": "The device has a new workout record ready. Payload not documented; the report type number is not settled.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "tap_count",
+              "match": {
+                "offset": 1,
+                "equals": 37
+              },
+              "description": "A tap counter report; the count is 4 bytes, big-endian.",
+              "fields": [
+                {
+                  "name": "count",
+                  "offset": 2,
+                  "type": "u32",
+                  "endian": "big",
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (tap count report: bytes 2 to 5, big-endian by the guide's helper)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide (tap count report, type 0x25)"
+            },
+            {
+              "kind": "stress",
+              "match": {
+                "offset": 1,
+                "equals": 44
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, stress 0x2C)"
+            },
+            {
+              "kind": "button_event",
+              "match": {
+                "offset": 1,
+                "equals": 45
+              },
+              "description": "A button or touch event on the device.",
+              "fields": [
+                {
+                  "name": "event",
+                  "offset": 2,
+                  "type": "enum",
+                  "values": {
+                    "0": "none",
+                    "1": "decline",
+                    "2": "slide_up",
+                    "3": "single",
+                    "4": "long_press"
+                  },
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide p.26-27 (button event report, byte 2)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.26-27 (button event report, type 0x2D)"
             }
           ]
         },
         "examples": [
+          {
+            "name": "button event, single press",
+            "response": [
+              "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
+          {
+            "name": "tap count 5",
+            "response": [
+              "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
           {
             "name": "battery 80 percent, charging",
             "response": [
@@ -2959,6 +4747,79 @@ export const PLATFORM_SPECS = {
           "vendor-sdk-android"
         ],
         "vendor_ref": "Android SDK big-data handler (sleep, SpO2 and temperature sync variants); iOS SDK command-builder header (sleep protocol versions); iOS SDK enum header (big-data enum)"
+      },
+      {
+        "topic": "interval forms of the SpO2 and HRV settings",
+        "missing": "The vendor guides describe an interval variant of the SpO2 setting and an interval flag on the HRV setting. Their bytes are not documented in anything in hand, so spo2_settings and hrv_settings model on or off only.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "temperature, blood sugar, lipids and uric acid settings",
+        "missing": "The vendor material has one settings command shared by blood sugar (type 0), lipids (1), uric acid (2) and body temperature (3), with an on or off switch and an interval; its id is believed to be 0x3A, and its bytes are not in hand. None of these measures has a settings command in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "blood pressure schedule",
+        "missing": "A blood pressure measurement schedule exists (command 0x0C, a 4-byte time range). Its layout is not known.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "device-level actions without bytes",
+        "missing": "Wearing calibration (0xA1; the bytes were not read), shutdown (a separate vendor call), close Bluetooth, and firmware update (DFU). None is in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "sedentary, drink and alarm reminders",
+        "missing": "Sedentary data and reminder (0x25 and 0x26 in the community API notes), a drink reminder (0x27) and alarms (0x24, 0x28). Not in this spec. Note that 0x25 is also a device report kind (tap_count) and a big-data id (temperature_history on the ring); the ids belong to different channels.",
+        "source": [
+          "community-api-notes"
+        ]
+      },
+      {
+        "topic": "other phone-to-device settings",
+        "missing": "Do not disturb (0x06), weather (0x1A), units (0x19), camera (0x02) and the device's camera events, phone info (0x04), find phone (0x22), message notifications and music. Not in this spec.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "packet length 0x2F",
+        "missing": "The community API notes call command 0x2F \"package length\". Real devices sent a 0x2F packet right after set_time (see the set_time edge cases); the meaning of its payload is not known and the command is not in this spec.",
+        "source": [
+          "community-api-notes",
+          "hardware-day-sessions"
+        ]
+      },
+      {
+        "topic": "workouts",
+        "missing": "Workout records and starting a sport from the app (ring). The vendor iOS SDK lists 180 sport types and the Android guide 24 the app may start; the live sport report is 0x78. None of it is in this spec.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "raw PPG and menstruation history",
+        "missing": "Raw PPG data has no documented bytes in hand, and no source documents a menstruation history. Live ECG is a data type of realtime_start whose answer layout is not documented.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ]
       }
     ]
   },
@@ -2971,7 +4832,7 @@ export const DEVICE_SPECS = {
     "kind": "device",
     "id": "band-qc-01",
     "name": "Screenless activity tracker",
-    "summary": "Screenless wellness band: heart rate, HRV, SpO2, temperature, steps, sleep, battery and time sync over Bluetooth LE. Wellness only.",
+    "summary": "Screenless band: heart rate, HRV, SpO2, stress, temperature, steps, sleep, battery, goals, profile and time sync over Bluetooth LE, and the further measures its maker documents (blood pressure, blood sugar, ECG), which are estimates, not medical readings, and off by default in apps. A wellness device: no diagnosis, no medical claims.",
     "sources": {
       "community-client": {
         "kind": "community",
@@ -3358,7 +5219,7 @@ export const DEVICE_SPECS = {
       {
         "name": "set_time",
         "id": 1,
-        "summary": "Set the device clock. The answer lists which features the device supports.",
+        "summary": "Set the device clock. The answer lists which features the device supports (measures, settings, screen and other extras).",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -3512,13 +5373,42 @@ export const DEVICE_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 1 == 1); Android guide p.4"
             },
             {
+              "name": "supports_plate",
+              "offset": 2,
+              "type": "bool",
+              "description": "The device supports watch faces. Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "supports_menstruation",
+              "offset": 3,
+              "type": "bool",
+              "description": "The device supports the menstrual cycle settings (menstruation_settings). Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_1",
               "offset": 4,
               "type": "flags",
               "bits": {
-                "1": "supports_spo2"
+                "0": "supports_custom_wallpaper",
+                "1": "supports_spo2",
+                "2": "supports_blood_pressure",
+                "3": "supports_fatigue",
+                "4": "supports_one_key_check",
+                "5": "supports_weather",
+                "6": "supports_wechat",
+                "7": "supports_avatar"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 1 (supports_spo2) is the one with the vendor's own parser. The other bits are named by the community API notes; the vendor Android guide lists the same flags by name in the same order. Bit 3 is commented as fatigue in the vendor guide and its meaning is unclear. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -3526,7 +5416,31 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02); Android guide p.4 names the other flags"
+            },
+            {
+              "name": "screen_width",
+              "offset": 5,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen width. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "screen_height",
+              "offset": 7,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen height. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
             },
             {
               "name": "new_sleep_protocol",
@@ -3542,13 +5456,77 @@ export const DEVICE_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 9 == 1); Android guide p.11 (sleep format follows this flag)"
             },
             {
+              "name": "max_watch_face",
+              "offset": 10,
+              "type": "u8",
+              "description": "How many watch faces the device holds.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "feature_flags_2",
+              "offset": 11,
+              "type": "flags",
+              "bits": {
+                "0": "supports_contacts",
+                "1": "supports_lyrics",
+                "2": "supports_album",
+                "3": "supports_gps",
+                "4": "supports_music_files"
+              },
+              "description": "Named by the community API notes. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "feature_flags_3",
+              "offset": 12,
+              "type": "flags",
+              "bits": {
+                "0": "supports_manual_heart_rate",
+                "1": "supports_ecard",
+                "2": "supports_location",
+                "4": "supports_music",
+                "5": "supports_rtk_mcu",
+                "6": "supports_ebook",
+                "7": "supports_blood_sugar"
+              },
+              "description": "Named by the community API notes; bit 5 (supports_rtk_mcu) is unclear. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "max_contacts",
+              "offset": 13,
+              "type": "u8",
+              "description": "How many contacts the device holds: 0 means 20, any other value times 10.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_4",
               "offset": 14,
               "type": "flags",
               "bits": {
+                "1": "supports_blood_pressure_settings",
+                "2": "supports_4g",
+                "3": "supports_navigation_picture",
+                "4": "supports_stress",
                 "5": "supports_hrv"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 5 (supports_hrv) is the one with the vendor's own parser. The other bits are named by the community API notes. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -3556,7 +5534,7 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20); Android guide p.4 names the other flags"
             }
           ]
         },
@@ -3584,7 +5562,7 @@ export const DEVICE_SPECS = {
           },
           {
             "when": "answer seen on real devices",
-            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. The community API notes call command 0x2F \"package length\" (see the gaps); what its payload means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
             "value": 47,
             "confidence": "unknown",
             "source": [
@@ -3729,6 +5707,7 @@ export const DEVICE_SPECS = {
         "name": "reboot",
         "id": 8,
         "summary": "Restart (or power off) the device. No answer; the link drops.",
+        "changes_device": true,
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -3786,7 +5765,7 @@ export const DEVICE_SPECS = {
       {
         "name": "realtime_start",
         "id": 105,
-        "summary": "Start, pause, continue or stop a live measurement (heart rate, SpO2 or HRV). While running, the device keeps sending answers with the latest value.",
+        "summary": "Start, pause, continue or stop a live measurement (heart rate, blood pressure, SpO2, fatigue, health check, ECG, stress, blood sugar or HRV). While running, the device keeps sending answers with the latest value. Blood pressure, blood sugar, SpO2, HRV and stress values are estimates, not medical readings.",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -3796,10 +5775,16 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
-              "description": "Other values exist for features outside this spec.",
+              "description": "Heart rate, SpO2 and HRV are in the vendor's measurement request constants. The other types come from the community API notes and the community client; the layout of their answers is not documented (see the edge cases). Other values may exist.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -3807,7 +5792,7 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android-code",
                 "vendor-sdk-android"
               ],
-              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10); Android guide p.22"
+              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10); Android guide p.22; the other types are named by the community sources"
             },
             {
               "name": "action",
@@ -3844,7 +5829,13 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
               "confidence": "vendor-doc",
@@ -3883,7 +5874,7 @@ export const DEVICE_SPECS = {
               "name": "value",
               "offset": 3,
               "type": "u8",
-              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet.",
+              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet. The layout of this value for the other data types (blood pressure, fatigue, health check, ECG, stress, blood sugar) is not documented; see the edge cases.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -3980,6 +5971,15 @@ export const DEVICE_SPECS = {
             "source": [
               "hardware-day-sessions"
             ]
+          },
+          {
+            "when": "data types beyond heart rate, SpO2 and HRV",
+            "behaviour": "The answer's value byte is documented only for heart rate and SpO2. For blood pressure, fatigue, health check, ECG, stress and blood sugar the layout is not known. The twin answers stress with a value from 0 to 100 (illustrative) and answers blood pressure, blood sugar, ECG, fatigue and health check with error_code 2 (temporary_error) and value 0.",
+            "confidence": "unknown",
+            "source": [
+              "community-client",
+              "community-api-notes"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -4006,7 +6006,13 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv"
               },
               "confidence": "vendor-doc",
@@ -5274,6 +7280,1517 @@ export const DEVICE_SPECS = {
         "vendor_ref": "Android SDK constants (HRV id 0x39), HRV request, HRV answer parser; Android guide p.15; iOS SDK command-builder header and iOS guide §3.42 (rings only)"
       },
       {
+        "name": "spo2_settings",
+        "id": 44,
+        "summary": "Read or change automatic SpO2 measurement (on or off). An SpO2 value is an estimate, not a medical reading.",
+        "description": "Same layout as the other settings commands: byte 1 is the action (1 read, 2 write), the payload follows. The vendor Android guide also describes an interval form of this setting; its bytes are not documented anywhere in hand, so no interval is modelled (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. Gadgetbridge writes 1 for on and 0 for off; the API notes call the field isEnabled without values. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D",
+            "response": [
+              "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+            ],
+            "note": "The answer (automatic SpO2 on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (an SpO2 setting with on or off, and an interval variant whose bytes are not documented)"
+      },
+      {
+        "name": "stress_settings",
+        "id": 54,
+        "summary": "Read or change automatic stress measurement (on or off). A stress value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The community API notes call this command \"pressure\". The vendor Android guide describes on or off only.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38"
+            ],
+            "note": "The answer (automatic stress on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (a stress setting, on or off only)"
+      },
+      {
+        "name": "hrv_settings",
+        "id": 56,
+        "summary": "Read or change automatic HRV measurement (on or off). An HRV value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The vendor iOS SDK marks it as ring only and has an interval flag whose bytes are not documented (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "response": [
+              "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A"
+            ],
+            "note": "The answer (automatic HRV on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "command id",
+            "behaviour": "Gadgetbridge uses 0x38. The community API notes disagree with themselves: the heading of the HRV section says 56 (0x38), the struct below it says 54 (0x36, the stress setting's id). 0x38 is used here until a real unit settles it.",
+            "value": 56,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (HRV setting, on or off, ring only; an interval flag without bytes)"
+      },
+      {
+        "name": "stress_history",
+        "id": 55,
+        "summary": "Read the stress log for one day, one value every 30 minutes, spread over several packets. Stress values are estimates, not medical readings.",
+        "description": "Answers like hrv_history. The vendor iOS SDK marks stress history as ring only and keeps 7 days. The scale of the values is not settled (see the values field).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "index",
+              "offset": 1,
+              "type": "u8",
+              "const": 0,
+              "description": "Gadgetbridge sends the id only; the community API notes call byte 1 an index and send 0 when asking.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "packets": [
+            {
+              "kind": "no_data",
+              "match": {
+                "offset": 1,
+                "equals": 255
+              },
+              "fields": [],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "header",
+              "match": {
+                "offset": 1,
+                "equals": 0
+              },
+              "fields": [
+                {
+                  "name": "total_size",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "Total packets including this header.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "interval",
+                  "offset": 3,
+                  "type": "u8",
+                  "unit": "min",
+                  "description": "Minutes between values (30, as in Gadgetbridge); the vendor Android guide says one point per half hour.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (stress history: one point per half hour)"
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "first_values",
+              "match": {
+                "offset": 1,
+                "equals": 1
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "start_offset",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "A start offset according to the community API notes; Gadgetbridge does not read it.",
+                  "confidence": "community",
+                  "source": [
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 3,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 12,
+                  "description": "Stress level, 0 means no reading. The scale is not settled: Gadgetbridge stores the raw byte, the vendor Android guide divides by 10 for display, and the vendor iOS SDK documents live stress as 0 to 100. Applies to the values packets too.",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android",
+                    "vendor-sdk-ios"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "values",
+              "match": {
+                "default": true
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 2,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 13,
+                  "description": "13 values from byte 2 (Gadgetbridge). The community API notes say an offset at byte 2 and 12 values from byte 3; the Gadgetbridge reading is used here. The scale is not settled (see first_values).",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ],
+          "multi_packet": {
+            "mode": "sequence",
+            "description": "Either one no_data packet, or a header (index 0), a first_values packet (index 1) and values packets (index 2 and up), like hrv_history. The answer is complete when packet_index reaches total_size - 1.",
+            "index_field": "values.packet_index",
+            "count_field": "header.total_size",
+            "end_condition": "packet_index == packet_count - 1",
+            "confidence": "community",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        },
+        "examples": [
+          {
+            "name": "today",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          },
+          {
+            "name": "no data",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36"
+            ],
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "values packet layout",
+            "behaviour": "Gadgetbridge reads 13 values from byte 2 of a values packet; the community API notes read an offset at byte 2 and 12 values from byte 3. The twin sends the Gadgetbridge layout.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (stress history, one point per half hour, shown value is the raw byte divided by 10); iOS SDK command-builder header (stress history, ring only, 7 days)"
+      },
+      {
+        "name": "goals",
+        "id": 33,
+        "summary": "Read or change the daily goals (steps, calories, distance, exercise minutes, sleep minutes).",
+        "description": "Byte 1 is the action (1 read, 2 write); the goals follow at the offsets below. In a read request the goal fields are zero. Gadgetbridge only reads this setting. No source states the byte order of the multi-byte goals: little-endian is assumed, like the rest of the channel, and every multi-byte field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "description": "Daily step goal. Byte order not stated by any source; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "description": "Daily calorie goal in small calories: the vendor Android guide says to write kilocalories times 1000; the vendor iOS SDK says calories. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "description": "Daily distance goal. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write 8000 steps, 300 kcal, 5000 m, 30 min, 480 min",
+            "request": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+            "response": [
+              "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+            ],
+            "note": "The answer echoes the stored goals; the little-endian byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "byte order of the goals",
+            "behaviour": "No source states it. The twin writes and reads the multi-byte goals little-endian. A capture from a real unit settles it.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (goals, calorie goal times 1000); iOS SDK command-builder header (goals)"
+      },
+      {
+        "name": "user_profile",
+        "id": 10,
+        "summary": "Read or change the wearer's profile (time format, units, sex, age, height, weight). The device uses it to compute calories.",
+        "description": "Byte 1 is the action (1 read, 2 write). Gadgetbridge only writes this command, so the answer layout is assumed to echo the request; every response field is therefore marked unknown. The vendor guides say the calories on the device use this profile.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "description": "0 is the 24-hour format (Gadgetbridge comment, vendor Android guide).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.31 (time format, 0 = 24-hour)"
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "description": "0 male and 1 female are agreed by Gadgetbridge and the vendor iOS SDK; 2 is from Gadgetbridge only.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sex, 0 male 1 female)"
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "description": "Reserved, 0.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "description": "Listed as open in the community API notes; the meaning is not known.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "write 24h, metric, other, 30 years, 170 cm, 65 kg",
+            "request": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+            "response": [
+              "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+            ],
+            "note": "The answer echoes the stored profile; that the device echoes it is an assumption.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "read",
+            "request": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "answer layout",
+            "behaviour": "Gadgetbridge only writes this command and reads no answer. The twin answers with the stored profile in the request's layout. What a real unit sends is not known.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide p.31 (user information, time format); iOS SDK command-builder header (user profile)"
+      },
+      {
+        "name": "today_summary",
+        "id": 72,
+        "summary": "Read today's totals as kept by the device: steps, running steps, calories, distance and active time.",
+        "description": "The id and the answer offsets come from the community API notes. The vendor Android guide has a \"get today's steps\" request and names a sleep duration field that the notes do not place (see the gaps). No source states the byte order: big-endian is assumed, like the totals of the live_activity report, and every field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": []
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "total_steps",
+              "offset": 1,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "running_steps",
+              "offset": 4,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 7,
+              "type": "u24",
+              "endian": "big",
+              "unit": "cal",
+              "description": "Unit and scale are not settled, as for the other calorie fields.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "distance",
+              "offset": 10,
+              "type": "u24",
+              "endian": "big",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "activity_seconds",
+              "offset": 13,
+              "type": "u16",
+              "endian": "big",
+              "unit": "s",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48",
+            "response": [
+              "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7"
+            ],
+            "note": "The answer (1234 steps, none running, 900 m, 1800 s) is illustrative; the byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "request form",
+            "behaviour": "The community API notes do not show the request, and the vendor Android guide has a \"get today's steps\" key request. The twin takes an id-only request.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "vendor-sdk-android"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.11 (get today's steps request)"
+      },
+      {
+        "name": "menstruation_settings",
+        "id": 43,
+        "summary": "Read or change the menstrual cycle settings. Sensitive personal data; off by default in apps.",
+        "description": "Every field name and offset comes from the community API notes, which say the names are guesses and untested, so every field is marked unknown. The vendor iOS SDK documents the same items (period 6 days by default, cycle 28 days by default, a reminder 1 to 3 days before). The twin stores and echoes the values and writes them nowhere but its packet log.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 6 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, period length)"
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 28 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, cycle length)"
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "description": "Days before; the vendor iOS SDK allows 1 to 3.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, reminder days)"
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+            "response": [
+              "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+            ],
+            "note": "The answer echoes the stored values; that the device echoes them is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "names are guesses",
+            "behaviour": "The community API notes say the field names are guesses and untested. Treat every field of this command as unconfirmed.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "unknown",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (menstrual settings)"
+      },
+      {
+        "name": "factory_reset",
+        "id": 255,
+        "summary": "Restore the device's factory settings. Changes the device, use with caution. No answer.",
+        "description": "The vendor guides say \"restore factory settings, use with caution\". Sending it changes the device for good, so the CLI and the MCP server refuse to send it unless the caller confirms.",
+        "changes_device": true,
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "magic_1",
+              "offset": 1,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "magic_2",
+              "offset": 2,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "none": true,
+          "confidence": "community",
+          "source": [
+            "community-gadgetbridge"
+          ]
+        },
+        "examples": [
+          {
+            "name": "factory reset",
+            "request": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "what the twin does",
+            "behaviour": "The twin resets its own state (settings, history, clock offset) and drops the link, like a reboot. A real unit's behaviour after the reset is not documented.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide and iOS guide (restore factory settings, use with caution)"
+      },
+      {
         "name": "sleep_history",
         "id": 188,
         "subcommand": {
@@ -5672,7 +9189,7 @@ export const DEVICE_SPECS = {
       {
         "name": "device_report",
         "id": 115,
-        "summary": "The device reports an event on its own: battery change, live activity totals, or that new history is ready to read. The second byte says which kind.",
+        "summary": "The device reports an event on its own: battery change, live activity totals, a button or tap event, or that new history is ready to read. The second byte says which kind.",
         "direction": "device-to-app",
         "response": {
           "packets": [
@@ -5876,10 +9393,142 @@ export const DEVICE_SPECS = {
               "source": [
                 "hardware-day-sessions"
               ]
+            },
+            {
+              "kind": "new_blood_pressure_data",
+              "match": {
+                "offset": 1,
+                "equals": 2
+              },
+              "description": "The device has new blood pressure data ready (an estimate, not a medical reading). Payload not documented; the report type number is the least settled of this list.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "sleep",
+              "match": {
+                "offset": 1,
+                "equals": 6
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, sleep 0x06)"
+            },
+            {
+              "kind": "new_sport_record",
+              "match": {
+                "offset": 1,
+                "equals": 7
+              },
+              "description": "The device has a new workout record ready. Payload not documented; the report type number is not settled.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "tap_count",
+              "match": {
+                "offset": 1,
+                "equals": 37
+              },
+              "description": "A tap counter report; the count is 4 bytes, big-endian.",
+              "fields": [
+                {
+                  "name": "count",
+                  "offset": 2,
+                  "type": "u32",
+                  "endian": "big",
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (tap count report: bytes 2 to 5, big-endian by the guide's helper)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide (tap count report, type 0x25)"
+            },
+            {
+              "kind": "stress",
+              "match": {
+                "offset": 1,
+                "equals": 44
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, stress 0x2C)"
+            },
+            {
+              "kind": "button_event",
+              "match": {
+                "offset": 1,
+                "equals": 45
+              },
+              "description": "A button or touch event on the device.",
+              "fields": [
+                {
+                  "name": "event",
+                  "offset": 2,
+                  "type": "enum",
+                  "values": {
+                    "0": "none",
+                    "1": "decline",
+                    "2": "slide_up",
+                    "3": "single",
+                    "4": "long_press"
+                  },
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide p.26-27 (button event report, byte 2)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.26-27 (button event report, type 0x2D)"
             }
           ]
         },
         "examples": [
+          {
+            "name": "button event, single press",
+            "response": [
+              "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
+          {
+            "name": "tap count 5",
+            "response": [
+              "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
           {
             "name": "battery 80 percent, charging",
             "response": [
@@ -5974,6 +9623,79 @@ export const DEVICE_SPECS = {
         "vendor_ref": "Android SDK big-data handler (sleep, SpO2 and temperature sync variants); iOS SDK command-builder header (sleep protocol versions); iOS SDK enum header (big-data enum)"
       },
       {
+        "topic": "interval forms of the SpO2 and HRV settings",
+        "missing": "The vendor guides describe an interval variant of the SpO2 setting and an interval flag on the HRV setting. Their bytes are not documented in anything in hand, so spo2_settings and hrv_settings model on or off only.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "temperature, blood sugar, lipids and uric acid settings",
+        "missing": "The vendor material has one settings command shared by blood sugar (type 0), lipids (1), uric acid (2) and body temperature (3), with an on or off switch and an interval; its id is believed to be 0x3A, and its bytes are not in hand. None of these measures has a settings command in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "blood pressure schedule",
+        "missing": "A blood pressure measurement schedule exists (command 0x0C, a 4-byte time range). Its layout is not known.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "device-level actions without bytes",
+        "missing": "Wearing calibration (0xA1; the bytes were not read), shutdown (a separate vendor call), close Bluetooth, and firmware update (DFU). None is in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "sedentary, drink and alarm reminders",
+        "missing": "Sedentary data and reminder (0x25 and 0x26 in the community API notes), a drink reminder (0x27) and alarms (0x24, 0x28). Not in this spec. Note that 0x25 is also a device report kind (tap_count) and a big-data id (temperature_history on the ring); the ids belong to different channels.",
+        "source": [
+          "community-api-notes"
+        ]
+      },
+      {
+        "topic": "other phone-to-device settings",
+        "missing": "Do not disturb (0x06), weather (0x1A), units (0x19), camera (0x02) and the device's camera events, phone info (0x04), find phone (0x22), message notifications and music. Not in this spec.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "packet length 0x2F",
+        "missing": "The community API notes call command 0x2F \"package length\". Real devices sent a 0x2F packet right after set_time (see the set_time edge cases); the meaning of its payload is not known and the command is not in this spec.",
+        "source": [
+          "community-api-notes",
+          "hardware-day-sessions"
+        ]
+      },
+      {
+        "topic": "workouts",
+        "missing": "Workout records and starting a sport from the app (ring). The vendor iOS SDK lists 180 sport types and the Android guide 24 the app may start; the live sport report is 0x78. None of it is in this spec.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "raw PPG and menstruation history",
+        "missing": "Raw PPG data has no documented bytes in hand, and no source documents a menstruation history. Live ECG is a data type of realtime_start whose answer layout is not documented.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
         "topic": "temperature",
         "missing": "No source gives the bytes of a live temperature reading, and nothing here is wired up yet. What the vendor SDKs add: a live measurement may use data types for body temperature on the 0x69 command (numbers not confirmed); an interval temperature list is big-data id 0x74 with values in hundredths of a degree; a sample app reads a \"measured temperature\" device report 0x3B as hundredths, while the Android guide says tenths for manual readings. Device report 0x05 means \"temperature changed today\"; its payload is unknown. Needs a real-band capture.",
         "source": [
@@ -6029,6 +9751,10 @@ export const DEVICE_SPECS = {
       "heart-rate",
       "hrv",
       "spo2",
+      "stress",
+      "goals",
+      "user-profile",
+      "menstruation",
       "steps",
       "sleep",
       "temperature"
@@ -6212,7 +9938,7 @@ export const DEVICE_SPECS = {
     "kind": "device",
     "id": "ring-qc-01",
     "name": "Smart ring",
-    "summary": "Wellness smart ring: heart rate, HRV, SpO2, skin temperature, steps, sleep, battery and time sync over Bluetooth LE, plus touch and gesture control. Wellness only.",
+    "summary": "Smart ring: heart rate, HRV, SpO2, stress, skin temperature, steps, sleep, battery, goals, profile and time sync over Bluetooth LE, plus touch and gesture control, and the further measures its maker documents (blood pressure, blood sugar, ECG), which are estimates, not medical readings, and off by default in apps. A wellness device: no diagnosis, no medical claims.",
     "sources": {
       "community-client": {
         "kind": "community",
@@ -6589,7 +10315,7 @@ export const DEVICE_SPECS = {
       {
         "name": "set_time",
         "id": 1,
-        "summary": "Set the device clock. The answer lists which features the device supports.",
+        "summary": "Set the device clock. The answer lists which features the device supports (measures, settings, screen and other extras).",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -6743,13 +10469,42 @@ export const DEVICE_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 1 == 1); Android guide p.4"
             },
             {
+              "name": "supports_plate",
+              "offset": 2,
+              "type": "bool",
+              "description": "The device supports watch faces. Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "supports_menstruation",
+              "offset": 3,
+              "type": "bool",
+              "description": "The device supports the menstrual cycle settings (menstruation_settings). Named by the community API notes.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_1",
               "offset": 4,
               "type": "flags",
               "bits": {
-                "1": "supports_spo2"
+                "0": "supports_custom_wallpaper",
+                "1": "supports_spo2",
+                "2": "supports_blood_pressure",
+                "3": "supports_fatigue",
+                "4": "supports_one_key_check",
+                "5": "supports_weather",
+                "6": "supports_wechat",
+                "7": "supports_avatar"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 1 (supports_spo2) is the one with the vendor's own parser. The other bits are named by the community API notes; the vendor Android guide lists the same flags by name in the same order. Bit 3 is commented as fatigue in the vendor guide and its meaning is unclear. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -6757,7 +10512,31 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 4 AND 0x02); Android guide p.4 names the other flags"
+            },
+            {
+              "name": "screen_width",
+              "offset": 5,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen width. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "screen_height",
+              "offset": 7,
+              "type": "u16",
+              "unit": "px",
+              "description": "Screen height. Byte order not stated by the community API notes; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
             },
             {
               "name": "new_sleep_protocol",
@@ -6773,13 +10552,77 @@ export const DEVICE_SPECS = {
               "vendor_ref": "Android SDK set-time answer parser (byte 9 == 1); Android guide p.11 (sleep format follows this flag)"
             },
             {
+              "name": "max_watch_face",
+              "offset": 10,
+              "type": "u8",
+              "description": "How many watch faces the device holds.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
+              "name": "feature_flags_2",
+              "offset": 11,
+              "type": "flags",
+              "bits": {
+                "0": "supports_contacts",
+                "1": "supports_lyrics",
+                "2": "supports_album",
+                "3": "supports_gps",
+                "4": "supports_music_files"
+              },
+              "description": "Named by the community API notes. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "feature_flags_3",
+              "offset": 12,
+              "type": "flags",
+              "bits": {
+                "0": "supports_manual_heart_rate",
+                "1": "supports_ecard",
+                "2": "supports_location",
+                "4": "supports_music",
+                "5": "supports_rtk_mcu",
+                "6": "supports_ebook",
+                "7": "supports_blood_sugar"
+              },
+              "description": "Named by the community API notes; bit 5 (supports_rtk_mcu) is unclear. A set bit with no name here shows as bitN when decoded.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flags"
+            },
+            {
+              "name": "max_contacts",
+              "offset": 13,
+              "type": "u8",
+              "description": "How many contacts the device holds: 0 means 20, any other value times 10.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ],
+              "vendor_ref": "Android guide p.4 names the flag"
+            },
+            {
               "name": "feature_flags_4",
               "offset": 14,
               "type": "flags",
               "bits": {
+                "1": "supports_blood_pressure_settings",
+                "2": "supports_4g",
+                "3": "supports_navigation_picture",
+                "4": "supports_stress",
                 "5": "supports_hrv"
               },
-              "description": "Other bits describe features outside this spec and are left at zero by the twin.",
+              "description": "Bit 5 (supports_hrv) is the one with the vendor's own parser. The other bits are named by the community API notes. A set bit with no name here shows as bitN when decoded.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -6787,7 +10630,7 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android",
                 "vendor-sdk-android-code"
               ],
-              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20)"
+              "vendor_ref": "Android SDK set-time answer parser (byte 14 AND 0x20); Android guide p.4 names the other flags"
             }
           ]
         },
@@ -6815,7 +10658,7 @@ export const DEVICE_SPECS = {
           },
           {
             "when": "answer seen on real devices",
-            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. What 0x2F means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
+            "behaviour": "A band and a ring each sent \"2F F4 00 00 00 00 00 00 00 00 00 00 00 00 00 23\" (command byte 0x2F, not in this spec) right after a set_time request, then the set_time answer (0x01), which decoded. The community API notes call command 0x2F \"package length\" (see the gaps); what its payload means, and whether the clock was set, is not known: set_time stays unverified. Clients should ignore the 0x2F packet and wait for the 0x01 answer.",
             "value": 47,
             "confidence": "unknown",
             "source": [
@@ -6957,6 +10800,7 @@ export const DEVICE_SPECS = {
         "name": "reboot",
         "id": 8,
         "summary": "Restart (or power off) the device. No answer; the link drops.",
+        "changes_device": true,
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -7014,7 +10858,7 @@ export const DEVICE_SPECS = {
       {
         "name": "realtime_start",
         "id": 105,
-        "summary": "Start, pause, continue or stop a live measurement (heart rate, SpO2, HRV or skin temperature). While running, the device keeps sending answers with the latest value.",
+        "summary": "Start, pause, continue or stop a live measurement (heart rate, blood pressure, SpO2, fatigue, health check, ECG, stress, blood sugar, HRV or skin temperature). While running, the device keeps sending answers with the latest value. Blood pressure, blood sugar, SpO2, HRV, stress and temperature values are estimates, not medical readings.",
         "direction": "app-to-device",
         "request": {
           "fields": [
@@ -7024,11 +10868,17 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv",
                 "11": "skin_temperature"
               },
-              "description": "Other values exist for features outside this spec.",
+              "description": "Heart rate, SpO2, HRV and skin temperature are in the vendor's measurement request constants. The other types come from the community API notes and the community client; the layout of their answers is not documented (see the edge cases). Other values may exist.",
               "confidence": "vendor-doc",
               "source": [
                 "community-client",
@@ -7037,7 +10887,7 @@ export const DEVICE_SPECS = {
                 "vendor-sdk-android",
                 "vendor-ring-guide"
               ],
-              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10, skin temperature 11); Android guide p.22; ring SDK guide temperature"
+              "vendor_ref": "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10, skin temperature 11); Android guide p.22; ring SDK guide temperature; the other types are named by the community sources"
             },
             {
               "name": "action",
@@ -7069,7 +10919,13 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv",
                 "11": "skin_temperature"
               },
@@ -7104,7 +10960,7 @@ export const DEVICE_SPECS = {
               "name": "value",
               "offset": 3,
               "type": "u8",
-              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet. For skin temperature this is the raw unsigned byte and its scale is NOT settled (confidence unknown for the whole field on this device): the ring guide says divide by 10, but one byte divided by 10 tops out at 25.5 and cannot hold a body temperature; the vendor history parser reads raw / 10 + 32 degrees C; a variant for another data type (15, not in this spec) carries three 16-bit values in hundredths of a degree. No scale is asserted here. The twin uses raw / 10 + 32 and flags it as unknown.",
+              "description": "bpm for heart rate, percent for SpO2. Units for HRV are not stated. 0 means no reading yet. For skin temperature this is the raw unsigned byte and its scale is NOT settled (confidence unknown for the whole field on this device): the ring guide says divide by 10, but one byte divided by 10 tops out at 25.5 and cannot hold a body temperature; the vendor history parser reads raw / 10 + 32 degrees C; a variant for another data type (15, not in this spec) carries three 16-bit values in hundredths of a degree. No scale is asserted here. The twin uses raw / 10 + 32 and flags it as unknown. The layout of this value for the other data types (blood pressure, fatigue, health check, ECG, stress, blood sugar) is not documented; see the edge cases.",
               "confidence": "unknown",
               "source": [
                 "community-client",
@@ -7225,6 +11081,15 @@ export const DEVICE_SPECS = {
               "vendor-sdk-android-code"
             ],
             "vendor_ref": "ring SDK guide temperature; Android SDK temperature history parser"
+          },
+          {
+            "when": "data types beyond heart rate, SpO2 and HRV",
+            "behaviour": "The answer's value byte is documented only for heart rate and SpO2 (and the skin temperature reading above). For blood pressure, fatigue, health check, ECG, stress and blood sugar the layout is not known. The twin answers stress with a value from 0 to 100 (illustrative) and answers blood pressure, blood sugar, ECG, fatigue and health check with error_code 2 (temporary_error) and value 0.",
+            "confidence": "unknown",
+            "source": [
+              "community-client",
+              "community-api-notes"
+            ]
           }
         ],
         "confidence": "vendor-doc",
@@ -7252,7 +11117,13 @@ export const DEVICE_SPECS = {
               "type": "enum",
               "values": {
                 "1": "heart_rate",
+                "2": "blood_pressure",
                 "3": "spo2",
+                "4": "fatigue",
+                "5": "health_check",
+                "7": "ecg",
+                "8": "stress",
+                "9": "blood_sugar",
                 "10": "hrv",
                 "11": "skin_temperature"
               },
@@ -8523,6 +12394,1517 @@ export const DEVICE_SPECS = {
         "vendor_ref": "Android SDK constants (HRV id 0x39), HRV request, HRV answer parser; Android guide p.15; iOS SDK command-builder header and iOS guide §3.42 (rings only)"
       },
       {
+        "name": "spo2_settings",
+        "id": 44,
+        "summary": "Read or change automatic SpO2 measurement (on or off). An SpO2 value is an estimate, not a medical reading.",
+        "description": "Same layout as the other settings commands: byte 1 is the action (1 read, 2 write), the payload follows. The vendor Android guide also describes an interval form of this setting; its bytes are not documented anywhere in hand, so no interval is modelled (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. Gadgetbridge writes 1 for on and 0 for off; the API notes call the field isEnabled without values. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2C 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2D",
+            "response": [
+              "2C 01 01 00 00 00 00 00 00 00 00 00 00 00 00 2E"
+            ],
+            "note": "The answer (automatic SpO2 on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2C 02 00 00 00 00 00 00 00 00 00 00 00 00 00 2E",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (an SpO2 setting with on or off, and an interval variant whose bytes are not documented)"
+      },
+      {
+        "name": "stress_settings",
+        "id": 54,
+        "summary": "Read or change automatic stress measurement (on or off). A stress value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The community API notes call this command \"pressure\". The vendor Android guide describes on or off only.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "36 01 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "36 01 01 00 00 00 00 00 00 00 00 00 00 00 00 38"
+            ],
+            "note": "The answer (automatic stress on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "36 02 01 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.6-7 (a stress setting, on or off only)"
+      },
+      {
+        "name": "hrv_settings",
+        "id": 56,
+        "summary": "Read or change automatic HRV measurement (on or off). An HRV value is an estimate, not a medical reading.",
+        "description": "Same layout as spo2_settings. The vendor iOS SDK marks it as ring only and has an interval flag whose bytes are not documented (see the gaps).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "Only used when writing; 0 in read requests. The heart-rate setting uses 2 for off, see the edge cases.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "off",
+                "1": "on"
+              },
+              "description": "1 means on.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "38 01 00 00 00 00 00 00 00 00 00 00 00 00 00 39",
+            "response": [
+              "38 01 01 00 00 00 00 00 00 00 00 00 00 00 00 3A"
+            ],
+            "note": "The answer (automatic HRV on) is illustrative.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write on",
+            "request": "38 02 01 00 00 00 00 00 00 00 00 00 00 00 00 3B",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "command id",
+            "behaviour": "Gadgetbridge uses 0x38. The community API notes disagree with themselves: the heading of the HRV section says 56 (0x38), the struct below it says 54 (0x36, the stress setting's id). 0x38 is used here until a real unit settles it.",
+            "value": 56,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "when": "off written as 2",
+            "behaviour": "The heart-rate setting uses 2 for off. Whether this setting also accepts 2 is not known. The twin treats any value other than 1 as off.",
+            "value": 2,
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (HRV setting, on or off, ring only; an interval flag without bytes)"
+      },
+      {
+        "name": "stress_history",
+        "id": 55,
+        "summary": "Read the stress log for one day, one value every 30 minutes, spread over several packets. Stress values are estimates, not medical readings.",
+        "description": "Answers like hrv_history. The vendor iOS SDK marks stress history as ring only and keeps 7 days. The scale of the values is not settled (see the values field).",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "index",
+              "offset": 1,
+              "type": "u8",
+              "const": 0,
+              "description": "Gadgetbridge sends the id only; the community API notes call byte 1 an index and send 0 when asking.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "packets": [
+            {
+              "kind": "no_data",
+              "match": {
+                "offset": 1,
+                "equals": 255
+              },
+              "fields": [],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "header",
+              "match": {
+                "offset": 1,
+                "equals": 0
+              },
+              "fields": [
+                {
+                  "name": "total_size",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "Total packets including this header.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "interval",
+                  "offset": 3,
+                  "type": "u8",
+                  "unit": "min",
+                  "description": "Minutes between values (30, as in Gadgetbridge); the vendor Android guide says one point per half hour.",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (stress history: one point per half hour)"
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "first_values",
+              "match": {
+                "offset": 1,
+                "equals": 1
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "start_offset",
+                  "offset": 2,
+                  "type": "u8",
+                  "description": "A start offset according to the community API notes; Gadgetbridge does not read it.",
+                  "confidence": "community",
+                  "source": [
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 3,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 12,
+                  "description": "Stress level, 0 means no reading. The scale is not settled: Gadgetbridge stores the raw byte, the vendor Android guide divides by 10 for display, and the vendor iOS SDK documents live stress as 0 to 100. Applies to the values packets too.",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android",
+                    "vendor-sdk-ios"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "kind": "values",
+              "match": {
+                "default": true
+              },
+              "fields": [
+                {
+                  "name": "packet_index",
+                  "offset": 1,
+                  "type": "u8",
+                  "confidence": "community",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes"
+                  ]
+                },
+                {
+                  "name": "values",
+                  "offset": 2,
+                  "type": "array",
+                  "item": "u8",
+                  "count": 13,
+                  "description": "13 values from byte 2 (Gadgetbridge). The community API notes say an offset at byte 2 and 12 values from byte 3; the Gadgetbridge reading is used here. The scale is not settled (see first_values).",
+                  "confidence": "unknown",
+                  "source": [
+                    "community-gadgetbridge",
+                    "community-api-notes",
+                    "vendor-sdk-android"
+                  ]
+                }
+              ],
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            }
+          ],
+          "multi_packet": {
+            "mode": "sequence",
+            "description": "Either one no_data packet, or a header (index 0), a first_values packet (index 1) and values packets (index 2 and up), like hrv_history. The answer is complete when packet_index reaches total_size - 1.",
+            "index_field": "values.packet_index",
+            "count_field": "header.total_size",
+            "end_condition": "packet_index == packet_count - 1",
+            "confidence": "community",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        },
+        "examples": [
+          {
+            "name": "today",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          },
+          {
+            "name": "no data",
+            "request": "37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 37",
+            "response": [
+              "37 FF 00 00 00 00 00 00 00 00 00 00 00 00 00 36"
+            ],
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "values packet layout",
+            "behaviour": "Gadgetbridge reads 13 values from byte 2 of a values packet; the community API notes read an offset at byte 2 and 12 values from byte 3. The twin sends the Gadgetbridge layout.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (stress history, one point per half hour, shown value is the raw byte divided by 10); iOS SDK command-builder header (stress history, ring only, 7 days)"
+      },
+      {
+        "name": "goals",
+        "id": 33,
+        "summary": "Read or change the daily goals (steps, calories, distance, exercise minutes, sleep minutes).",
+        "description": "Byte 1 is the action (1 read, 2 write); the goals follow at the offsets below. In a read request the goal fields are zero. Gadgetbridge only reads this setting. No source states the byte order of the multi-byte goals: little-endian is assumed, like the rest of the channel, and every multi-byte field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "description": "The community API notes list a third action, 3 (delete); it is not modelled.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "description": "Daily step goal. Byte order not stated by any source; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "description": "Daily calorie goal in small calories: the vendor Android guide says to write kilocalories times 1000; the vendor iOS SDK says calories. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "description": "Daily distance goal. Byte order not stated; little-endian assumed.",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "description": "Reserved: the vendor iOS SDK marks it reserved and defaults it to 0. Byte order not stated; little-endian assumed. the twin uses 30 and 480 as illustrative values.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (1 read, 2 write).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "steps",
+              "offset": 2,
+              "type": "u24",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 5,
+              "type": "u24",
+              "unit": "cal",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-android",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "Android guide (calorie goal written as kcal times 1000); iOS SDK command-builder header (calorie goal)"
+            },
+            {
+              "name": "distance",
+              "offset": 8,
+              "type": "u24",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "exercise_minutes",
+              "offset": 11,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (exercise goal, reserved)"
+            },
+            {
+              "name": "sleep_minutes",
+              "offset": 13,
+              "type": "u16",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sleep goal, reserved)"
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 22",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write 8000 steps, 300 kcal, 5000 m, 30 min, 480 min",
+            "request": "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93",
+            "response": [
+              "21 02 40 1F 00 E0 93 04 88 13 00 1E 00 E0 01 93"
+            ],
+            "note": "The answer echoes the stored goals; the little-endian byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "byte order of the goals",
+            "behaviour": "No source states it. The twin writes and reads the multi-byte goals little-endian. A capture from a real unit settles it.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide (goals, calorie goal times 1000); iOS SDK command-builder header (goals)"
+      },
+      {
+        "name": "user_profile",
+        "id": 10,
+        "summary": "Read or change the wearer's profile (time format, units, sex, age, height, weight). The device uses it to compute calories.",
+        "description": "Byte 1 is the action (1 read, 2 write). Gadgetbridge only writes this command, so the answer layout is assumed to echo the request; every response field is therefore marked unknown. The vendor guides say the calories on the device use this profile.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "description": "0 is the 24-hour format (Gadgetbridge comment, vendor Android guide).",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.31 (time format, 0 = 24-hour)"
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "description": "0 male and 1 female are agreed by Gadgetbridge and the vendor iOS SDK; 2 is from Gadgetbridge only.",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (sex, 0 male 1 female)"
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge",
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "description": "reserved, sent as 0; the vendor SDKs name a blood-pressure baseline here, no source states its use",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "description": "Reserved, 0.",
+              "confidence": "community",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "description": "Listed as open in the community API notes; the meaning is not known.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "time_format",
+              "offset": 2,
+              "type": "enum",
+              "values": {
+                "0": "24h",
+                "1": "12h"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "units",
+              "offset": 3,
+              "type": "enum",
+              "values": {
+                "0": "metric",
+                "1": "imperial"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "sex",
+              "offset": 4,
+              "type": "enum",
+              "values": {
+                "0": "male",
+                "1": "female",
+                "2": "other"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "age",
+              "offset": 5,
+              "type": "u8",
+              "unit": "years",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "height",
+              "offset": 6,
+              "type": "u8",
+              "unit": "cm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "weight",
+              "offset": 7,
+              "type": "u8",
+              "unit": "kg",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_8",
+              "offset": 8,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_9",
+              "offset": 9,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "hr_alarm",
+              "offset": 10,
+              "type": "u8",
+              "unit": "bpm",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "reserved_11",
+              "offset": 11,
+              "type": "u8",
+              "confidence": "unknown",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "write 24h, metric, other, 30 years, 170 cm, 65 kg",
+            "request": "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17",
+            "response": [
+              "0A 02 00 00 02 1E AA 41 00 00 00 00 00 00 00 17"
+            ],
+            "note": "The answer echoes the stored profile; that the device echoes it is an assumption.",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge",
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "read",
+            "request": "0A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 0B",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "answer layout",
+            "behaviour": "Gadgetbridge only writes this command and reads no answer. The twin answers with the stored profile in the request's layout. What a real unit sends is not known.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide p.31 (user information, time format); iOS SDK command-builder header (user profile)"
+      },
+      {
+        "name": "today_summary",
+        "id": 72,
+        "summary": "Read today's totals as kept by the device: steps, running steps, calories, distance and active time.",
+        "description": "The id and the answer offsets come from the community API notes. The vendor Android guide has a \"get today's steps\" request and names a sleep duration field that the notes do not place (see the gaps). No source states the byte order: big-endian is assumed, like the totals of the live_activity report, and every field is marked unknown for that reason.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": []
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "total_steps",
+              "offset": 1,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "running_steps",
+              "offset": 4,
+              "type": "u24",
+              "endian": "big",
+              "unit": "steps",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "calories",
+              "offset": 7,
+              "type": "u24",
+              "endian": "big",
+              "unit": "cal",
+              "description": "Unit and scale are not settled, as for the other calorie fields.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "distance",
+              "offset": 10,
+              "type": "u24",
+              "endian": "big",
+              "unit": "m",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "activity_seconds",
+              "offset": 13,
+              "type": "u16",
+              "endian": "big",
+              "unit": "s",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48",
+            "response": [
+              "48 00 04 D2 00 00 00 00 C3 50 00 03 84 07 08 C7"
+            ],
+            "note": "The answer (1234 steps, none running, 900 m, 1800 s) is illustrative; the byte order is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "request form",
+            "behaviour": "The community API notes do not show the request, and the vendor Android guide has a \"get today's steps\" key request. The twin takes an id-only request.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes",
+              "vendor-sdk-android"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ],
+        "vendor_ref": "Android guide p.11 (get today's steps request)"
+      },
+      {
+        "name": "menstruation_settings",
+        "id": 43,
+        "summary": "Read or change the menstrual cycle settings. Sensitive personal data; off by default in apps.",
+        "description": "Every field name and offset comes from the community API notes, which say the names are guesses and untested, so every field is marked unknown. The vendor iOS SDK documents the same items (period 6 days by default, cycle 28 days by default, a reminder 1 to 3 days before). The twin stores and echoes the values and writes them nowhere but its packet log.",
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "enum",
+              "values": {
+                "1": "read",
+                "2": "write"
+              },
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 6 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, period length)"
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "description": "Default 28 in the vendor iOS SDK.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, cycle length)"
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "description": "Days before; the vendor iOS SDK allows 1 to 3.",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes",
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK command-builder header (menstrual settings, reminder days)"
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "fields": [
+            {
+              "name": "action",
+              "offset": 1,
+              "type": "u8",
+              "description": "The request's action echoed (assumed).",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "enabled",
+              "offset": 2,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "period_days",
+              "offset": 3,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "cycle_days",
+              "offset": 4,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "days_until_next",
+              "offset": 5,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_enabled",
+              "offset": 6,
+              "type": "bool",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_1",
+              "offset": 7,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_2",
+              "offset": 8,
+              "type": "u8",
+              "unit": "days",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_hour",
+              "offset": 9,
+              "type": "u8",
+              "unit": "h",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            },
+            {
+              "name": "reminder_minute",
+              "offset": 10,
+              "type": "u8",
+              "unit": "min",
+              "confidence": "unknown",
+              "source": [
+                "community-api-notes"
+              ]
+            }
+          ]
+        },
+        "examples": [
+          {
+            "name": "read",
+            "request": "2B 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2C",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          },
+          {
+            "name": "write off",
+            "request": "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F",
+            "response": [
+              "2B 02 00 06 1C 00 00 00 00 00 00 00 00 00 00 4F"
+            ],
+            "note": "The answer echoes the stored values; that the device echoes them is an assumption.",
+            "derived": true,
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "names are guesses",
+            "behaviour": "The community API notes say the field names are guesses and untested. Treat every field of this command as unconfirmed.",
+            "confidence": "unknown",
+            "source": [
+              "community-api-notes"
+            ]
+          }
+        ],
+        "confidence": "unknown",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "iOS SDK command-builder header (menstrual settings)"
+      },
+      {
+        "name": "factory_reset",
+        "id": 255,
+        "summary": "Restore the device's factory settings. Changes the device, use with caution. No answer.",
+        "description": "The vendor guides say \"restore factory settings, use with caution\". Sending it changes the device for good, so the CLI and the MCP server refuse to send it unless the caller confirms.",
+        "changes_device": true,
+        "direction": "app-to-device",
+        "request": {
+          "fields": [
+            {
+              "name": "magic_1",
+              "offset": 1,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            },
+            {
+              "name": "magic_2",
+              "offset": 2,
+              "type": "u8",
+              "const": 102,
+              "confidence": "community",
+              "source": [
+                "community-gadgetbridge"
+              ]
+            }
+          ]
+        },
+        "response": {
+          "none": true,
+          "confidence": "community",
+          "source": [
+            "community-gadgetbridge"
+          ]
+        },
+        "examples": [
+          {
+            "name": "factory reset",
+            "request": "FF 66 66 00 00 00 00 00 00 00 00 00 00 00 00 CB",
+            "derived": true,
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "edge_cases": [
+          {
+            "when": "what the twin does",
+            "behaviour": "The twin resets its own state (settings, history, clock offset) and drops the link, like a reboot. A real unit's behaviour after the reset is not documented.",
+            "confidence": "unknown",
+            "source": [
+              "community-gadgetbridge"
+            ]
+          }
+        ],
+        "confidence": "community",
+        "source": [
+          "community-gadgetbridge",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ],
+        "vendor_ref": "Android guide and iOS guide (restore factory settings, use with caution)"
+      },
+      {
         "name": "sleep_history",
         "id": 188,
         "subcommand": {
@@ -9287,7 +14669,7 @@ export const DEVICE_SPECS = {
       {
         "name": "device_report",
         "id": 115,
-        "summary": "The device reports an event on its own: battery change, live activity totals, or that new history is ready to read. The second byte says which kind.",
+        "summary": "The device reports an event on its own: battery change, live activity totals, a button or tap event, or that new history is ready to read. The second byte says which kind.",
         "direction": "device-to-app",
         "response": {
           "packets": [
@@ -9491,10 +14873,142 @@ export const DEVICE_SPECS = {
               "source": [
                 "hardware-day-sessions"
               ]
+            },
+            {
+              "kind": "new_blood_pressure_data",
+              "match": {
+                "offset": 1,
+                "equals": 2
+              },
+              "description": "The device has new blood pressure data ready (an estimate, not a medical reading). Payload not documented; the report type number is the least settled of this list.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "sleep",
+              "match": {
+                "offset": 1,
+                "equals": 6
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, sleep 0x06)"
+            },
+            {
+              "kind": "new_sport_record",
+              "match": {
+                "offset": 1,
+                "equals": 7
+              },
+              "description": "The device has a new workout record ready. Payload not documented; the report type number is not settled.",
+              "fields": [],
+              "confidence": "unknown",
+              "source": [
+                "vendor-sdk-ios"
+              ]
+            },
+            {
+              "kind": "tap_count",
+              "match": {
+                "offset": 1,
+                "equals": 37
+              },
+              "description": "A tap counter report; the count is 4 bytes, big-endian.",
+              "fields": [
+                {
+                  "name": "count",
+                  "offset": 2,
+                  "type": "u32",
+                  "endian": "big",
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide (tap count report: bytes 2 to 5, big-endian by the guide's helper)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide (tap count report, type 0x25)"
+            },
+            {
+              "kind": "stress",
+              "match": {
+                "offset": 1,
+                "equals": 44
+              },
+              "description": "Payload not documented. Only the vendor iOS SDK names this report type.",
+              "fields": [],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-ios"
+              ],
+              "vendor_ref": "iOS SDK enum header (device report enum, stress 0x2C)"
+            },
+            {
+              "kind": "button_event",
+              "match": {
+                "offset": 1,
+                "equals": 45
+              },
+              "description": "A button or touch event on the device.",
+              "fields": [
+                {
+                  "name": "event",
+                  "offset": 2,
+                  "type": "enum",
+                  "values": {
+                    "0": "none",
+                    "1": "decline",
+                    "2": "slide_up",
+                    "3": "single",
+                    "4": "long_press"
+                  },
+                  "confidence": "vendor-doc",
+                  "source": [
+                    "vendor-sdk-android"
+                  ],
+                  "vendor_ref": "Android guide p.26-27 (button event report, byte 2)"
+                }
+              ],
+              "confidence": "vendor-doc",
+              "source": [
+                "vendor-sdk-android"
+              ],
+              "vendor_ref": "Android guide p.26-27 (button event report, type 0x2D)"
             }
           ]
         },
         "examples": [
+          {
+            "name": "button event, single press",
+            "response": [
+              "73 2D 03 00 00 00 00 00 00 00 00 00 00 00 00 A3"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
+          {
+            "name": "tap count 5",
+            "response": [
+              "73 25 00 00 00 05 00 00 00 00 00 00 00 00 00 9D"
+            ],
+            "derived": true,
+            "source": [
+              "vendor-sdk-android"
+            ]
+          },
           {
             "name": "battery 80 percent, charging",
             "response": [
@@ -9587,6 +15101,79 @@ export const DEVICE_SPECS = {
           "vendor-sdk-android"
         ],
         "vendor_ref": "Android SDK big-data handler (sleep, SpO2 and temperature sync variants); iOS SDK command-builder header (sleep protocol versions); iOS SDK enum header (big-data enum)"
+      },
+      {
+        "topic": "interval forms of the SpO2 and HRV settings",
+        "missing": "The vendor guides describe an interval variant of the SpO2 setting and an interval flag on the HRV setting. Their bytes are not documented in anything in hand, so spo2_settings and hrv_settings model on or off only.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "temperature, blood sugar, lipids and uric acid settings",
+        "missing": "The vendor material has one settings command shared by blood sugar (type 0), lipids (1), uric acid (2) and body temperature (3), with an on or off switch and an interval; its id is believed to be 0x3A, and its bytes are not in hand. None of these measures has a settings command in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "blood pressure schedule",
+        "missing": "A blood pressure measurement schedule exists (command 0x0C, a 4-byte time range). Its layout is not known.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android"
+        ]
+      },
+      {
+        "topic": "device-level actions without bytes",
+        "missing": "Wearing calibration (0xA1; the bytes were not read), shutdown (a separate vendor call), close Bluetooth, and firmware update (DFU). None is in this spec.",
+        "source": [
+          "vendor-sdk-android-code",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "sedentary, drink and alarm reminders",
+        "missing": "Sedentary data and reminder (0x25 and 0x26 in the community API notes), a drink reminder (0x27) and alarms (0x24, 0x28). Not in this spec. Note that 0x25 is also a device report kind (tap_count) and a big-data id (temperature_history on the ring); the ids belong to different channels.",
+        "source": [
+          "community-api-notes"
+        ]
+      },
+      {
+        "topic": "other phone-to-device settings",
+        "missing": "Do not disturb (0x06), weather (0x1A), units (0x19), camera (0x02) and the device's camera events, phone info (0x04), find phone (0x22), message notifications and music. Not in this spec.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "packet length 0x2F",
+        "missing": "The community API notes call command 0x2F \"package length\". Real devices sent a 0x2F packet right after set_time (see the set_time edge cases); the meaning of its payload is not known and the command is not in this spec.",
+        "source": [
+          "community-api-notes",
+          "hardware-day-sessions"
+        ]
+      },
+      {
+        "topic": "workouts",
+        "missing": "Workout records and starting a sport from the app (ring). The vendor iOS SDK lists 180 sport types and the Android guide 24 the app may start; the live sport report is 0x78. None of it is in this spec.",
+        "source": [
+          "vendor-sdk-android",
+          "vendor-sdk-ios"
+        ]
+      },
+      {
+        "topic": "raw PPG and menstruation history",
+        "missing": "Raw PPG data has no documented bytes in hand, and no source documents a menstruation history. Live ECG is a data type of realtime_start whose answer layout is not documented.",
+        "source": [
+          "community-api-notes",
+          "vendor-sdk-ios"
+        ]
       },
       {
         "topic": "ring size",
@@ -9687,6 +15274,10 @@ export const DEVICE_SPECS = {
       "heart-rate",
       "hrv",
       "spo2",
+      "stress",
+      "goals",
+      "user-profile",
+      "menstruation",
       "steps",
       "sleep",
       "temperature",

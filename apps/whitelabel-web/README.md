@@ -103,6 +103,7 @@ comes from the theme:
 | `theme` | `data-theme` on the page | `clear` (default), `night`, `friendly` |
 | `lang` | the default language (see "languages") | `en`, `pt`, `es`, `fr`; optional, `?lang=` still wins |
 | `device` | the choice preselected in "which device is this?" after chrome's chooser | a device id, e.g. `band-qc-01` or `ring-qc-01`; optional |
+| `medicalMeasures` | whether the measurements screen lists the medical-tagged measures and the sensitive menstruation setting | `true` or `false`; optional, default `false` (hidden). `moq1 app new` does not write it yet |
 
 an unknown value in any of these makes the file invalid (see below). the older `--color-*` names
 and `--radius` still exist in `src/style.css` as aliases of the `--moq-color-*` roles and
@@ -178,6 +179,35 @@ iframe.contentWindow.postMessage({ type: "moq1:lang", lang: "fr" }, location.ori
 
 only messages whose `event.origin` equals the app's own origin, with `type` `moq1:lang` and `lang`
 one of `en`, `pt`, `es`, `fr`, are accepted; anything else is ignored.
+
+## measurements screen
+
+a closed panel, "measurements" (`data-testid="measurements"`), sits above "about this connection". it
+is not on the live screen and is not part of the stand demo: nothing is read from the device until the
+person opens it.
+
+- **the rows.** one per measure from the sdk's `measuresFor(device)`: name, a one-line description,
+  an on/off switch, an interval select (only where the spec has an interval field; the choices are the
+  measure's `intervalChoices`), a battery note, a `verified` / `unverified` chip and, for estimates,
+  the tag "estimate, not medical". a measure with no settings in the spec shows "documented by the
+  maker, not yet in our spec" and no switch. steps and sleep (logs with nothing to switch) are not
+  listed.
+- **filtering.** a measure whose support flag in the decoded `set_time` answer is false is hidden (no
+  flag, or no answer yet: shown). medical-tagged measures and the sensitive menstruation setting are
+  hidden unless the brand sets `medicalMeasures: true`. menstruation data is never sent anywhere; the
+  app only toggles the device setting. the logic is in `src/measurements.ts`, the panel in
+  `src/measurements-ui.ts`.
+- **the notice.** while an estimate-tagged measure is listed, a notice at the top says the numbers
+  are estimates from a consumer wearable's light sensor, not a medical device, and that builders who
+  show them answer for their claims.
+- **reading and writing.** opening the panel reads each setting (action read). a switch or an interval
+  change writes (action write, with the fields the last read carried sent back unchanged) and then
+  reads the setting back; the row shows what the device said. on a real device writes stay off until
+  "try on a real device (not checked yet)" is switched on (off by default, with the line "writing to a
+  real device is not checked yet"); reads are always allowed. every setting here is `community` or
+  `unknown` in the spec, so every row says `unverified`.
+- **tests.** `test/measurements.test.ts` (filtering, requests, strings) and
+  `e2e/measurements.spec.ts` (turn SpO2 off against the twin and see the read-back).
 
 ## integrations
 

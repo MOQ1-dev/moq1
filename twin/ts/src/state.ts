@@ -12,6 +12,8 @@ export const HR_SLOT_MINUTES = 5;
 export const HR_SLOTS_PER_DAY = floorDiv(24 * 60, HR_SLOT_MINUTES); // 288
 export const HRV_SLOT_MINUTES = 30;
 export const HRV_SLOTS_PER_DAY = floorDiv(24 * 60, HRV_SLOT_MINUTES); // 48
+export const STRESS_SLOT_MINUTES = 30;
+export const STRESS_SLOTS_PER_DAY = floorDiv(24 * 60, STRESS_SLOT_MINUTES); // 48
 export const TEMP_SLOT_MINUTES = 30; // the twin's choice; the spec only says the answer carries the interval
 export const TEMP_SLOTS_PER_DAY = floorDiv(24 * 60, TEMP_SLOT_MINUTES); // 48
 
@@ -100,7 +102,43 @@ export class HrAuto {
   interval = 60; // minutes
 }
 
-/** A running live measurement (heart_rate, spo2 or hrv) the app started. */
+/** Daily goals. Calories are in the unit of the spec's `goals.calories` (small calories). */
+export class Goals {
+  steps = 8000;
+  calories = 300_000; // 300 kcal times 1000
+  distance = 5000; // metres
+  exercise_minutes = 30;
+  sleep_minutes = 480;
+}
+
+/** The wearer's profile as the twin stores it (a twin choice, not a protocol fact). */
+export class WearerProfile {
+  time_format = "24h";
+  units = "metric";
+  sex = "other";
+  age = 30;
+  height = 170; // cm
+  weight = 65; // kg
+  reserved_8 = 0;
+  reserved_9 = 0;
+  hr_alarm = 0;
+  reserved_11 = 0;
+}
+
+/** Menstrual cycle settings. Sensitive: the twin stores and echoes them, nothing else. */
+export class Menstruation {
+  enabled = false;
+  period_days = 6;
+  cycle_days = 28;
+  days_until_next = 0;
+  reminder_enabled = false;
+  reminder_1 = 0;
+  reminder_2 = 0;
+  reminder_hour = 0;
+  reminder_minute = 0;
+}
+
+/** A running live measurement (heart_rate, spo2, hrv, stress, ...) the app started. */
 export class LiveMeasurement {
   paused = false;
   constructor(
@@ -115,6 +153,8 @@ function defaultFeatures(): Record<string, boolean> {
     supports_temperature: false,
     supports_spo2: true,
     supports_hrv: true,
+    supports_stress: true,
+    supports_manual_heart_rate: true,
     new_sleep_protocol: false,
   };
 }
@@ -130,6 +170,15 @@ export class DeviceState {
   firmware = "twin-fw-0.1.0";
   hardware = "twin-hw-1";
   hr_auto = new HrAuto();
+  // Automatic measurement switches of the settings commands (default on for every measure).
+  spo2_auto = true;
+  stress_auto = true;
+  hrv_auto = true;
+  stress = 30; // 0 to 100, illustrative (the scale is unknown in the spec)
+  goals = new Goals();
+  profile = new WearerProfile();
+  menstruation = new Menstruation();
+  stress_days = new Map<number, number[]>(); // 48 half-hour values
   features: Record<string, boolean> = defaultFeatures();
   step_days = new Map<number, Slot[]>();
   hr_days = new Map<number, number[]>();
@@ -224,8 +273,47 @@ export class DeviceState {
     return hours;
   }
 
+  dayStress(day: number): number[] {
+    let values = this.stress_days.get(day);
+    if (!values) {
+      values = new Array<number>(STRESS_SLOTS_PER_DAY).fill(0);
+      this.stress_days.set(day, values);
+    }
+    return values;
+  }
+
+  hasStress(day: number): boolean {
+    return (this.stress_days.get(day) ?? []).some(Boolean);
+  }
+
   hasHrv(day: number): boolean {
     return (this.hrv_days.get(day) ?? []).some(Boolean);
+  }
+
+  /** What a factory reset does: settings back to their defaults, every log and the clock offset
+   *  cleared. Battery, wear, charging, firmware and the feature flags stay, and so do faults that
+   *  hold fields (`locked`). */
+  factoryReset(): void {
+    this.hr_auto = new HrAuto();
+    this.spo2_auto = this.stress_auto = this.hrv_auto = true;
+    this.goals = new Goals();
+    this.profile = new WearerProfile();
+    this.menstruation = new Menstruation();
+    this.touch = { touch: ["off", 0], gesture: ["off", 0] };
+    for (const log of [
+      this.step_days,
+      this.hr_days,
+      this.hrv_days,
+      this.spo2_days,
+      this.stress_days,
+      this.temp_days,
+    ] as Map<number, unknown>[]) {
+      log.clear();
+    }
+    this.sleep_log.length = 0;
+    this.live.clear();
+    this.sleep_stage = null;
+    this.clock.offset = 0;
   }
 
   hasHr(day: number): boolean {
@@ -292,6 +380,12 @@ export class DeviceState {
       const hrv = this.dayHrv(day);
       for (let i = 0; i < floorDiv(limitHr * HR_SLOT_MINUTES, HRV_SLOT_MINUTES); i++) {
         hrv[i] = rng.randint(30, 80);
+      }
+      // its own generator, so adding stress left the other seeded values as they were
+      const stressRng = new PyRandom(`stress-${seed}-${back}`);
+      const stress = this.dayStress(day);
+      for (let i = 0; i < floorDiv(limitHr * HR_SLOT_MINUTES, STRESS_SLOT_MINUTES); i++) {
+        stress[i] = stressRng.randint(15, 70);
       }
       const spo2 = this.daySpo2(day);
       for (let h = 0; h < floorDiv(limitHr * HR_SLOT_MINUTES, 60); h++) {

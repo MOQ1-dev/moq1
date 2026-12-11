@@ -18,6 +18,9 @@ export const CMD = {
 /** Packet kinds of the device report notification. */
 export const REPORT = { battery: "battery", liveActivity: "live_activity" } as const;
 
+/** The `action` field of the settings commands and its values (heart_rate_settings, spo2_settings, ...). */
+export const SETTINGS = { actionField: "action", read: "read", write: "write" } as const;
+
 /** Values of the live-measurement `data_type` field. */
 export const MEASURE = { heartRate: "heart_rate", spo2: "spo2", hrv: "hrv" } as const;
 export type Measurement = (typeof MEASURE)[keyof typeof MEASURE];

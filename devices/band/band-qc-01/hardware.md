@@ -29,7 +29,8 @@ the catalogue page is matched to this band by its chip list, not by name.
 | charging | magnetic USB cable; red light while charging, green when full | vendor-doc | `vendor-user-manual` |
 | certifications | unknown | unknown | |
 
-## deliberately not exposed
+## measures the maker documents beyond the basics
 
-the maker's SDK for this protocol family also has blood pressure and blood glucose features.
-MOQ1 is wellness only and does not expose them in docs, templates, examples or the twin.
+the maker's SDK for this protocol family also has blood pressure and blood sugar features. the
+spec now lists them as estimates, not medical, tagged verified or unverified, and off by default in
+apps (see [docs/measures.md](../../../docs/measures.md)).

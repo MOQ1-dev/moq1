@@ -6,7 +6,7 @@
 traducido del inglés; si difieren, vale el inglés.
 
 un anillo inteligente, para llevar en el dedo. el anillo mide y tu app muestra. categoría `ring`,
-familia de protocolo `qc-wireless`, fabricante `maker-a`. solo bienestar (wellness).
+familia de protocolo `qc-wireless`, fabricante `maker-a`. estimaciones, no médico: [todas las medidas](../../../docs/measures.md).
 
 ![foto próximamente](photo-placeholder.svg)
 
@@ -44,17 +44,20 @@ corto que es.
 empieza por la app white-label ([apps/whitelabel-web/](../../../apps/whitelabel-web/)) o por el
 SDK generado ([sdk/README.md](../../../sdk/README.md)).
 
-## solo bienestar
+## todas las medidas, y lo que puedes activar o desactivar
 
-frecuencia cardíaca, HRV, SpO2, pasos, sueño, temperatura de la piel, batería, localizar el
-dispositivo y ajuste de hora, más el control por toque. nada de presión arterial ni de glucosa:
-ni en la documentación, ni en las plantillas, ni en los ejemplos, ni en el twin.
+frecuencia cardíaca, HRV, SpO2, estrés, pasos, sueño, temperatura de la piel, batería, localizar el
+dispositivo y ajuste de hora, más el control por toque y todas las demás medidas que documenta el
+fabricante (presión arterial, glucosa, lípidos, ECG, menstruación), cada una marcada como
+verificada o no verificada y "estimación, no médico" donde corresponde. las médicas vienen
+desactivadas por defecto en las apps. la tabla completa, lo que una app puede activar o
+desactivar y el aviso: [docs/measures.md](../../../docs/measures.md).
 
 ## estado del twin y de la verificación
 
 | qué | estado |
 |---|---|
-| twin | habla toda la especificación: 19 comandos que envía la app y 1 informe que envía el anillo (20 en total). ejecútalo: `uvx --from . moq1 twin ring-qc-01`. |
+| twin | habla toda la especificación: 28 comandos que envía la app y 1 informe que envía el anillo (29 en total). ejecútalo: `uvx --from . moq1 twin ring-qc-01`. |
 | anillo real | solo unos pocos comandos están verificados en un anillo real (2026-12-11: versión de firmware y de hardware, la petición del historial de pasos; las peticiones de historial de ritmo cardíaco, HRV, sueño, SpO2 y temperatura, control táctil y funciones del dispositivo se respondieron y decodificaron, pero sus campos no se comprobaron uno a uno); el ritmo cardíaco en vivo, la batería, set_time y la mayoría de los campos no. ver [verification/](verification/). |
 | temperatura de la piel | la escala del valor en bruto es desconocida: las fuentes discrepan. mira las lagunas en [protocol.md](protocol.md). |
 | control por toque | los formatos vienen de la guía y la biblioteca del fabricante; las respuestas del twin a una escritura son una conjetura. |

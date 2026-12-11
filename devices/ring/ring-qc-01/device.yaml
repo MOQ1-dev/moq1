@@ -13,8 +13,10 @@ kind: device
 id: ring-qc-01
 name: Smart ring
 summary: >-
-  Wellness smart ring: heart rate, HRV, SpO2, skin temperature, steps, sleep, battery and time
-  sync over Bluetooth LE, plus touch and gesture control. Wellness only.
+  Smart ring: heart rate, HRV, SpO2, stress, skin temperature, steps, sleep, battery, goals, profile
+  and time sync over Bluetooth LE, plus touch and gesture control, and the further measures its
+  maker documents (blood pressure, blood sugar, ECG), which are estimates, not medical readings,
+  and off by default in apps. A wellness device: no diagnosis, no medical claims.
 extends: qc-wireless
 category: ring
 maker: maker-a
@@ -57,6 +59,10 @@ features:
   - heart-rate
   - hrv
   - spo2
+  - stress
+  - goals
+  - user-profile
+  - menstruation
   - steps
   - sleep
   - temperature
@@ -178,19 +184,25 @@ commands:
   - name: realtime_start
     id: 0x69
     summary: >-
-      Start, pause, continue or stop a live measurement (heart rate, SpO2, HRV or skin
-      temperature). While running, the device keeps sending answers with the latest value.
+      Start, pause, continue or stop a live measurement (heart rate, blood pressure, SpO2,
+      fatigue, health check, ECG, stress, blood sugar, HRV or skin temperature). While running,
+      the device keeps sending answers with the latest value. Blood pressure, blood sugar, SpO2,
+      HRV, stress and temperature values are estimates, not medical readings.
     direction: app-to-device
     request:
       fields:
         - name: data_type
           offset: 1
           type: enum
-          values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}
-          description: Other values exist for features outside this spec.
+          values: {1: heart_rate, 2: blood_pressure, 3: spo2, 4: fatigue, 5: health_check, 7: ecg, 8: stress, 9: blood_sugar, 10: hrv, 11: skin_temperature}
+          description: >-
+            Heart rate, SpO2, HRV and skin temperature are in the vendor's measurement request
+            constants. The other types come from the community API notes and the community
+            client; the layout of their answers is not documented (see the edge cases). Other
+            values may exist.
           confidence: vendor-doc
           source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-sdk-android, vendor-ring-guide]
-          vendor_ref: "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10, skin temperature 11); Android guide p.22; ring SDK guide temperature"
+          vendor_ref: "Android SDK measurement request type constants (heart rate 1, SpO2 3, HRV 10, skin temperature 11); Android guide p.22; ring SDK guide temperature; the other types are named by the community sources"
         - name: action
           offset: 2
           type: enum
@@ -206,7 +218,7 @@ commands:
     response:
       stream: true
       fields:
-        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-gadgetbridge, vendor-sdk-android-code], vendor_ref: "Android SDK answer parser for 0x69 (byte 1)"}
+        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 2: blood_pressure, 3: spo2, 4: fatigue, 5: health_check, 7: ecg, 8: stress, 9: blood_sugar, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-gadgetbridge, vendor-sdk-android-code], vendor_ref: "Android SDK answer parser for 0x69 (byte 1)"}
         - name: error_code
           offset: 2
           type: enum
@@ -228,7 +240,9 @@ commands:
             10, but one byte divided by 10 tops out at 25.5 and cannot hold a body temperature; the
             vendor history parser reads raw / 10 + 32 degrees C; a variant for another data type
             (15, not in this spec) carries three 16-bit values in hundredths of a degree. No scale
-            is asserted here. The twin uses raw / 10 + 32 and flags it as unknown.
+            is asserted here. The twin uses raw / 10 + 32 and flags it as unknown. The layout of
+            this value for the other data types (blood pressure, fatigue, health check, ECG,
+            stress, blood sugar) is not documented; see the edge cases.
           confidence: unknown
           source: [community-client, community-gadgetbridge, vendor-sdk-android-code, vendor-ring-guide]
           vendor_ref: "Android SDK measurement answer parser (byte 3, unsigned); ring SDK guide temperature (divide by 10); Android SDK temperature history parser (raw / 10 + 32)"
@@ -306,6 +320,15 @@ commands:
         confidence: unknown
         source: [vendor-ring-guide, vendor-sdk-android-code]
         vendor_ref: "ring SDK guide temperature; Android SDK temperature history parser"
+      - when: data types beyond heart rate, SpO2 and HRV
+        behaviour: >-
+          The answer's value byte is documented only for heart rate and SpO2 (and the skin
+          temperature reading above). For blood pressure, fatigue, health check, ECG, stress and
+          blood sugar the layout is not known. The twin answers stress with a value from 0 to 100
+          (illustrative) and answers blood pressure, blood sugar, ECG, fatigue and health check
+          with error_code 2 (temporary_error) and value 0.
+        confidence: unknown
+        source: [community-client, community-api-notes]
     confidence: vendor-doc
     source: [community-client, community-api-notes, community-gadgetbridge, vendor-sdk-ios, vendor-sdk-android, vendor-sdk-android-code, vendor-ring-guide]
     vendor_ref: "Android SDK constants (start id 0x69), measurement request, measurement answer parser; Android guide p.22-24; ring SDK guide temperature"
@@ -316,7 +339,7 @@ commands:
     direction: app-to-device
     request:
       fields:
-        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 3: spo2, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-ring-guide], vendor_ref: "Android SDK measurement stop request (type at byte 1); ring SDK guide temperature"}
+        - {name: data_type, offset: 1, type: enum, values: {1: heart_rate, 2: blood_pressure, 3: spo2, 4: fatigue, 5: health_check, 7: ecg, 8: stress, 9: blood_sugar, 10: hrv, 11: skin_temperature}, confidence: vendor-doc, source: [community-client, community-api-notes, vendor-sdk-android-code, vendor-ring-guide], vendor_ref: "Android SDK measurement stop request (type at byte 1); ring SDK guide temperature"}
     response:
       none: true
       confidence: community

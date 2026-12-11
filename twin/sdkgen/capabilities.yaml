@@ -127,3 +127,51 @@ capabilities:
     summary: Read and set what a touch or gesture on the device does.
     feature: touch-control
     commands: [touch_control]
+
+  spo2_settings:
+    summary: Switch automatic SpO2 measurement on or off.
+    feature: spo2
+    commands: [spo2_settings]
+
+  stress_settings:
+    summary: Switch automatic stress measurement on or off.
+    feature: stress
+    commands: [stress_settings]
+
+  hrv_settings:
+    summary: Switch automatic HRV measurement on or off.
+    feature: hrv
+    commands: [hrv_settings]
+
+  stress_history:
+    summary: Stress log.
+    feature: stress
+    commands: [stress_history]
+
+  live_stress:
+    summary: Live stress measurement.
+    feature: stress
+    commands: [realtime_start, realtime_stop]
+    enum_values:
+      - {command: realtime_start, section: request, field: data_type, value: stress}
+      - {command: realtime_stop, section: request, field: data_type, value: stress}
+
+  goals:
+    summary: Read and set the daily goals.
+    feature: goals
+    commands: [goals]
+
+  user_profile:
+    summary: Read and set the wearer's profile.
+    feature: user-profile
+    commands: [user_profile]
+
+  today_summary:
+    summary: Today's totals as kept by the device.
+    feature: steps
+    commands: [today_summary]
+
+  menstruation_settings:
+    summary: Read and set the menstrual cycle settings (sensitive data).
+    feature: menstruation
+    commands: [menstruation_settings]

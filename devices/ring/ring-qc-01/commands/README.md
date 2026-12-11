@@ -10,25 +10,34 @@
 | [battery](battery.md) | `0x03` | Read battery level and whether the device is charging. |
 | [blink](blink.md) | `0x10` | Flash the device's light twice. No answer. |
 | [device_support](device_support.md) | `0x3C` | Ask the ring which touch, gesture, app and interval-measurement features it supports. |
+| [factory_reset](factory_reset.md) | `0xFF` | Restore the device's factory settings. Changes the device, use with caution. No answer. |
 | [find_device](find_device.md) | `0x50` | Make the device signal so the wearer can find it. No answer. |
 | [firmware_version](firmware_version.md) | `read device_information.firmware_revision` | Read the firmware version text from the standard Device Information service. |
+| [goals](goals.md) | `0x21` | Read or change the daily goals (steps, calories, distance, exercise minutes, sleep minutes). |
 | [hardware_version](hardware_version.md) | `read device_information.hardware_revision` | Read the hardware version text from the standard Device Information service. |
 | [heart_rate_history](heart_rate_history.md) | `0x15` | Read the automatic heart-rate log for one day, one value every 5 minutes, spread over several packets. |
 | [heart_rate_settings](heart_rate_settings.md) | `0x16` | Read or change automatic heart-rate measurement (on or off, interval in minutes). |
 | [hrv_history](hrv_history.md) | `0x39` | Read the heart-rate-variability log for one day, one value every 30 minutes, spread over several packets. |
+| [hrv_settings](hrv_settings.md) | `0x38` | Read or change automatic HRV measurement (on or off). An HRV value is an estimate, not a medical reading. |
+| [menstruation_settings](menstruation_settings.md) | `0x2B` | Read or change the menstrual cycle settings. Sensitive personal data; off by default in apps. |
 | [realtime_keepalive](realtime_keepalive.md) | `0x1E` | Keep a live heart-rate measurement running. Sent periodically by the app. |
-| [realtime_start](realtime_start.md) | `0x69` | Start, pause, continue or stop a live measurement (heart rate, SpO2, HRV or skin temperature). While running, the device keeps sending answers with the latest value. |
+| [realtime_start](realtime_start.md) | `0x69` | Start, pause, continue or stop a live measurement (heart rate, blood pressure, SpO2, fatigue, health check, ECG, stress, blood sugar, HRV or skin temperature). While running, the device keeps sending answers with the latest value. Blood pressure, blood sugar, SpO2, HRV, stress and temperature values are estimates, not medical readings. |
 | [realtime_stop](realtime_stop.md) | `0x6A` | Stop a live measurement. No answer. |
 | [reboot](reboot.md) | `0x08` | Restart (or power off) the device. No answer; the link drops. |
-| [set_time](set_time.md) | `0x01` | Set the device clock. The answer lists which features the device supports. |
+| [set_time](set_time.md) | `0x01` | Set the device clock. The answer lists which features the device supports (measures, settings, screen and other extras). |
 | [sleep_history](sleep_history.md) | `0xBC + byte 1 = 0x27` | Read the sleep log: one record per night with start, end and a list of sleep stages. |
 | [spo2_history](spo2_history.md) | `0xBC + byte 1 = 0x2A` | Read the SpO2 log: per day, the lowest and highest value of each of 24 hours. |
+| [spo2_settings](spo2_settings.md) | `0x2C` | Read or change automatic SpO2 measurement (on or off). An SpO2 value is an estimate, not a medical reading. |
 | [steps_history](steps_history.md) | `0x43` | Read step, calorie and distance totals in 15-minute slots for one day (0 = today). The answer is a header packet followed by one packet per slot with activity. |
+| [stress_history](stress_history.md) | `0x37` | Read the stress log for one day, one value every 30 minutes, spread over several packets. Stress values are estimates, not medical readings. |
+| [stress_settings](stress_settings.md) | `0x36` | Read or change automatic stress measurement (on or off). A stress value is an estimate, not a medical reading. |
 | [temperature_history](temperature_history.md) | `0xBC + byte 1 = 0x25` | Read the skin-temperature log for one day (0 = today): the sampling interval and a run-length coded list of raw samples. |
+| [today_summary](today_summary.md) | `0x48` | Read today's totals as kept by the device: steps, running steps, calories, distance and active time. |
 | [touch_control](touch_control.md) | `0x3B` | Read or set what a touch or a gesture on the ring does (music, video, e-book, camera, phone call, game or heart-rate app control) and how strong a gesture must be. |
+| [user_profile](user_profile.md) | `0x0A` | Read or change the wearer's profile (time format, units, sex, age, height, weight). The device uses it to compute calories. |
 
 ## notifications
 
 | name | id | summary |
 |---|---|---|
-| [device_report](device_report.md) | `0x73` | The device reports an event on its own: battery change, live activity totals, or that new history is ready to read. The second byte says which kind. |
+| [device_report](device_report.md) | `0x73` | The device reports an event on its own: battery change, live activity totals, a button or tap event, or that new history is ready to read. The second byte says which kind. |

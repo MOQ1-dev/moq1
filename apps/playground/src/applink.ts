@@ -8,10 +8,11 @@
 // history the preview still reads from the twin directly (the client does not sync them).
 
 import type { Snapshot, TwinHost } from "@moq1/twin";
-import { RealBandClient, liveOverlay, type RealValues } from "./realband/client.ts";
+import { RealBandClient, clockValues, liveOverlay, type RealValues } from "./realband/client.ts";
 import type { Link } from "./realband/link.ts";
+import type { MeasureAccess } from "./measures/types.ts";
 import { createCodec, deviceSpec } from "@moq1/sdk";
-import type { DeviceId } from "@moq1/sdk";
+import type { DeviceId, FieldValues } from "@moq1/sdk";
 
 /** How long a reopen waits for the twin to bring its link back (the twin's own delay is about 1 s). */
 const REOPEN_WAIT_MS = 8000;
@@ -89,6 +90,8 @@ export interface AppLink {
   current(): Partial<Snapshot>;
   /** Called on every change; returns the unsubscribe function. */
   on(fn: (overlay: Partial<Snapshot>) => void): () => void;
+  /** What the measurements panel uses: one request over the same client, and the twin's support flags. */
+  access: MeasureAccess;
   stop(): void;
 }
 
@@ -104,7 +107,14 @@ export function startAppLink(host: TwinHost, deviceId: string): AppLink {
     for (const fn of listeners) fn(overlay);
   });
   void client.start();
+  const access: MeasureAccess = {
+    mode: "twin",
+    request: async (command, request) => (await client.request(command, request as FieldValues))?.fields,
+    // the clock request of the start-up, sent again: its answer carries the support flags
+    supportFields: async () => (await client.request("set_time", clockValues(new Date())))?.fields ?? null,
+  };
   return {
+    access,
     current: () => liveOverlay(values),
     on: (fn) => {
       listeners.add(fn);

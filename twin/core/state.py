@@ -18,6 +18,8 @@ HR_SLOT_MINUTES = 5
 HR_SLOTS_PER_DAY = 24 * 60 // HR_SLOT_MINUTES  # 288
 HRV_SLOT_MINUTES = 30
 HRV_SLOTS_PER_DAY = 24 * 60 // HRV_SLOT_MINUTES  # 48
+STRESS_SLOT_MINUTES = 30
+STRESS_SLOTS_PER_DAY = 24 * 60 // STRESS_SLOT_MINUTES  # 48
 TEMP_SLOT_MINUTES = 30  # the twin's choice; the spec only says the answer carries the interval
 TEMP_SLOTS_PER_DAY = 24 * 60 // TEMP_SLOT_MINUTES  # 48
 
@@ -102,8 +104,50 @@ class HrAuto:
 
 
 @dataclass
+class Goals:
+    """Daily goals. Calories are in the unit of the spec's `goals.calories` (small calories)."""
+
+    steps: int = 8000
+    calories: int = 300_000  # 300 kcal times 1000
+    distance: int = 5000  # metres
+    exercise_minutes: int = 30
+    sleep_minutes: int = 480
+
+
+@dataclass
+class Profile:
+    """The wearer's profile as the twin stores it (a twin choice, not a protocol fact)."""
+
+    time_format: str = "24h"
+    units: str = "metric"
+    sex: str = "other"
+    age: int = 30
+    height: int = 170  # cm
+    weight: int = 65  # kg
+    reserved_8: int = 0
+    reserved_9: int = 0
+    hr_alarm: int = 0
+    reserved_11: int = 0
+
+
+@dataclass
+class Menstruation:
+    """Menstrual cycle settings. Sensitive: the twin stores and echoes them, nothing else."""
+
+    enabled: bool = False
+    period_days: int = 6
+    cycle_days: int = 28
+    days_until_next: int = 0
+    reminder_enabled: bool = False
+    reminder_1: int = 0
+    reminder_2: int = 0
+    reminder_hour: int = 0
+    reminder_minute: int = 0
+
+
+@dataclass
 class LiveMeasurement:
-    """A running live measurement (heart_rate, spo2 or hrv) the app started."""
+    """A running live measurement (heart_rate, spo2, hrv, stress, ...) the app started."""
 
     kind: str
     paused: bool = False
@@ -116,6 +160,8 @@ def _default_features() -> dict[str, bool]:
         "supports_temperature": False,
         "supports_spo2": True,
         "supports_hrv": True,
+        "supports_stress": True,
+        "supports_manual_heart_rate": True,
         "new_sleep_protocol": False,
     }
 
@@ -132,6 +178,15 @@ class DeviceState:
     firmware: str = "twin-fw-0.1.0"
     hardware: str = "twin-hw-1"
     hr_auto: HrAuto = field(default_factory=HrAuto)
+    # Automatic measurement switches of the settings commands (default on for every measure).
+    spo2_auto: bool = True
+    stress_auto: bool = True
+    hrv_auto: bool = True
+    stress: int = 30  # 0 to 100, illustrative (the scale is unknown in the spec)
+    goals: Goals = field(default_factory=Goals)
+    profile: Profile = field(default_factory=Profile)
+    menstruation: Menstruation = field(default_factory=Menstruation)
+    stress_days: dict[date, list[int]] = field(default_factory=dict)  # 48 half-hour values
     features: dict[str, bool] = field(default_factory=_default_features)
     step_days: dict[date, list[Slot]] = field(default_factory=dict)
     hr_days: dict[date, list[int]] = field(default_factory=dict)
@@ -193,8 +248,32 @@ class DeviceState:
     def day_spo2(self, day: date) -> list[tuple[int, int]]:
         return self.spo2_days.setdefault(day, [(0, 0)] * 24)
 
+    def day_stress(self, day: date) -> list[int]:
+        return self.stress_days.setdefault(day, [0] * STRESS_SLOTS_PER_DAY)
+
+    def has_stress(self, day: date) -> bool:
+        return any(self.stress_days.get(day, []))
+
     def has_hrv(self, day: date) -> bool:
         return any(self.hrv_days.get(day, []))
+
+    def factory_reset(self) -> None:
+        """What a factory reset does to the twin: settings back to their defaults, every log and
+        the clock offset cleared. Battery, wear, charging, firmware and the feature flags stay
+        (they are the unit's, not settings), and so do faults that hold fields (``locked``)."""
+        self.hr_auto = HrAuto()
+        self.spo2_auto = self.stress_auto = self.hrv_auto = True
+        self.goals, self.profile, self.menstruation = Goals(), Profile(), Menstruation()
+        self.touch = {"touch": ("off", 0), "gesture": ("off", 0)}
+        for log in (
+            self.step_days, self.hr_days, self.hrv_days, self.spo2_days, self.stress_days,
+            self.temp_days,
+        ):  # fmt: skip
+            log.clear()
+        self.sleep_log.clear()
+        self.live.clear()
+        self.sleep_stage = None
+        self.clock.offset = timedelta(0)
 
     def has_hr(self, day: date) -> bool:
         return any(self.hr_days.get(day, []))
@@ -261,6 +340,11 @@ class DeviceState:
             hrv = self.day_hrv(day)
             for i in range(limit_hr * HR_SLOT_MINUTES // HRV_SLOT_MINUTES):
                 hrv[i] = rng.randint(30, 80)
+            # its own generator, so adding stress left the other seeded values as they were
+            stress_rng = random.Random(f"stress-{seed}-{back}")
+            stress = self.day_stress(day)
+            for i in range(limit_hr * HR_SLOT_MINUTES // STRESS_SLOT_MINUTES):
+                stress[i] = stress_rng.randint(15, 70)
             spo2 = self.day_spo2(day)
             for h in range(limit_hr * HR_SLOT_MINUTES // 60):
                 low = rng.randint(94, 97)

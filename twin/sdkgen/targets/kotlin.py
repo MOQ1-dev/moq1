@@ -13,6 +13,7 @@ from typing import Any
 
 from moq1.cliutil import to_jsonable
 from moq1.sdkgen.errors import SdkError
+from moq1.sdkgen.measures import to_camel
 from moq1.sdkgen.model import DeviceModel, SdkModel
 from moq1.sdkgen.targets.base import Target
 
@@ -144,6 +145,9 @@ class KotlinTarget(Target):
                 "capabilityIds": model.capability_ids,
                 "capabilitySummaries": model.capability_summaries,
                 "capabilities": {d.id: d.capabilities for d in model.devices},
+                "measureKeys": model.measure_keys,
+                "settingsMissingText": model.settings_missing_text,
+                "measures": {d.id: [to_camel(m) for m in d.measures] for d in model.devices},
                 "commandNames": packet,
                 "readCommandNames": reads,
                 "notificationNames": notes,
@@ -194,6 +198,11 @@ class KotlinTarget(Target):
             "/** Capability ids an app can ask a device for. */",
             "object CapabilityIds {",
             *self._consts(model.capability_ids, "    "),
+            "}",
+            "",
+            "/** Measure keys of the measures catalogue. */",
+            "object MeasureKeys {",
+            *self._consts(model.measure_keys, "    "),
             "}",
             "",
             *self._per_device("Commands", "Packet command names, per device id.", packet),

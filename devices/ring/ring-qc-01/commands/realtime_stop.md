@@ -19,7 +19,7 @@ Stop a live measurement. No answer.
 
 | offset | name | type | unit | range | details | confidence | sources |
 |---|---|---|---|---|---|---|---|
-| 1 | `data_type` | enum |  |  | 1=heart_rate, 3=spo2, 10=hrv, 11=skin_temperature | `vendor-doc` | `community-client`, `community-api-notes`, `vendor-sdk-android-code`, `vendor-ring-guide` |
+| 1 | `data_type` | enum |  |  | 1=heart_rate, 2=blood_pressure, 3=spo2, 4=fatigue, 5=health_check, 7=ecg, 8=stress, 9=blood_sugar, 10=hrv, 11=skin_temperature | `vendor-doc` | `community-client`, `community-api-notes`, `vendor-sdk-android-code`, `vendor-ring-guide` |
 
 ## answer
 

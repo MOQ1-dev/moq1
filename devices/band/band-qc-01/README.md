@@ -3,7 +3,7 @@
 EN · [PT](README.pt-BR.md) · [ES](README.es.md) · [FR](README.fr.md)
 
 a screenless activity tracker you wear on the wrist. it measures, your app shows. category `band`,
-protocol family `qc-wireless`, maker `maker-a`. wellness only.
+protocol family `qc-wireless`, maker `maker-a`. estimates, not medical: [every measure](../../../docs/measures.md).
 
 ![band-qc-01, black, silicone strap](images/band-front-black-silicone.webp)
 ![band-qc-01, rose gold, silicone strap](images/band-front-rosegold-silicone.webp)
@@ -37,16 +37,19 @@ every part is a claim from the maker's own documents. none is `verified` on a re
 start from the white-label app ([apps/whitelabel-web/](../../../apps/whitelabel-web/)), or from
 the generated SDK ([sdk/README.md](../../../sdk/README.md)).
 
-## wellness only
+## every measure, and what you can switch
 
-heart rate, HRV, SpO2, steps, sleep, temperature, battery, find-device and time sync. no blood
-pressure and no blood glucose: not in the docs, the templates, the examples or the twin.
+heart rate, HRV, SpO2, stress, steps, sleep, battery, find-device and time sync, plus every other
+measure the maker documents (blood pressure, blood sugar, lipids, ECG, menstruation), each tagged
+verified or unverified and "estimate, not medical" where it applies. medical ones are off by
+default in apps. the full table, what an app can switch on or off and the disclaimer:
+[docs/measures.md](../../../docs/measures.md).
 
 ## twin and verification status
 
 | what | status |
 |---|---|
-| twin | speaks the whole spec: 16 commands the app sends and 1 report the band sends (17 in total). run it: `uvx --from . moq1 twin band-qc-01`. |
+| twin | speaks the whole spec: 25 commands the app sends and 1 report the band sends (26 in total). run it: `uvx --from . moq1 twin band-qc-01`. |
 | real band | only a few commands are verified on a real band so far (2026-12-11: battery, firmware and hardware version, step history; the heart-rate, HRV, sleep and SpO2 history requests were answered and decoded, but their fields were not checked one by one); live heart rate, set_time and most fields are not. see [verification/](verification/). |
 | temperature | unknown: no source documents its bytes. see the gaps in [protocol.md](protocol.md). |
 

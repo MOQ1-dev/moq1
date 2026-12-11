@@ -32,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
@@ -59,6 +62,12 @@ import dev.moq1.whitelabel.theme.MoqTheme
 @Composable
 fun AppScreen(vm: AppViewModel, onRequestPermission: () -> Unit, onOpenSettings: () -> Unit, onExport: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    var measuresOpen by remember { mutableStateOf(false) }
+    if (measuresOpen) {
+        // the settings screen replaces the main one; closing it returns to it unchanged
+        MeasuresRoute(vm, onClose = { measuresOpen = false; vm.closeMeasures() })
+        return
+    }
     AppContent(
         ui = ui,
         config = vm.config,
@@ -79,6 +88,7 @@ fun AppScreen(vm: AppViewModel, onRequestPermission: () -> Unit, onOpenSettings:
         onRefreshSleep = vm::refreshSleep,
         onOpenSettings = onOpenSettings,
         onExport = onExport,
+        onOpenMeasures = { measuresOpen = true; vm.openMeasures() },
     )
 }
 
@@ -100,6 +110,7 @@ fun AppContent(
     onRefreshSleep: () -> Unit,
     onOpenSettings: () -> Unit,
     onExport: () -> Unit,
+    onOpenMeasures: () -> Unit = {},
 ) {
     val brush = LocalPageBrush.current
     val page = if (brush != null) Modifier.background(brush) else Modifier.background(MaterialTheme.colorScheme.background)
@@ -126,6 +137,7 @@ fun AppContent(
                     }
                 }
                 if (ui.gated.hidden.isNotEmpty()) item { HiddenCard(ui) }
+                item { MeasuresEntryCard(onOpenMeasures) }
                 item { AboutCard(config) }
             }
         }

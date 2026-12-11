@@ -107,4 +107,35 @@
     <string name="about_wellness">wellness only: this app is not a medical device and does not diagnose, treat or prevent any condition.</string>
     <string name="about_privacy">nothing leaves your phone: there are no accounts, no analytics and no network calls except to the twin on your own computer.</string>
     <string name="about_device">device: %1$s</string>
+
+    <string name="measures_card_hint">choose which measurements your band or ring takes by itself, and how often.</string>
+    <string name="measures_open">measurements</string>
+    <string name="measures_title">measurements</string>
+    <string name="measures_back">back</string>
+    <string name="measures_disclaimer">these numbers are estimates from a consumer wearable\'s light sensor; they are not a medical device and must not be used to diagnose or treat anything; builders who show them are responsible for the claims they make in their market.</string>
+    <string name="measures_try_real">try on a real device (not checked yet)</string>
+    <string name="measures_real_note">writing to a real device is not checked yet</string>
+    <string name="measures_tag_estimate">estimate, not medical</string>
+    <string name="measures_verified">verified</string>
+    <string name="measures_unverified">unverified</string>
+    <string name="measures_missing">documented by the maker, not yet in our spec</string>
+    <string name="measures_battery">battery use: %1$s</string>
+    <string name="measures_battery_low">low</string>
+    <string name="measures_battery_medium">medium</string>
+    <string name="measures_battery_high">high</string>
+    <string name="measures_interval_label">how often</string>
+    <string name="measures_interval_choice">every %1$d min</string>
+    <string name="measures_reading">reading…</string>
+    <string name="measures_failed">this setting could not be read or written.</string>
+    <string name="measures_empty">this device lists no measurements.</string>
+    <string name="measures_sensitive_note">this only switches the device\'s own setting: the app never stores or sends it.</string>
+    <string name="measures_switch_description">%1$s: automatic measurement</string>
+    <string name="measure_name_heart_rate">heart rate</string>
+    <string name="measure_name_spo2">SpO2</string>
+    <string name="measure_name_hrv">HRV</string>
+    <string name="measure_name_stress">stress</string>
+    <string name="measure_name_temperature">temperature</string>
+    <string name="measure_name_steps">steps</string>
+    <string name="measure_name_sleep">sleep</string>
+    <string name="measure_name_menstruation">menstrual cycle</string>
 </resources>

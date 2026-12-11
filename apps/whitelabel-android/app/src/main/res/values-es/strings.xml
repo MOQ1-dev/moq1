@@ -107,4 +107,35 @@
     <string name="about_wellness">solo bienestar: esta app no es un dispositivo médico y no diagnostica, trata ni previene ninguna condición.</string>
     <string name="about_privacy">nada sale de tu móvil: no hay cuentas, ni analíticas, ni llamadas de red, salvo al gemelo en tu propio ordenador.</string>
     <string name="about_device">dispositivo: %1$s</string>
+
+    <string name="measures_card_hint">elige qué mediciones hace tu pulsera o anillo por sí solo, y con qué frecuencia.</string>
+    <string name="measures_open">mediciones</string>
+    <string name="measures_title">mediciones</string>
+    <string name="measures_back">volver</string>
+    <string name="measures_disclaimer">estas cifras son estimaciones del sensor de luz de un wearable de consumo; no son un dispositivo médico y no deben usarse para diagnosticar ni tratar nada; quien las muestre es responsable de lo que afirme en su mercado.</string>
+    <string name="measures_try_real">probar en un dispositivo real (aún sin verificar)</string>
+    <string name="measures_real_note">escribir en un dispositivo real aún no está verificado</string>
+    <string name="measures_tag_estimate">estimación, no médica</string>
+    <string name="measures_verified">verificado</string>
+    <string name="measures_unverified">no verificado</string>
+    <string name="measures_missing">documentado por el fabricante, aún no está en nuestra especificación</string>
+    <string name="measures_battery">uso de batería: %1$s</string>
+    <string name="measures_battery_low">bajo</string>
+    <string name="measures_battery_medium">medio</string>
+    <string name="measures_battery_high">alto</string>
+    <string name="measures_interval_label">con qué frecuencia</string>
+    <string name="measures_interval_choice">cada %1$d min</string>
+    <string name="measures_reading">leyendo…</string>
+    <string name="measures_failed">no se pudo leer ni escribir este ajuste.</string>
+    <string name="measures_empty">este dispositivo no lista mediciones.</string>
+    <string name="measures_sensitive_note">esto solo cambia el ajuste del propio dispositivo: la app nunca lo guarda ni lo envía.</string>
+    <string name="measures_switch_description">%1$s: medición automática</string>
+    <string name="measure_name_heart_rate">frecuencia cardíaca</string>
+    <string name="measure_name_spo2">SpO2</string>
+    <string name="measure_name_hrv">VFC</string>
+    <string name="measure_name_stress">estrés</string>
+    <string name="measure_name_temperature">temperatura</string>
+    <string name="measure_name_steps">pasos</string>
+    <string name="measure_name_sleep">sueño</string>
+    <string name="measure_name_menstruation">ciclo menstrual</string>
 </resources>

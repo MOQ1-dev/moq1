@@ -339,6 +339,7 @@ def resolve(config: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
         "device": config["device"],
         "countries": countries,
         "platform": config["platform"],
+        "medicalMeasures": config.get("medicalMeasures") is True,
         "language": language,
         "region": region,
     }
@@ -443,6 +444,8 @@ def to_brand(resolved: dict[str, Any], root: Path | None = None) -> dict[str, An
     )
     if t["max_hr"] is not None:
         brand["workout"] = {"maxHr": t["max_hr"]}
+    if resolved.get("medicalMeasures"):
+        brand["medicalMeasures"] = True
     return brand
 
 

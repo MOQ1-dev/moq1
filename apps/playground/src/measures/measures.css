@@ -1,0 +1,33 @@
+/* The measurements panel: the page's terminal look, a cyan frame so it reads apart from the twin and the real band. */
+.ms { border: 1px solid #55ffff; padding: 10px 12px; margin: 0 0 16px; }
+.ms[hidden] { display: none; }
+.ms-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ms-head h2 { color: #55ffff; }
+.ms-note { color: #777; font-size: 0.9em; }
+.ms-note a { color: #55ffff; }
+.ms-warn { color: #ffff55; }
+.ms-disclaimer { color: #ffff55; border-left: 2px solid #ffff55; padding-left: 8px; margin: 10px 0; }
+.ms-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.ms-row { border-top: 1px solid #333; padding-top: 8px; }
+.ms-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.ms-name { color: #fff; font-weight: normal; }
+.ms-chip, .ms-tag { font-size: 0.85em; padding: 0 6px; border: 1px solid #777; color: #aaa; }
+.ms-chip.ms-ok { border-color: #55ff55; color: #55ff55; }
+.ms-tag { border-color: #ffff55; color: #ffff55; }
+.ms-summary { margin: 2px 0; color: #aaa; }
+.ms-meta { margin: 2px 0; color: #777; font-size: 0.9em; }
+.ms-missing { margin: 4px 0; color: #777; font-style: italic; }
+.ms-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 6px 0 2px; }
+.ms-switch, .ms-interval { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ms-switch input { width: 18px; height: 18px; }
+.ms-status { color: #55ffff; min-height: 1.4em; margin: 0; font-size: 0.9em; }
+.ms-medical { margin: 12px 0 4px; }
+.ms-medical summary { color: #ffff55; cursor: pointer; padding: 4px 0; }
+@media (max-width: 1199px) {
+  .ms-switch, .ms-interval, .ms-medical summary { min-height: 44px; }
+  .ms-switch input { width: 24px; height: 24px; }
+}
+
+/* the panel sits first, above the device, across both columns when the real band panel is open too */
+#measures-root[hidden] { display: none; }
+.pane-device[data-real="on"] #measures-root { grid-column: 1 / -1; order: 0; }

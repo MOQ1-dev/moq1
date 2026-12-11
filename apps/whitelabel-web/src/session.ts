@@ -74,6 +74,7 @@ export class Session {
   private pending: Pending | null = null;
   private current: Conditions = { lowBattery: false, notWorn: false };
   private texts: DeviceTexts = {};
+  private supportFieldsValue: FieldValues | undefined;
   private closed = false;
   private linkUp = true;
 
@@ -97,6 +98,12 @@ export class Session {
 
   deviceTexts(): DeviceTexts {
     return { ...this.texts };
+  }
+
+  /** The decoded answer to the start-up set_time (it lists which features the device has), or
+   *  undefined when the device has not answered it (yet). */
+  supportFields(): FieldValues | undefined {
+    return this.supportFieldsValue;
   }
 
   /** Subscribe to the spec's notify characteristics and run the start-up reads. */
@@ -147,6 +154,7 @@ export class Session {
       if (!has(name)) continue;
       try {
         const d = await this.request(name, values);
+        if (d && name === CMD.setTime) this.supportFieldsValue = d.fields;
         if (d && name === CMD.firmware) this.setTexts({ firmware: String(d.fields.version ?? "") });
         if (d && name === CMD.hardware) this.setTexts({ hardware: String(d.fields.version ?? "") });
       } catch (err) {

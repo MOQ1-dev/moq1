@@ -11,14 +11,23 @@ export interface DeviceCommands {
     battery: Record<string, never>;
     blink: Record<string, never>;
     reboot: { mode?: number };
-    realtime_start: { data_type?: "heart_rate" | "spo2" | "hrv" | number; action?: "start" | "pause" | "continue" | "stop" | number };
-    realtime_stop: { data_type?: "heart_rate" | "spo2" | "hrv" | number };
+    realtime_start: { data_type?: "heart_rate" | "blood_pressure" | "spo2" | "fatigue" | "health_check" | "ecg" | "stress" | "blood_sugar" | "hrv" | number; action?: "start" | "pause" | "continue" | "stop" | number };
+    realtime_stop: { data_type?: "heart_rate" | "blood_pressure" | "spo2" | "fatigue" | "health_check" | "ecg" | "stress" | "blood_sugar" | "hrv" | number };
     realtime_keepalive: { mode?: number };
     steps_history: { day_offset?: number; reserved_2?: number; first_slot?: number; last_slot?: number; reserved_5?: number };
     heart_rate_history: { day_start?: number };
     heart_rate_settings: { action?: "read" | "write" | number; enabled?: "unused" | "on" | "off" | number; interval?: number };
     find_device: { magic_1?: number; magic_2?: number };
     hrv_history: { day_offset?: number };
+    spo2_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    stress_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    hrv_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    stress_history: { index?: number };
+    goals: { action?: "read" | "write" | number; steps?: number; calories?: number; distance?: number; exercise_minutes?: number; sleep_minutes?: number };
+    user_profile: { action?: "read" | "write" | number; time_format?: "24h" | "12h" | number; units?: "metric" | "imperial" | number; sex?: "male" | "female" | "other" | number; age?: number; height?: number; weight?: number; reserved_8?: number; reserved_9?: number; hr_alarm?: number; reserved_11?: number };
+    today_summary: Record<string, never>;
+    menstruation_settings: { action?: "read" | "write" | number; enabled?: boolean; period_days?: number; cycle_days?: number; days_until_next?: number; reminder_enabled?: boolean; reminder_1?: number; reminder_2?: number; reminder_hour?: number; reminder_minute?: number };
+    factory_reset: { magic_1?: number; magic_2?: number };
     sleep_history: { payload?: number };
     spo2_history: { payload?: number };
   };
@@ -27,14 +36,23 @@ export interface DeviceCommands {
     battery: Record<string, never>;
     blink: Record<string, never>;
     reboot: { mode?: number };
-    realtime_start: { data_type?: "heart_rate" | "spo2" | "hrv" | "skin_temperature" | number; action?: "start" | "pause" | "continue" | "stop" | number };
-    realtime_stop: { data_type?: "heart_rate" | "spo2" | "hrv" | "skin_temperature" | number };
+    realtime_start: { data_type?: "heart_rate" | "blood_pressure" | "spo2" | "fatigue" | "health_check" | "ecg" | "stress" | "blood_sugar" | "hrv" | "skin_temperature" | number; action?: "start" | "pause" | "continue" | "stop" | number };
+    realtime_stop: { data_type?: "heart_rate" | "blood_pressure" | "spo2" | "fatigue" | "health_check" | "ecg" | "stress" | "blood_sugar" | "hrv" | "skin_temperature" | number };
     realtime_keepalive: { mode?: number };
     steps_history: { day_offset?: number; reserved_2?: number; first_slot?: number; last_slot?: number; reserved_5?: number };
     heart_rate_history: { day_start?: number };
     heart_rate_settings: { action?: "read" | "write" | number; enabled?: "unused" | "on" | "off" | number; interval?: number };
     find_device: { magic_1?: number; magic_2?: number };
     hrv_history: { day_offset?: number };
+    spo2_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    stress_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    hrv_settings: { action?: "read" | "write" | number; enabled?: "off" | "on" | number };
+    stress_history: { index?: number };
+    goals: { action?: "read" | "write" | number; steps?: number; calories?: number; distance?: number; exercise_minutes?: number; sleep_minutes?: number };
+    user_profile: { action?: "read" | "write" | number; time_format?: "24h" | "12h" | number; units?: "metric" | "imperial" | number; sex?: "male" | "female" | "other" | number; age?: number; height?: number; weight?: number; reserved_8?: number; reserved_9?: number; hr_alarm?: number; reserved_11?: number };
+    today_summary: Record<string, never>;
+    menstruation_settings: { action?: "read" | "write" | number; enabled?: boolean; period_days?: number; cycle_days?: number; days_until_next?: number; reminder_enabled?: boolean; reminder_1?: number; reminder_2?: number; reminder_hour?: number; reminder_minute?: number };
+    factory_reset: { magic_1?: number; magic_2?: number };
     sleep_history: { payload?: number };
     spo2_history: { payload?: number };
     touch_control: { action?: "read" | "write" | number; mode?: "touch" | "gesture" | number; app_type?: "off" | "music" | "video" | "ebook" | "camera" | "phone_call" | "game" | "heart_rate" | number; strength?: number };
@@ -57,6 +75,15 @@ export const COMMAND_NAMES = {
     "heart_rate_settings",
     "find_device",
     "hrv_history",
+    "spo2_settings",
+    "stress_settings",
+    "hrv_settings",
+    "stress_history",
+    "goals",
+    "user_profile",
+    "today_summary",
+    "menstruation_settings",
+    "factory_reset",
     "sleep_history",
     "spo2_history"
   ],
@@ -73,6 +100,15 @@ export const COMMAND_NAMES = {
     "heart_rate_settings",
     "find_device",
     "hrv_history",
+    "spo2_settings",
+    "stress_settings",
+    "hrv_settings",
+    "stress_history",
+    "goals",
+    "user_profile",
+    "today_summary",
+    "menstruation_settings",
+    "factory_reset",
     "sleep_history",
     "spo2_history",
     "touch_control",

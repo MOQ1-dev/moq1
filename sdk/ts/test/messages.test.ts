@@ -109,7 +109,7 @@ describe("codec messages match the Python codec", () => {
       "unknown field(s) ['nope']; layout has ['charging', 'level']",
     );
     expect(message(() => codec.encodeResponse("realtime_start", { data_type: "nope" }))).toBe(
-      "field 'data_type': 'nope' is not one of ['heart_rate', 'hrv', 'spo2']",
+      "field 'data_type': 'nope' is not one of ['blood_pressure', 'blood_sugar', 'ecg', 'fatigue', 'health_check', 'heart_rate', 'hrv', 'spo2', 'stress']",
     );
   });
 });

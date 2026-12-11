@@ -19,6 +19,26 @@ class RegistryTest {
     private val band = DeviceIds.BAND_QC_01
 
     @Test
+    fun measuresAreListedPerDeviceWithUniqueKeys() {
+        for (id in Moq1Sdk.deviceIds) {
+            val keys = Moq1Sdk.measuresFor(id).map { it.key }
+            assertTrue(keys.contains("heart_rate"))
+            assertEquals(keys.size, keys.toSet().size)
+        }
+    }
+
+    @Test
+    fun medicalMeasuresAndMenstruationAreOffByDefault() {
+        val list = Moq1Sdk.measuresFor(band)
+        for (key in listOf("blood_pressure", "blood_sugar", "ecg", "menstruation")) {
+            val m = list.first { it.key == key }
+            assertFalse(key, m.defaultEnabledInApps)
+        }
+        assertTrue(list.first { it.key == "blood_pressure" }.tags.estimate)
+        assertTrue(list.first { it.key == "menstruation" }.tags.sensitive)
+    }
+
+    @Test
     fun listsTheBandUnderItsPlatform() {
         assertTrue(band in Moq1Sdk.deviceIds)
         assertEquals(PlatformIds.QC_WIRELESS, Moq1Sdk.platformOf(band))

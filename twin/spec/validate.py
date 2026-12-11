@@ -7,7 +7,8 @@ Rules beyond the schema are listed at the bottom of ``platforms/README.md``:
 3. fields fit the payload, do not overlap, ranges fit the type;
 4. every packet command has examples and every example decodes;
 5. ``extends`` resolves, ``id`` and ``category`` match the folder;
-6. wellness only;
+6. (retired: the specs may name every measure the devices document; apps tag them in
+   ``twin/sdkgen/measures.yaml``);
 7. every ``verified:`` target (device specs) resolves in the merged spec.
 
 A device file is checked twice: the raw file against the schema (so mistakes are reported
@@ -41,7 +42,10 @@ from moq1.spec.loader import (
 
 SCHEMA_PATH = Path(__file__).with_name("device.schema.json")
 
-# Whole-word style match so snake_case, spaced and camelCase names are all caught.
+# The specs may now name every measure the devices document (blood pressure, blood sugar and so
+# on), so `moq1 validate` no longer rejects these words. The pattern stays for the checks of
+# public text that is still wellness only (app templates, brand examples). It catches snake_case,
+# spaced and camelCase names.
 WELLNESS_FORBIDDEN = re.compile(
     r"blood[\s_\-]*(pressure|glucose|sugar)|glucose|systolic|diastolic|glycemi", re.IGNORECASE
 )
@@ -889,36 +893,6 @@ class _Checker:
         if rng and not rng[0] <= value <= rng[1]:
             self.add(rp, f"{who}: value {value} is outside the range {rng[0]}..{rng[1]}")
 
-    # -- rule 6 ---------------------------------------------------------------------------------
-
-    def check_wellness(self) -> None:
-        def bad(parts: list[Any], text: Any) -> None:
-            if isinstance(text, str) and WELLNESS_FORBIDDEN.search(text):
-                self.add(
-                    parts,
-                    f"{text!r} names a blood pressure or blood glucose measurement; this project "
-                    "is wellness only and does not allow it",
-                )
-
-        def walk(obj: Any, parts: list[Any]) -> None:
-            if isinstance(obj, dict):
-                for k, v in obj.items():
-                    if k in ("sources", "remove"):
-                        continue
-                    if k == "name" or (k == "kind" and "match" in obj):
-                        bad(parts + [k], v)
-                    elif k in ("values", "bits") and isinstance(v, dict):
-                        for key, label in v.items():
-                            bad(parts + [k, key], label)
-                    walk(v, parts + [k])
-            elif isinstance(obj, list):
-                for i, v in enumerate(obj):
-                    walk(v, parts + [i])
-
-        walk(self.spec, [])
-        for i, feat in enumerate(self.spec.get("features", [])):
-            bad(["features", i], feat)
-
 
 # ---------------------------------------------------------------- driver -----------------------
 
@@ -999,7 +973,6 @@ def _validate_pairs(
     checker.check_unique_ids()
     checker.check_all_fields()
     checker.check_all_examples()
-    checker.check_wellness()
     return checker.found
 
 

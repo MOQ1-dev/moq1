@@ -51,7 +51,7 @@ def test_every_device_spec_has_vectors(generated):
 
 def test_vectors_stay_small(generated):
     total = sum(len(t.encode("utf-8")) for t in generated.values())
-    assert total < 2_000_000
+    assert total < 2_500_000
 
 
 def test_every_vector_is_one_timeline(tv, generated):

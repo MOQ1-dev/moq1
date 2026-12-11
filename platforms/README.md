@@ -132,5 +132,5 @@ default.
 4. every packet command has at least one example. every example decodes: right length, right
    command byte, valid checksum (`sum8`), consts match, enum values known, ranges respected.
 5. `extends` resolves; `id` and `category` match the folder.
-6. wellness only: no command, field, enum value or flag names blood pressure or blood glucose.
+6. every measure is tagged: verified or unverified, and "estimate, not medical" where it applies (see docs/measures.md); medical measures (blood pressure, blood sugar, lipids, ECG) and menstruation stay off by default; no diagnosis, no medical claims.
 7. every `verified` target resolves to something in the merged spec.

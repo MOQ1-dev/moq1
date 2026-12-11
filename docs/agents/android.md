@@ -198,6 +198,33 @@ change the heart rate on the twin, with the slider of its panel at http://localh
 `set` message on its `/control` socket (see [docs/integrate/web.md](../integrate/web.md), "testing
 without a browser"), and watch the new value show in the log and on screen.
 
+## the measurements screen
+
+the main screen has a "measurements" card with an open button. it opens a settings screen with
+one row per measure the device offers (from `Moq1Sdk.measuresFor(device)`): its name, a line on
+what it is, an on/off switch, an interval choice when the measure has one, a battery note, a
+verified or unverified chip and, for estimates, the tag "estimate, not medical". a disclaimer
+block sits on top whenever such a row is shown. a row is hidden when the device's set_time answer
+says it does not support the measure (no answer yet: it stays). a measure with no bytes in our
+spec shows "documented by the maker, not yet in our spec" and no switch.
+
+on open the app only reads each setting. a switch writes and then reads back, so the row shows
+what the device says. on the twin, writes work at once. on a real device they are off until the
+visitor turns on "try on a real device (not checked yet)" at the top (it is off every time the
+screen opens): writing to real hardware is not verified yet.
+
+**example.** you ask your agent for "an android app for my ring", and want stress measured
+automatically. the agent generates the app for `ring-qc-01`, starts the twin and the app against
+it, opens "measurements", and turns the stress switch on. the app writes `stress_settings` with
+`action: write` and `enabled: on`, reads it back, and the row shows on. it tells you this ran
+against the twin only, and that the stress command is `community` confidence, below `verified`.
+
+**`medicalMeasures`.** an optional boolean in `moq1.app.json` (default `false`; the app reads it
+from its config file). left off, rows tagged medical, and the sensitive menstruation row, are not
+listed. on, they are listed with the same disclaimer. whoever turns it on owns the claims made in
+their market; run the compliance checklist first. the menstruation row only switches the device's
+own setting: the app never stores or sends it.
+
 ## troubleshooting
 
 | problem | try |

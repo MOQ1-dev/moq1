@@ -320,6 +320,10 @@ def render_command(spec: dict[str, Any], cmd: dict[str, Any], plat: str, dev: st
             L.append(f"| subcommand | byte {sub['offset']} = `{hx(sub['value'])}` |")
         L.append(f"| framing | `{framing_name(spec, cmd)}` |")
     L.append(f"| answer | {answer_shape(cmd)} |")
+    if cmd.get("changes_device"):
+        L.append(
+            "| changes the device | yes: the cli and the mcp server ask for confirmation first |"
+        )
     L.append(f"| confidence | {conf_md(cmd)} |")
     L.append(f"| sources | {src_md(cmd)} |")
     L.append("")
@@ -757,6 +761,7 @@ def _cmd_lines(spec: dict[str, Any], tag: str, c: dict[str, Any]) -> list[str]:
         + _kv(
             framing=None if c.get("transport") == "gatt-read" else framing_name(spec, c),
             answer=answer_shape(c),
+            changes_device="yes" if c.get("changes_device") else None,
         )
         + f" conf={conf(c)} src={src_txt(c)}"
     )

@@ -57,6 +57,9 @@ export interface Brand {
   /** The brand's language (`en`, `pt`, `es`, `fr`). Optional: when set and known, it is the
    *  default before the browser's languages; `?lang=` still wins. */
   lang?: string;
+  /** Show the measurements that are tagged medical (blood pressure, blood sugar, lipids, ecg) and
+   *  the sensitive menstruation setting in the measurements screen. Default false: hidden. */
+  medicalMeasures: boolean;
   workout: {
     /** Maximum heart rate (bpm) the five zones are percentages of. An assumption, not medical
      *  advice: set it per product or per user. */
@@ -90,6 +93,7 @@ export const DEFAULT_BRAND: Brand = {
   background: "plain",
   theme: "clear",
   features: ["live", "workouts", "sleep", "history", "integrations"],
+  medicalMeasures: false,
   workout: { maxHr: DEFAULT_MAX_HR },
   live: { keepaliveSec: DEFAULT_KEEPALIVE_SEC },
   integrations: {},
@@ -172,6 +176,7 @@ export function parseBrand(raw: unknown): Brand {
     background: oneOf(o.background, BACKGROUNDS, DEFAULT_BRAND.background),
     theme: oneOf(o.theme, THEMES, DEFAULT_BRAND.theme),
     features,
+    medicalMeasures: o.medicalMeasures === true,
     workout: { maxHr: bounded(section(o.workout).maxHr, 100, 250, DEFAULT_MAX_HR) },
     live: { keepaliveSec: bounded(section(o.live).keepaliveSec, 1, 60, DEFAULT_KEEPALIVE_SEC) },
     integrations: webhook ? { webhook } : {},
