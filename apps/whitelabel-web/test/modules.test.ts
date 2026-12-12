@@ -23,7 +23,8 @@ function caps(unavailable: CapabilityId[] = []): Record<CapabilityId, Capability
 
 describe("module gating", () => {
   it("registers every feature module with the ids the brand uses", () => {
-    expect(ALL_FEATURES).toEqual(["live", "workouts", "sleep", "history", "integrations"]);
+    // today is the first screen
+    expect(ALL_FEATURES).toEqual(["today", "live", "workouts", "sleep", "history", "integrations"]);
     for (const m of ALL_MODULES) expect(typeof m.mount).toBe("function");
   });
 
@@ -49,7 +50,8 @@ describe("module gating", () => {
   it("hides modules whose capability is missing but keeps ones that need none", () => {
     const everything = caps(CAPABILITY_IDS.slice());
     const { enabled } = gateModules(ALL_MODULES, ALL_FEATURES, everything);
-    expect(enabled.map((m) => m.id)).toEqual(["history", "integrations"]);
+    // today needs no capability of its own: it draws what the device can feed
+    expect(enabled.map((m) => m.id)).toEqual(["today", "history", "integrations"]);
   });
 
   it("enables everything on the registry's first device with a full brand, except what it lacks", () => {

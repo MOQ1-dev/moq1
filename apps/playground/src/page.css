@@ -211,6 +211,26 @@ input[type="checkbox"] { accent-color: #55ff55; width: 1.1em; height: 1.1em; }
 .dp-status { margin: 8px 0; max-width: 320px; }
 .dp-find { color: #ffff55; min-height: 0; }
 .dp-find:empty { display: none; }
+/* a touch on the device (a ripple) and a vibration (a shake), 700 ms, as PULSE_MS in panel.ts */
+.dp-view { position: relative; }
+.dp-pulse-vibrate { animation: dp-shake 0.7s linear; }
+@keyframes dp-shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+  20%, 40%, 60%, 80% { transform: translateX(4px); }
+}
+.dp-pulse-touch::after {
+  content: ""; position: absolute; left: 50%; top: 45%; width: 24px; height: 24px; margin: -12px 0 0 -12px;
+  border: 2px solid #55ffff; border-radius: 50%; pointer-events: none; animation: dp-ripple 0.7s ease-out forwards;
+}
+@keyframes dp-ripple { from { transform: scale(0.5); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dp-pulse-vibrate { animation: none; outline: 2px dashed #ffff55; }
+  .dp-pulse-touch::after { animation: none; opacity: 1; }
+}
+.dp-matrix-link { margin: 4px 0; padding: 4px 6px; color: #55ffff; background: none; border: 1px solid #333; font: inherit; cursor: pointer; }
+.dp-matrix-link:hover { border-color: #55ffff; }
+#controls-root[hidden], #game-root[hidden], #matrix-root[hidden] { display: none; }
 .dp-err { color: #ff5555; margin: 8px 0 0; }
 .dp-err:empty { display: none; }
 .dp-note { color: #888; font-size: 0.9em; margin: 8px 0 0; }

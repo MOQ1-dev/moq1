@@ -38,7 +38,8 @@ body {
 }
 
 #app {
-  max-width: 960px;
+  /* wide enough for the Today screen's two columns on a desktop; the other screens stay narrow */
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 var(--moq-space-4) var(--moq-space-12);
 }
@@ -510,4 +511,180 @@ pre {
   background: var(--moq-color-surface);
   padding: var(--moq-space-2);
   border-radius: var(--moq-radius-sm);
+}
+
+/* the other screens keep the narrower reading width; Today uses the whole page */
+.module-host > .card {
+  max-width: 960px;
+}
+
+/* --- Today: phone (one column), tablet (two columns of cards), desktop (rings left, cards right) */
+
+.today {
+  display: grid;
+  gap: var(--moq-space-3);
+}
+
+.today-alerts {
+  display: grid;
+  gap: var(--moq-space-2);
+}
+
+.today-alerts[hidden] {
+  display: none;
+}
+
+.today-onboarding ul {
+  margin: 0 0 var(--moq-space-3);
+  padding-left: 1.2rem;
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--moq-space-4);
+  align-items: start;
+}
+
+.today-side,
+.today-main {
+  display: grid;
+  gap: var(--moq-space-3);
+  min-width: 0;
+}
+
+/* the live module's own card sits under the rings */
+.today-live .card {
+  margin-bottom: 0;
+}
+
+.today-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--moq-space-2) var(--moq-space-3);
+}
+
+.today-hint {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+.today-bar .today-edit {
+  margin-left: auto;
+}
+
+.today-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--moq-space-3);
+}
+
+.today-card {
+  display: grid;
+  gap: var(--moq-space-1);
+  min-width: 0;
+}
+
+.today-move {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--moq-space-2);
+}
+
+.today-move button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.today-goals,
+.today-sleep {
+  display: grid;
+  gap: var(--moq-space-2);
+}
+
+.today-goal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--moq-space-2);
+  align-items: center;
+  font-size: var(--moq-font-size-sm);
+}
+
+.today-goal-label {
+  color: var(--moq-color-text-muted);
+}
+
+.today-goal-bar {
+  grid-column: 1 / -1;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--moq-color-surface-2);
+  overflow: hidden;
+}
+
+.today-goal-fill {
+  height: 100%;
+  background: var(--moq-color-brand);
+}
+
+.today-foot {
+  margin: 0;
+}
+
+.today-measures .measure-list {
+  margin-top: var(--moq-space-2);
+}
+
+.setting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--moq-space-3);
+  margin-bottom: var(--moq-space-3);
+}
+
+.setting-field {
+  display: grid;
+  gap: var(--moq-space-1);
+}
+
+.setting-field input {
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--moq-color-border);
+  border-radius: var(--moq-radius-sm);
+  background: var(--moq-color-surface);
+  color: var(--moq-color-text);
+  font: inherit;
+}
+
+.setting-field input[aria-invalid="true"] {
+  border-color: var(--moq-color-danger);
+}
+
+.setting-field input:focus-visible {
+  outline: 2px solid var(--moq-color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 601px) {
+  .today-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .today-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .today-grid {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .today-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

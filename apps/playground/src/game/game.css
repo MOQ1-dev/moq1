@@ -1,0 +1,57 @@
+/* The tap game: the page's terminal look, a magenta frame so it reads apart from the other panels. */
+.gm { border: 1px solid #ff55ff; padding: 10px 12px; margin: 0 0 16px; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.gm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gm-head h2 { color: #ff55ff; }
+.gm-close { min-width: 44px; min-height: 44px; }
+.gm-note { color: #777; font-size: 0.9em; margin: 4px 0; }
+.gm-path { color: #55ffff; font-size: 0.9em; margin: 4px 0; }
+.gm-real { color: #ffff55; font-size: 0.9em; margin: 4px 0; }
+.gm-stats { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0; color: #aaa; }
+.gm-stats strong { color: #fff; font-weight: normal; }
+.gm-clock { width: 100%; height: 6px; accent-color: #ff55ff; }
+
+.gm-stage { position: relative; display: grid; place-items: center; height: 240px; margin: 8px 0; }
+.gm-ring { position: absolute; width: 150px; height: 150px; border: 3px solid #ff55ff; border-radius: 50%; box-sizing: border-box; pointer-events: none; }
+.gm-ring[data-on="yes"] { animation: gm-approach var(--gm-beat, 600ms) linear forwards; }
+@keyframes gm-approach {
+  from { transform: scale(1.6); opacity: 0.3; }
+  to { transform: scale(1); opacity: 1; }
+}
+.gm-tap {
+  position: relative; width: 150px; height: 150px; min-width: 120px; min-height: 120px; border-radius: 50%;
+  border: 3px solid #fff; background: #1b1b1b; color: #fff; font: inherit; cursor: pointer; padding: 8px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.gm-tap:active { background: #333; }
+.gm-tap:focus-visible { outline: 3px solid #55ffff; outline-offset: 4px; }
+.gm-count { position: absolute; top: 4px; font-size: 1.6em; color: #ffff55; margin: 0; }
+
+.gm-bar { display: flex; gap: 6px; justify-content: center; margin: 4px 0; }
+.gm-cell { width: 40px; height: 10px; border: 1px solid #777; box-sizing: border-box; }
+.gm-cell[data-on="yes"] { background: #ff55ff; border-color: #ff55ff; }
+.gm-counter { text-align: center; color: #aaa; margin: 4px 0; }
+.gm-verdict { text-align: center; min-height: 1.5em; margin: 4px 0; color: #fff; }
+.gm-verdict[data-verdict="perfect"] { color: #55ff55; }
+.gm-verdict[data-verdict="good"] { color: #ffff55; }
+.gm-verdict[data-verdict="miss"] { color: #ff5555; }
+
+.gm-actions { display: flex; justify-content: center; margin: 8px 0; }
+.gm-actions button { min-height: 44px; min-width: 140px; }
+.gm-result { border-top: 1px solid #333; margin: 8px 0; padding-top: 8px; }
+.gm-result h3 { color: #ff55ff; font-weight: normal; margin: 0 0 4px; }
+.gm-result p { margin: 2px 0; }
+.gm [hidden] { display: none; }
+
+/* with reduced motion the ring does not move and the beat counter stands in for it */
+.gm-counter { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gm-ring[data-on="yes"] { animation: none; }
+  .gm-counter { display: block; }
+}
+
+#game-root[hidden] { display: none; }
+.pane-device[data-real="on"] #game-root { grid-column: 1 / -1; order: 0; }
+@media (max-width: 480px) {
+  .gm { padding: 8px; }
+  .gm-stage { height: 220px; }
+}

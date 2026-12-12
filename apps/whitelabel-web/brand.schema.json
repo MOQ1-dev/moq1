@@ -75,6 +75,31 @@
       "pattern": "^[a-z]{2}$",
       "description": "The brand's language code (en, pt, es or fr). Optional: when set and known it is the default before the browser's languages; ?lang= in the address still wins."
     },
+    "goals": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The app's daily goals on the Today screen. The user can change them on their own device. A value left out is the built-in default (8000 steps, 5 km, 400 kcal, 30 minutes of exercise, 8 hours of sleep).",
+      "properties": {
+        "steps": { "type": "number", "minimum": 1000, "maximum": 100000, "description": "Steps per day." },
+        "distanceKm": { "type": "number", "minimum": 0.5, "maximum": 100, "description": "Distance per day, in kilometres." },
+        "calories": { "type": "number", "minimum": 50, "maximum": 5000, "description": "Active calories per day (kcal). The unit of the band's calories field is not settled, so this one is an estimate." },
+        "exerciseMin": { "type": "number", "minimum": 5, "maximum": 600, "description": "Minutes of exercise per day." },
+        "sleepMin": { "type": "number", "minimum": 240, "maximum": 720, "description": "Sleep goal per night, in minutes." }
+      }
+    },
+    "home": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The Today screen.",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": "The cards of the Today screen, in order: activity, sleep, heart, workouts, temperature, spo2. Ids the app does not know are ignored. The user can reorder them."
+        }
+      }
+    },
     "workout": {
       "type": "object",
       "additionalProperties": false,

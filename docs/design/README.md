@@ -65,6 +65,8 @@ device. `developer` widgets are for builders, not for the wearer.
 | `check-in` | a check-in button, then the time it was done | none | user | ![check-in, clear](widgets/check-in-clear.png) | ![check-in, night](widgets/check-in-night.png) |
 | `device-status` | battery, charging, worn or not, and the state of the link | `battery` | user | ![device-status, clear](widgets/device-status-clear.png) | ![device-status, night](widgets/device-status-night.png) |
 | `packet-log` | sent and received packets with time, name and hex, in monospace | none | developer | ![packet-log, clear](widgets/packet-log-clear.png) | ![packet-log, night](widgets/packet-log-night.png) |
+| `score-rings` | the three daily scores (recovery, effort, rest) as rings, each 0 to 100 or "not possible" with its reason, a tier pill and "estimate, not medical" | none | user | ![score-rings, clear](widgets/score-rings-clear.png) | ![score-rings, night](widgets/score-rings-night.png) |
+| `metric-card` | one measure: its value, an optional goal bar, a sparkline of the last 7 days, tags that say what to trust, and a slot for more | none | user | ![metric-card, clear](widgets/metric-card-clear.png) | ![metric-card, night](widgets/metric-card-night.png) |
 
 the screenshots are made by the widgets' gallery page (`npm --prefix apps/shared/widgets run
 shots`), with sample data only. nothing here is a medical claim: the widgets show wellness
@@ -74,7 +76,8 @@ numbers and nothing more.
 
 - the white-label app ([apps/whitelabel-web](../../apps/whitelabel-web/README.md)): the live module
   draws its heart-rate number with `heart-rate`, and the sleep module draws the stages of each night
-  with `sleep-chart`. both follow the app's language. the history list and the connection banner
+  with `sleep-chart`. the today screen draws the daily scores with `score-rings` and each measure
+  with `metric-card`. all follow the app's language. the history list and the connection banner
   keep the app's own markup, because the app's tests rely on its exact text and structure.
 - the playground ([apps/playground](../../apps/playground/README.md)): the device side panel shows a
   `device-status` tile (battery, charging, worn, link) fed from the twin's state, in the `night`

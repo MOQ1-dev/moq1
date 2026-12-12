@@ -47,7 +47,11 @@ def test_page_is_served_at_stand():
     assert not any(line.strip("/") in ("stand", "stand/index.html") for line in ignored)
     assert '"directory": "."' in (SITE / "wrangler.jsonc").read_text(encoding="utf-8")
     headers = (SITE / "_headers").read_text(encoding="utf-8")
-    assert "/stand" not in headers  # the strict default policy of /* applies
+    # the strict default policy of /* applies to the page; the only stand rule sets the content
+    # type of the agent file, nothing else
+    stand_rules = re.findall(r"^(/stand\S*)\n((?:[ \t]+.*\n?)+)", headers, re.M)
+    assert [path for path, _ in stand_rules] == ["/stand/agent.md"]
+    assert stand_rules[0][1].strip() == "Content-Type: text/markdown; charset=utf-8"
     assert 'href="https://moq1.dev/stand/"' in PAGE
 
 
@@ -91,9 +95,19 @@ def test_prompt_in_every_language():
         assert prose == prose.lower(), lang
         # friendly names, with the ring's spec (the default spec is the band's)
         assert "moq1 device connect --device ring-qc-01 --name 'moq1 ring 1'" in ask, lang
-        assert len(ask) < 1300, lang
-        for banned in ("blood", "glucose", "pressure"):
+        assert len(ask) < 1400, lang
+        for banned in ("blood", "glucose", "pressure", "wellness only"):
             assert banned not in ask.lower(), lang
+    en_ask = value(lang_blocks()["en"], "standAsk")
+    assert "estimate, not medical: no diagnosis, no medical claims." in en_ask
+    for lang, words in {
+        "pt": "estimativa, não médico",
+        "es": "estimación, no médico",
+        "fr": "estimation, pas médical",
+    }.items():
+        assert words in value(lang_blocks()[lang], "standAsk"), lang
+        for old in ("bem-estar", "bienestar", "bien-être"):
+            assert old not in value(lang_blocks()[lang], "standAsk"), lang
     # the english prompt is the page's own text, and [COPY] reads it from #ask
     assert value(lang_blocks()["en"], "standAsk") in PAGE
     assert 'id="ask"' in PAGE and 'id="copy"' in PAGE and 'getElementById("ask")' in JS
@@ -131,6 +145,7 @@ def test_links_are_internal_files_or_the_org_repos():
     anchors = [a for tag, a in tags() if tag == "a"]
     hrefs = {a["href"] for a in anchors}
     assert hrefs == {
+        "/stand/agent.md",
         "https://github.com/MOQ1-dev",
         "https://github.com/MOQ1-dev/moq1/blob/main/docs/agents/android.md",
         "/playground/#studio",
@@ -142,6 +157,8 @@ def test_links_are_internal_files_or_the_org_repos():
             assert href.startswith("https://github.com/MOQ1-dev"), href
         elif parts.path == "/playground/":
             assert parts.fragment == "studio"  # built output, gitignored: not a file here
+        elif parts.path.endswith(".md"):
+            assert (SITE / parts.path.strip("/")).is_file(), href
         else:
             assert (SITE / parts.path.strip("/") / "index.html").is_file(), href
 
@@ -179,6 +196,63 @@ def test_house_rules_on_the_page():
     for word in ("blood pressure", "blood glucose", "glucose"):
         assert word not in low
     assert not re.search(r"MOQ1-\d+", PAGE + JS)
+
+
+def agent_block() -> str:
+    main = PAGE.split('<main class="term">', 1)[1].split("</main>")[0]
+    after_prompt = main.split('<p class="prompt">', 1)[1].split("</p>", 1)[1]
+    first = re.search(r"<section\b.*?</section>", after_prompt, re.S)
+    assert first and after_prompt.lstrip().startswith("<section"), "no section right after prompt"
+    return first.group(0)
+
+
+def test_agent_block_is_the_first_section_after_the_prompt_line():
+    block = agent_block()
+    assert 'class="agent"' in block and 'id="agents"' in block
+    assert "if you are an agent:" in block
+    # it stays english in every page language: it declares its language and nothing in it is
+    # replaced by the translation script
+    assert 'lang="en"' in block.split(">", 1)[0]
+    assert "data-i18n" not in block
+    # the human sections follow it, in the same order as before
+    rest = PAGE.split(block, 1)[1]
+    assert rest.index('class="hero"') < rest.index('class="tracks"') < rest.index('id="ask"')
+
+
+def test_agent_block_links_the_plain_text_entry_point():
+    block = agent_block()
+    assert 'href="/stand/agent.md"' in block
+    assert (SITE / "stand" / "agent.md").is_file()
+
+
+def test_agent_block_lists_the_four_sticker_names_and_the_device_ids():
+    block = agent_block()
+    for name in DEVICES:
+        assert name in block, name
+    assert "--device band-qc-01" in block and "--device ring-qc-01" in block
+    assert "never show an advertised name" in block
+
+
+def test_agent_block_has_five_numbered_steps_with_real_commands():
+    block = agent_block()
+    assert len(re.findall(r"<li>", block)) == 5
+    for needle in (
+        "git clone https://github.com/MOQ1-dev/moq1 &amp;&amp; cd moq1",
+        "AGENTS.md",
+        "uvx --from . moq1 app new --from moq1.app.json --platform web",
+        "uvx --from . moq1 app validate moq1.app.json",
+        "--platform android",
+        "docs/agents/studio.md",
+        "docs/agents/android.md",
+        "connect real device",
+        "stay on the twin",
+        "estimate, not medical",
+    ):
+        assert needle in block, needle
+    root = SITE.parent
+    for path in ("docs/agents/studio.md", "docs/agents/android.md", "AGENTS.md"):
+        assert (root / path).is_file(), path
+    assert "wellness only" not in block
 
 
 @pytest.mark.parametrize("lang", LANGS)

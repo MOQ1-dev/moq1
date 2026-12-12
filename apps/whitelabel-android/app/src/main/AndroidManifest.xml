@@ -12,6 +12,10 @@
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
+    <!-- asked at run time, only when the user switches alert notifications on in the settings (android 13
+         and up); the notifications are made on the phone while the app runs, nothing is sent -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- the only network use: the twin simulator on the builder's own computer (localhost and the
          emulator's host address, see res/xml/network_security_config.xml) -->
     <uses-permission android:name="android.permission.INTERNET" />

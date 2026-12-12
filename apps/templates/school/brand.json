@@ -8,5 +8,5 @@
   "theme": "friendly",
   "corners": "round",
   "font": "system",
-  "features": ["steps", "minutes", "class"]
+  "features": ["today", "steps", "minutes", "class"]
 }

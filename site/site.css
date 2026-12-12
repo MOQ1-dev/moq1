@@ -27,6 +27,12 @@ h1, h2 { font: inherit; margin: 0 0 14px; }
 .track { border-left: 2px solid #555; padding-left: 12px; }
 .trk { color: #ffff55; }
 .tracks a { color: #55ffff; }
+/* the block for agents comes first and stays in english in every page language */
+.agent { border: 1px solid #55ff55; padding: 12px 16px 2px; margin: 22px 0; }
+.agent h2 { color: #55ff55; }
+.agent ol { margin: 0 0 14px; padding-left: 1.6em; }
+.agent li { margin-bottom: 10px; overflow-wrap: anywhere; }
+.agent a { color: #55ffff; }
 .ask-label { margin-bottom: 4px; }
 /* the agent prompt sits below the menu and the blinking prompt line: the keys first, then what to paste */
 .prompt + .ask-label { margin-top: 28px; }

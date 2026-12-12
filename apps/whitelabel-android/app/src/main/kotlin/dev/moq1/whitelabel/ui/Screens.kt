@@ -1,5 +1,6 @@
 package dev.moq1.whitelabel.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,38 +60,108 @@ import dev.moq1.whitelabel.isSimulated
 import dev.moq1.whitelabel.theme.LocalPageBrush
 import dev.moq1.whitelabel.theme.MoqTheme
 
-/** the one screen: top bar, then the notices, then the enabled features in config order. */
+/** the screens of the app: today is the home; the others are reached from it and go back to it. */
+enum class Route { TODAY, DETAILS, SETTINGS, CAPABILITIES, EXPECT }
+
+/**
+ * the app: the today screen is home (first after connecting). from it: all details (the screens the
+ * app had before, unchanged), settings, what this device can measure, what to expect and the
+ * measurements screen. back always returns to today.
+ */
 @Composable
-fun AppScreen(vm: AppViewModel, onRequestPermission: () -> Unit, onOpenSettings: () -> Unit, onExport: () -> Unit) {
+fun AppScreen(
+    vm: AppViewModel,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onExport: () -> Unit,
+    /** the notifications switch: the activity asks android for the permission first when it is needed. */
+    onNotificationsToggle: (Boolean) -> Unit,
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val today by vm.todayUi.collectAsStateWithLifecycle()
+    val prefs by vm.prefsState.collectAsStateWithLifecycle()
+    val alerts by vm.alerts.collectAsStateWithLifecycle()
+    var route by rememberSaveable { mutableStateOf(Route.TODAY) }
     var measuresOpen by remember { mutableStateOf(false) }
     if (measuresOpen) {
-        // the settings screen replaces the main one; closing it returns to it unchanged
+        // the measurements screen replaces the main one; closing it returns to it unchanged
         MeasuresRoute(vm, onClose = { measuresOpen = false; vm.closeMeasures() })
         return
     }
-    AppContent(
-        ui = ui,
-        config = vm.config,
-        caps = vm.capabilities,
-        onRequestReal = vm::requestReal,
-        onBackToTwin = vm::backToTwin,
-        onSwitchDevice = vm::switchDevice,
-        onPick = vm::pick,
-        onClosePicker = vm::closePicker,
-        onToggleAllDevices = vm::toggleEveryDevice,
-        onNoticeContinue = {
-            vm.dismissNotice()
-            onRequestPermission()
-        },
-        onNoticeCancel = vm::dismissNotice,
-        onStartWorkout = vm::startWorkout,
-        onStopWorkout = vm::stopWorkout,
-        onRefreshSleep = vm::refreshSleep,
-        onOpenSettings = onOpenSettings,
-        onExport = onExport,
-        onOpenMeasures = { measuresOpen = true; vm.openMeasures() },
-    )
+    BackHandler(enabled = route != Route.TODAY) { route = Route.TODAY }
+    when (route) {
+        Route.TODAY -> TodayScreen(
+            ui = ui,
+            today = today,
+            prefs = prefs,
+            alerts = alerts,
+            config = vm.config,
+            actions = TodayActions(
+                onRequestReal = vm::requestReal,
+                onBackToTwin = vm::backToTwin,
+                onSwitchDevice = vm::switchDevice,
+                onPick = vm::pick,
+                onClosePicker = vm::closePicker,
+                onToggleAllDevices = vm::toggleEveryDevice,
+                onNoticeContinue = {
+                    vm.dismissNotice()
+                    onRequestPermission()
+                },
+                onNoticeCancel = vm::dismissNotice,
+                onOpenSystemSettings = onOpenSettings,
+                onRead = vm::readToday,
+                onMoveCard = vm::moveCard,
+                onStartWorkout = vm::startWorkout,
+                onStopWorkout = vm::stopWorkout,
+                onDismissExpect = vm::markOnboardingSeen,
+                onOpen = { route = it },
+                onOpenMeasures = { measuresOpen = true; vm.openMeasures() },
+            ),
+        )
+        Route.DETAILS -> AppContent(
+            ui = ui,
+            config = vm.config,
+            caps = ui.caps,
+            onRequestReal = vm::requestReal,
+            onBackToTwin = vm::backToTwin,
+            onSwitchDevice = vm::switchDevice,
+            onPick = vm::pick,
+            onClosePicker = vm::closePicker,
+            onToggleAllDevices = vm::toggleEveryDevice,
+            onNoticeContinue = {
+                vm.dismissNotice()
+                onRequestPermission()
+            },
+            onNoticeCancel = vm::dismissNotice,
+            onStartWorkout = vm::startWorkout,
+            onStopWorkout = vm::stopWorkout,
+            onRefreshSleep = vm::refreshSleep,
+            onOpenSettings = onOpenSettings,
+            onExport = onExport,
+            onOpenMeasures = { measuresOpen = true; vm.openMeasures() },
+            onBack = { route = Route.TODAY },
+        )
+        Route.SETTINGS -> SettingsScreen(
+            prefs = prefs,
+            config = vm.config,
+            onBack = { route = Route.TODAY },
+            onStepGoal = vm::stepGoal,
+            onResetGoals = vm::resetGoals,
+            onStepLowBattery = vm::stepLowBattery,
+            onStepNoDataHours = vm::stepNoDataHours,
+            onNotificationsToggle = onNotificationsToggle,
+            onResetOrder = vm::resetCardOrder,
+            onOpen = { route = it },
+        )
+        Route.CAPABILITIES -> CapabilitiesScreen(device = ui.device, config = vm.config, onBack = { route = Route.TODAY })
+        Route.EXPECT -> ExpectScreen(
+            onBack = {
+                vm.markOnboardingSeen()
+                route = Route.TODAY
+            },
+            onOpenCapabilities = { route = Route.CAPABILITIES },
+        )
+    }
 }
 
 @Composable
@@ -111,6 +183,8 @@ fun AppContent(
     onOpenSettings: () -> Unit,
     onExport: () -> Unit,
     onOpenMeasures: () -> Unit = {},
+    /** set when this screen was opened from today: shows a way back. */
+    onBack: (() -> Unit)? = null,
 ) {
     val brush = LocalPageBrush.current
     val page = if (brush != null) Modifier.background(brush) else Modifier.background(MaterialTheme.colorScheme.background)
@@ -122,6 +196,13 @@ fun AppContent(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                onBack?.let { back ->
+                    item {
+                        TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp).testTag("details-back")) {
+                            Text(stringResource(R.string.details_back))
+                        }
+                    }
+                }
                 ui.picker?.let { picker -> item { PickerCard(picker, onPick, onToggleAllDevices, onClosePicker) } }
                 if (ui.showNotice) item { NoticeCard(ui, onNoticeContinue, onNoticeCancel) }
                 item { StatusBlock(ui, config, onOpenSettings) }
@@ -145,7 +226,7 @@ fun AppContent(
 }
 
 @Composable
-private fun TopBar(ui: UiState, config: ResolvedConfig, onRequestReal: () -> Unit, onBackToTwin: () -> Unit, onSwitchDevice: () -> Unit) {
+internal fun TopBar(ui: UiState, config: ResolvedConfig, onRequestReal: () -> Unit, onBackToTwin: () -> Unit, onSwitchDevice: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(config.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -186,7 +267,7 @@ private fun linkLabel(ui: UiState): String = when (ui.link.phase) {
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -200,18 +281,18 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Muted(text: String) {
+internal fun Muted(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** the "to be checked on the real device" note: shown on a real device for values the spec has not verified. */
 @Composable
-private fun UncheckedNote(ui: UiState, caps: DeviceCapabilities, vararg capabilityIds: String) {
+internal fun UncheckedNote(ui: UiState, caps: DeviceCapabilities, vararg capabilityIds: String) {
     if (ui.link.source == Source.REAL_DEVICE && capabilityIds.any { caps.unverified(it) }) Muted(stringResource(R.string.unchecked_note))
 }
 
 @Composable
-private fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () -> Unit) {
+internal fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val text = when (ui.status) {
             Status.NONE -> null
@@ -237,7 +318,7 @@ private fun StatusBlock(ui: UiState, config: ResolvedConfig, onOpenSettings: () 
 }
 
 @Composable
-private fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onToggleAll: () -> Unit, onUseTwin: () -> Unit) {
+internal fun PickerCard(picker: PickerUi, onPick: (String) -> Unit, onToggleAll: () -> Unit, onUseTwin: () -> Unit) {
     SectionCard(stringResource(R.string.picker_title)) {
         Text(stringResource(R.string.picker_hint), style = MaterialTheme.typography.bodyMedium)
         if (picker.entries.isEmpty()) {
@@ -316,7 +397,7 @@ private fun SignalBars(bars: Int) {
 }
 
 @Composable
-private fun NoticeCard(ui: UiState, onContinue: () -> Unit, onCancel: () -> Unit) {
+internal fun NoticeCard(ui: UiState, onContinue: () -> Unit, onCancel: () -> Unit) {
     val reads = buildList {
         add(stringResource(R.string.reads_base))
         if ("live" in ui.gated.enabled) add(stringResource(R.string.reads_live))
@@ -339,7 +420,7 @@ private fun NoticeCard(ui: UiState, onContinue: () -> Unit, onCancel: () -> Unit
 }
 
 @Composable
-private fun Metric(value: String, label: String) {
+internal fun Metric(value: String, label: String) {
     Column {
         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Muted(label)
@@ -377,7 +458,7 @@ private fun LiveCard(ui: UiState, config: ResolvedConfig, caps: DeviceCapabiliti
 }
 
 @Composable
-private fun distanceText(meters: Int?, units: Units): String {
+internal fun distanceText(meters: Int?, units: Units): String {
     if (meters == null) return "--"
     return when (units) {
         Units.METRIC -> "%.1f %s".format(meters / 1000.0, stringResource(R.string.unit_km))
@@ -498,7 +579,7 @@ private fun featureTitle(feature: String): String = when (feature) {
 }
 
 @Composable
-private fun AboutCard(config: ResolvedConfig) {
+internal fun AboutCard(config: ResolvedConfig) {
     SectionCard(stringResource(R.string.about_title)) {
         Text(stringResource(R.string.about_wellness), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.bodyMedium)

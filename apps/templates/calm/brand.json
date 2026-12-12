@@ -8,5 +8,5 @@
   "theme": "friendly",
   "corners": "round",
   "font": "inter",
-  "features": ["hr", "breathing"]
+  "features": ["today", "hr", "breathing"]
 }

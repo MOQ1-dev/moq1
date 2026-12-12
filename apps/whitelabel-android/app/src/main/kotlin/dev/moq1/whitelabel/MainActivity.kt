@@ -22,6 +22,9 @@ import dev.moq1.whitelabel.device.AndroidLinkFactory
 import dev.moq1.whitelabel.device.DeviceClientFactory
 import dev.moq1.whitelabel.device.LinkSpec
 import dev.moq1.whitelabel.theme.AppTheme
+import dev.moq1.whitelabel.today.AlertNotifier
+import dev.moq1.whitelabel.today.AppPrefs
+import dev.moq1.whitelabel.today.PrefsStore
 import dev.moq1.whitelabel.ui.AppScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +55,10 @@ class MainActivity : ComponentActivity() {
                     clients = DeviceClientFactory(clientScope, setup.config.device, log),
                     log = log,
                     clientScope = clientScope,
+                    // goals, card order and alert settings stay on the phone, in the app's private preferences
+                    prefs = AppPrefs(PrefsStore(applicationContext)),
+                    notify = notifier::post,
+                    clearNotification = notifier::clear,
                 )
             }
         }
@@ -62,6 +69,25 @@ class MainActivity : ComponentActivity() {
         // refused and android no longer explains or asks: "don't ask again" (or a policy that blocks it)
         val permanent = !granted && bluetoothPermissions.any { !shouldShowRequestPermissionRationale(it) && checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         viewModel.onPermissionResult(granted, permanent)
+    }
+
+    /** local notifications of the alerts, in the app's language. nothing is sent anywhere. */
+    private val notifier: AlertNotifier by lazy { AlertNotifier(localized(applicationContext, setup.config.language)) }
+
+    /** the notifications permission (android 13 and up), asked only when the user switches notifications on. */
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.setNotifications(on = true, granted = granted)
+    }
+
+    private fun onNotificationsToggle(on: Boolean) {
+        if (!on) {
+            viewModel.setNotifications(false)
+        } else if (notifier.canPost()) {
+            notifier.ensureChannel()
+            viewModel.setNotifications(true)
+        } else {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private val bluetoothPermissions = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -101,9 +127,12 @@ class MainActivity : ComponentActivity() {
                     onRequestPermission = { permissions.launch(bluetoothPermissions) },
                     onOpenSettings = ::openAppSettings,
                     onExport = ::exportReadings,
+                    onNotificationsToggle = ::onNotificationsToggle,
                 )
             }
         }
+        // notifications were switched on earlier but android no longer allows them: the switch goes back off
+        if (viewModel.prefsState.value.alerts.notifications && !notifier.canPost()) viewModel.setNotifications(false)
         viewModel.start()
     }
 

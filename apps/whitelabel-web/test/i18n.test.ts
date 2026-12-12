@@ -313,7 +313,7 @@ describe("UI text goes through the dictionary", () => {
     const caps = {} as Record<CapabilityId, CapabilityView>;
     for (const id of CAPABILITY_IDS) caps[id] = { available: id !== "sleep_history", confidence: "community", commands: [], notifications: [], reason: "x" };
     setLang("fr", { persist: false });
-    expect(ALL_MODULES.map((m) => m.title)).toEqual(["en direct", "séances", "sommeil", "historique", "intégrations"]);
+    expect(ALL_MODULES.map((m) => m.title)).toEqual(["aujourd’hui", "en direct", "séances", "sommeil", "historique", "intégrations"]);
     const { hidden } = gateModules(ALL_MODULES, ["live", "sleep"], caps);
     expect(hidden.find((h) => h.id === "workouts")?.reason).toBe("ne fait pas partie des fonctions de cette marque");
     expect(hidden.find((h) => h.id === "sleep")?.reason).toBe("absent de cet appareil (sleep_history: x)");

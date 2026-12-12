@@ -79,7 +79,7 @@ def test_constants_name_every_device_command():
 
 def test_vectors_file_holds_the_model_vectors():
     files = sdkgen.render(ROOT, "vectors")
-    assert list(files) == ["vectors/examples.json"]
+    assert list(files) == ["vectors/examples.json", "vectors/scores.json"]
     vectors = json.loads(files["vectors/examples.json"])
     model = sdkgen.build_model(ROOT)
     expected = [v for d in model.devices for v in d.vectors]

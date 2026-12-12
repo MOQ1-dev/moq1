@@ -10,7 +10,7 @@
 // Shown only where Web Bluetooth exists (desktop Chrome and Edge on a secure page); the CI tests put
 // the twin behind a mocked navigator.bluetooth, so no radio is ever touched there.
 
-import { DEVICES, displayName, type DeviceId, type FieldValues } from "@moq1/sdk";
+import { DEVICES, displayName, type Decoded, type DeviceId, type FieldValues } from "@moq1/sdk";
 import type { Snapshot } from "@moq1/twin";
 import { h } from "./dom.ts";
 import type { Lang } from "./lang.ts";
@@ -41,6 +41,8 @@ export interface RealBandOptions {
   onDevice?(deviceId: string): void;
   /** The close button: the page switches the mode off. */
   onClose(): void;
+  /** Every packet decoded from the connected unit (the tap game listens for button reports). */
+  onPacket?(decoded: Decoded): void;
 }
 
 export interface RealBandHandle {
@@ -316,6 +318,7 @@ class RealBand implements RealBandHandle {
     client.on((ev) => {
       if (this.client !== client) return;
       if (ev.type === "packet" && ev.decoded.command === "set_time") this.setTimeFields = ev.decoded.fields;
+      if (ev.type === "packet") this.options.onPacket?.(ev.decoded);
       if (ev.type === "values") {
         this.values = ev.values;
         // back after a drop

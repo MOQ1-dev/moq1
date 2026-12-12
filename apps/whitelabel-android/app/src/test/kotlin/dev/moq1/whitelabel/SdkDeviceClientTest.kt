@@ -149,7 +149,11 @@ class SdkDeviceClientTest {
 
         // the band says it is not worn: no heart rate, not a zero
         link.respond("realtime_start", mapOf("data_type" to "heart_rate", "error_code" to "not_worn", "value" to 0L))
-        c.awaitReadings { it.heartRate == null }
+        val notWorn = c.awaitReadings { it.heartRate == null }
+        assertEquals(true, notWorn.notWorn) // the app can raise its "not worn" alert from this
+        assertEquals(false, r.notWorn)
+        link.respond("realtime_start", mapOf("data_type" to "heart_rate", "error_code" to "ok", "value" to 66L))
+        assertEquals(false, c.awaitReadings { it.heartRate == 66 }.notWorn)
 
         // on exit the same command is sent with the stop action
         c.stopLiveHeartRate()
@@ -390,6 +394,147 @@ class SdkDeviceClientTest {
         // the request names the day by the spec's rule: local midnight written as if it were UTC
         val day = link.requests.single { it.first == "heart_rate_history" }.second["day_start"] as Long
         assertEquals(java.time.LocalDate.of(2026, 12, 11).atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC), day)
+    }
+
+    private fun hrvAnswer(link: ScriptedLink) {
+        link.respond("hrv_history", mapOf("total_size" to 3L, "interval" to 30L), kind = "header")
+        link.respond("hrv_history", mapOf("packet_index" to 1L, "days_ago" to 0L, "values" to List(12) { 40L + it }), kind = "first_values")
+        link.respond("hrv_history", mapOf("packet_index" to 2L, "values" to List(13) { if (it < 3) 60L else 0L }), kind = "values")
+    }
+
+    @Test
+    fun hrvSamplesAssembleTheLogInOrderAndKeepTheHeadersInterval() = runBlocking {
+        val link = ScriptedLink(codec) { command, _ -> if (command == "hrv_history") hrvAnswer(this) }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        val day = c.hrvSamples(0)!!
+        assertEquals(30, day.intervalMin)
+        assertEquals(25, day.values.size)
+        assertEquals(40, day.values.first())
+        assertEquals(60, day.values[12])
+        assertEquals(0, day.values.last()) // 0 stays in: the scores treat it as no reading
+        assertEquals(0L, link.requests.single { it.first == "hrv_history" }.second["day_offset"])
+    }
+
+    @Test
+    fun aLogWithNothingInItIsNull() = runBlocking {
+        val link = ScriptedLink(codec) { command, _ ->
+            if (command == "hrv_history") respond("hrv_history", kind = "no_data")
+            if (command == "heart_rate_history") respond("heart_rate_history", kind = "no_data")
+        }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        assertNull(c.hrvSamples(0))
+        assertNull(c.heartRateSamples(1))
+    }
+
+    @Test
+    fun heartRateSamplesKeepTheWholeLogAndItsInterval() = runBlocking {
+        val link = ScriptedLink(codec) { command, _ ->
+            if (command == "heart_rate_history") {
+                respond("heart_rate_history", mapOf("packet_count" to 3L, "interval" to 5L), kind = "header")
+                respond("heart_rate_history", mapOf("packet_index" to 1L, "timestamp" to 1L, "values" to List(9) { 50L + it }), kind = "first_values")
+                respond("heart_rate_history", mapOf("packet_index" to 2L, "values" to List(13) { 0L }), kind = "values")
+            }
+        }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        val day = c.heartRateSamples(0)!!
+        assertEquals(5, day.intervalMin)
+        assertEquals(22, day.values.size)
+        assertEquals(50, day.values.first())
+    }
+
+    @Test
+    fun activityHistoryKeepsStepsDistanceCaloriesAndTheSlots() = runBlocking {
+        val link = ScriptedLink(codec) { command, fields ->
+            if (command == "steps_history") {
+                if (fields["day_offset"] == 0L) {
+                    respond("steps_history", mapOf("packet_count" to 2L), kind = "header")
+                    for (i in 0L..1L) {
+                        respond(
+                            "steps_history",
+                            mapOf(
+                                "year" to 26L, "month" to 12L, "day" to 11L, "slot" to 40L + i, "packet_index" to i, "packet_count" to 2L,
+                                "calories" to 10L + i, "steps" to 1200L * (i + 1), "distance" to 800L,
+                            ),
+                            kind = "slot",
+                        )
+                    }
+                } else {
+                    respond("steps_history", kind = "no_data")
+                }
+            }
+        }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        val days = c.activityHistory(2)
+        assertEquals(1, days.size)
+        val d = days.single()
+        assertEquals(0, d.dayOffset)
+        assertEquals(3600, d.steps)
+        assertEquals(1600, d.distanceM)
+        assertEquals(21, d.calories)
+        assertEquals(listOf(1200, 2400), d.slotSteps)
+    }
+
+    @Test
+    fun aHistoryThatFailsBeforeAnythingCameIsAnErrorNotAnEmptyList() = runBlocking {
+        val link = ScriptedLink(codec) { _, _ -> } // never answers
+        val c = client(link, answerMs = 100)
+        c.connect(Target.Twin(""))
+        try {
+            c.activityHistory(3)
+            fail("a read that never answered must fail")
+        } catch (e: LinkException) {
+            assertTrue(e.message!!.contains("steps_history"))
+        }
+    }
+
+    @Test
+    fun sleepNightsComeFromOneRequest() = runBlocking {
+        val link = ScriptedLink(codec) { command, _ ->
+            if (command == "sleep_history") respond("sleep_history", mapOf("day_count" to 3L, "days" to listOf(nightOf(0), nightOf(2), nightOf(9))))
+        }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        val nights = c.sleepNights(7)
+        assertEquals(listOf(0, 2), nights.map { it.dayOffset }) // day 9 is outside the week
+        assertEquals(1, link.count("sleep_history"))
+    }
+
+    @Test
+    fun spo2HistoryPoolsBothNumbersOfEachHourSoTheirOrderDoesNotMatter() = runBlocking {
+        val link = ScriptedLink(codec) { command, _ ->
+            if (command == "spo2_history") {
+                val day0 = mapOf("days_ago" to 0L, "hours" to List(24) { h -> mapOf("min" to if (h == 3) 91L else 95L, "max" to if (h == 5) 99L else 97L) })
+                val day1 = mapOf("days_ago" to 1L, "hours" to List(24) { mapOf("min" to 0L, "max" to 0L) })
+                respond("spo2_history", mapOf("blocks" to listOf(day0, day1)))
+            }
+        }
+        val c = client(link)
+        c.connect(Target.Twin(""))
+        val days = c.spo2History(7)
+        assertEquals(1, days.size) // a day of zeros is no reading
+        assertEquals(91, days.single().low)
+        assertEquals(99, days.single().high)
+    }
+
+    @Test
+    fun temperatureHistoryDecodesTheSamplesByTheSpecsRule() = runBlocking {
+        val ring = Moq1Sdk.codec("ring-qc-01")
+        val link = ScriptedLink(ring) { command, fields ->
+            if (command == "temperature_history") {
+                val samples = if (fields["day_offset"] == 0L) byteArrayOf(14, 16, 129.toByte()) else byteArrayOf(130.toByte())
+                respond("temperature_history", mapOf("day_index" to fields["day_offset"], "interval" to 30L, "samples" to samples))
+            }
+        }
+        val c = SdkDeviceClient("ring-qc-01", link, scope, answerMs = 300, historyMs = 300, keepaliveMs = 60_000, clock = { 1L }, now = { LocalDateTime.of(2026, 12, 11, 10, 30, 45) })
+        c.connect(Target.Twin(""))
+        val days = c.temperatureHistory(2)
+        assertEquals(1, days.size) // the second day holds only an empty run
+        assertEquals(33.5, days.single().meanC, 1e-9)
+        assertEquals(2, days.single().readings)
     }
 
     @Test

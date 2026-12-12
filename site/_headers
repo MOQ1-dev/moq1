@@ -9,6 +9,13 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
+# Plain-text entry points for agents: served as text, with a charset, on top of the defaults above.
+/stand/agent.md
+  Content-Type: text/markdown; charset=utf-8
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
 # The hosted app: the Playground shows it in a frame of the same site. Only the same origin may
 # frame it, so the inherited DENY is detached and replaced by SAMEORIGIN.
 /app/*

@@ -79,6 +79,17 @@ hand gives its bytes.
 | menstruation | cycle settings and reminders | — | yes (`menstruation_settings`) | unverified · sensitive, off by default |
 | battery | level and charging | on request and when it changes | — | verified |
 
+## daily scores (both devices)
+
+made by our code from the measures above, not by the device. formulas, sources and limits:
+[scores.md](scores.md).
+
+| score | what it is | made from | tag |
+|---|---|---|---|
+| recovery | how recovered you look this morning, against your own normal | night HRV, resting HR, last night's rest | unverified · estimate, not medical |
+| effort | how hard your heart worked today | the heart-rate log | unverified · estimate, not medical |
+| rest | how restorative last night was | the sleep log | unverified · estimate, not medical |
+
 ## the other settings
 
 | setting | command | what it does | status |

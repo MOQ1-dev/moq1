@@ -66,6 +66,21 @@ const SAMPLES: Record<WidgetId, object> = {
       { t: 2310, dir: "event", text: "link dropped, retrying" },
     ],
   },
+  "score-rings": {
+    rings: [
+      { key: "recovery", value: 78, tier: "building" },
+      { key: "effort", value: 42, tier: "solid" },
+      { key: "rest", value: null, tier: null, reason: "no night of sleep read yet" },
+    ],
+  },
+  "metric-card": {
+    value: 6200,
+    unit: "steps",
+    goal: { value: 6200, goal: 8000, unit: "steps" },
+    spark: [5200, 7400, null, 8100, 6900, 9800, 6200],
+    sparkKind: "bars",
+    tags: ["unverified", "estimate", "simulated"],
+  },
 };
 
 const root = document.getElementById("gallery") as HTMLElement;

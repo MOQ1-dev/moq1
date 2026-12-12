@@ -7,12 +7,15 @@ import {
   createGoalProgress,
   createHeartRate,
   createHistoryList,
+  createMetricCard,
   createPacketLog,
+  createScoreRings,
   createSleepChart,
   createStepsRing,
   createStreak,
   createTeamLeaderboard,
   createWorkoutCard,
+  sparkRuns,
 } from "../src/index.ts";
 import { LANGS, MISSING_MARK } from "../src/i18n.ts";
 import type { Lang, WidgetId } from "../src/types.ts";
@@ -34,6 +37,20 @@ const SAMPLES: Record<WidgetId, object> = {
   "check-in": { checkedIn: true, at: "2026-12-09T08:05:00Z" },
   "device-status": { battery: 50, charging: true, worn: false, link: "reconnecting", name: "band-qc-01" },
   "packet-log": { rows: [{ t: 1500, dir: "tx", name: "battery", hex: "03 00", text: "hello" }] },
+  "score-rings": {
+    rings: [
+      { key: "recovery", value: 71, tier: "building" },
+      { key: "effort", value: 30, tier: "calibrating" },
+      { key: "rest", value: null, tier: null, reason: "no night read" },
+    ],
+  },
+  "metric-card": {
+    value: 6200,
+    unit: "steps",
+    goal: { value: 6200, goal: 8000, unit: "steps" },
+    spark: [5000, null, 7000],
+    tags: ["verified", "estimate"],
+  },
 };
 
 describe("every widget", () => {
@@ -257,6 +274,179 @@ describe("packet-log", () => {
     const names = [...w.el.querySelectorAll(".moq-w-log-name")].map((n) => n.textContent);
     expect(names).toEqual(["n7", "n8", "n9"]);
     expect(w.el.textContent).toContain("+9.000");
+  });
+});
+
+describe("score-rings", () => {
+  const rings = [
+    { key: "recovery", value: 78, tier: "building" },
+    { key: "effort", value: null, tier: null, reason: "no heart-rate readings today" },
+    { key: "rest", value: 100, tier: "solid" },
+  ] as const;
+
+  it("draws one ring per score, each a labelled image with its value and tier", () => {
+    const w = createScoreRings({ rings: [...rings] }, { lang: "en" });
+    const cells = [...w.el.querySelectorAll<HTMLElement>(".moq-w-ring-cell")];
+    expect(cells.map((c) => c.dataset.score)).toEqual(["recovery", "effort", "rest"]);
+    const labels = cells.map((c) => c.querySelector('[role="img"]')!.getAttribute("aria-label"));
+    expect(labels[0]).toBe("recovery: 78 of 100, building");
+    expect(labels[1]).toBe("effort: not possible. no heart-rate readings today");
+    expect(labels[2]).toBe("rest: 100 of 100, solid");
+  });
+
+  it("shows a dashed empty ring and the reason for a score that is not possible, never a number", () => {
+    const w = createScoreRings({ rings: [...rings] }, { lang: "en" });
+    const effort = w.el.querySelector<HTMLElement>('[data-score="effort"]')!;
+    expect(effort.dataset.state).toBe("none");
+    expect(effort.querySelector(".moq-w-score-dashed")).not.toBeNull();
+    expect(effort.querySelector(".moq-w-score-fill")).toBeNull();
+    expect(effort.querySelector(".moq-w-score-value")!.textContent).toBe("—");
+    expect(effort.textContent).toContain("not possible");
+    expect(effort.textContent).toContain("no heart-rate readings today");
+    expect(effort.querySelector(".moq-w-tier-none")).not.toBeNull();
+  });
+
+  it("draws the arc of a value in proportion, and none for zero", () => {
+    const w = createScoreRings({ rings: [{ key: "rest", value: 25, tier: "solid" }] }, { lang: "en" });
+    const fill = w.el.querySelector(".moq-w-score-fill")!;
+    const circ = 2 * Math.PI * 40;
+    expect(Number(fill.getAttribute("stroke-dashoffset"))).toBeCloseTo(circ * 0.75, 1);
+    w.update({ rings: [{ key: "rest", value: 0, tier: "calibrating" }] });
+    expect(w.el.querySelector(".moq-w-score-fill")).toBeNull();
+    expect(w.el.querySelector(".moq-w-score-value")!.textContent).toBe("0");
+  });
+
+  it("puts a value outside 0 to 100 back in range", () => {
+    const w = createScoreRings({ rings: [{ key: "rest", value: 140, tier: "solid" }] }, { lang: "en" });
+    expect(w.el.querySelector(".moq-w-score-value")!.textContent).toBe("100");
+  });
+
+  it("always carries the estimate note, and the host may word it and the tiers", () => {
+    const w = createScoreRings({ rings: [...rings] }, { lang: "pt-BR" });
+    expect(w.el.textContent).toContain("estimativa, não é medida médica");
+    expect(w.el.textContent).toContain("em formação");
+    w.update({ rings: [{ key: "rest", value: 50, tier: "solid", name: "sleep", tierText: "firm", tierAbout: "14 days" }] });
+    expect(w.el.textContent).toContain("sleep");
+    expect(w.el.querySelector<HTMLElement>(".moq-w-tier-solid")!.title).toBe("14 days");
+  });
+
+  it("keeps the reason as text, never markup", () => {
+    const w = createScoreRings({ rings: [{ key: "rest", value: null, tier: null, reason: EVIL }] }, { lang: "en" });
+    expect(w.el.querySelector("img")).toBeNull();
+    expect(w.el.textContent).toContain("<img");
+  });
+});
+
+describe("metric-card", () => {
+  it("shows the value with its unit and the goal as a bar and a line", () => {
+    const w = createMetricCard(
+      { title: "activity", icon: "footprints", value: 6200, unit: "steps", goal: { value: 6200, goal: 8000, unit: "steps" } },
+      { lang: "en" },
+    );
+    expect(w.el.querySelector(".moq-w-title")!.textContent).toBe("activity");
+    expect(w.el.getAttribute("aria-label")).toBe("activity");
+    expect(w.el.querySelector(".moq-w-metric-value")!.textContent).toBe("6,200");
+    expect(w.el.textContent).toContain("6,200 / 8,000 steps");
+    const bar = w.el.querySelector('[role="progressbar"]')!;
+    expect(bar.getAttribute("aria-valuenow")).toBe("6200");
+    expect(bar.getAttribute("aria-valuemax")).toBe("8000");
+    expect(bar.getAttribute("aria-valuetext")).toBe("6,200 / 8,000 steps");
+  });
+
+  it("has a title in every language when the host gives none", () => {
+    for (const lang of LANGS) {
+      const w = createMetricCard({ value: 1 }, { lang });
+      expect(w.el.querySelector(".moq-w-title")!.textContent).not.toContain(MISSING_MARK);
+      expect(w.el.getAttribute("aria-label")).toBeTruthy();
+    }
+  });
+
+  it("formats numbers for the language and keeps decimals when asked", () => {
+    const en = createMetricCard({ value: 12345.678, decimals: 1 }, { lang: "en" });
+    const pt = createMetricCard({ value: 12345.678, decimals: 1 }, { lang: "pt-BR" });
+    expect(en.el.querySelector(".moq-w-metric-value")!.textContent).toBe("12,345.7");
+    expect(pt.el.querySelector(".moq-w-metric-value")!.textContent).toBe("12.345,7");
+    expect(createMetricCard({ value: "7 h 20 min" }, { lang: "en" }).el.querySelector(".moq-w-metric-value")!.textContent).toBe("7 h 20 min");
+    expect(createMetricCard({ value: null }, { lang: "en" }).el.querySelector(".moq-w-metric-value")!.textContent).toBe("—");
+  });
+
+  it("leaves the goal out when it is not positive", () => {
+    const w = createMetricCard({ value: 1, goal: { value: 1, goal: 0 } }, { lang: "en" });
+    expect(w.el.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it("draws a sparkline of at most seven days, with gaps, and says it in words", () => {
+    const w = createMetricCard({ value: 5, spark: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, { lang: "en" });
+    const spark = w.el.querySelector<SVGElement>(".moq-w-spark")!;
+    expect(spark.getAttribute("role")).toBe("img");
+    expect(spark.getAttribute("aria-label")).toBe("last 7 days, oldest first: 3, 4, 5, 6, 7, 8, 9");
+    expect(spark.querySelectorAll("polyline").length).toBe(1);
+    w.update({ spark: [3, null, 5, 6] });
+    expect(w.el.querySelector(".moq-w-spark")!.getAttribute("aria-label")).toContain("no data");
+    expect(w.el.querySelectorAll(".moq-w-spark polyline").length).toBe(1); // 5-6; the lone 3 is a short mark
+    expect(w.el.querySelectorAll(".moq-w-spark line.moq-w-spark-line").length).toBe(1);
+  });
+
+  it("draws bars, says so when there is no data at all, and draws nothing without a series", () => {
+    const bars = createMetricCard({ value: 1, spark: [0, 4, null, 8], sparkKind: "bars" }, { lang: "en" });
+    expect(bars.el.querySelectorAll(".moq-w-spark-bar").length).toBe(3); // a day of 0 still has a thin bar, a gap has none
+    expect(bars.el.querySelectorAll(".moq-w-spark-last").length).toBe(1);
+    const none = createMetricCard({ value: null, spark: [null, null, null] }, { lang: "en" });
+    expect(none.el.querySelector(".moq-w-spark")!.getAttribute("aria-label")).toBe("no data for the last days");
+    expect(none.el.querySelectorAll("polyline").length).toBe(0);
+    expect(createMetricCard({ value: 1 }, { lang: "en" }).el.querySelector(".moq-w-spark")).toBeNull();
+  });
+
+  it("lists its tags in words, and a note", () => {
+    const w = createMetricCard(
+      { value: 1, tags: ["verified", "unverified", "estimate", "simulated"], note: "could not read: timeout" },
+      { lang: "en" },
+    );
+    expect([...w.el.querySelectorAll(".moq-w-tag")].map((t) => t.textContent)).toEqual([
+      "verified",
+      "to be checked on the real device",
+      "estimate, not medical",
+      "simulated",
+    ]);
+    expect(w.el.querySelector(".moq-w-note")!.textContent).toBe("could not read: timeout");
+    w.setLang("fr");
+    expect(w.el.querySelector(".moq-w-tag-estimate")!.textContent).toBe("estimation, pas une mesure médicale");
+  });
+
+  it("holds an extra element and keeps it across an update", () => {
+    const extra = document.createElement("div");
+    extra.textContent = "stages";
+    const w = createMetricCard({ value: 1, extra }, { lang: "en" });
+    expect(w.el.querySelector(".moq-w-extra")!.contains(extra)).toBe(true);
+    w.update({ value: 2 });
+    expect(w.el.querySelector(".moq-w-extra")!.contains(extra)).toBe(true);
+  });
+
+  it("keeps the note and title as text, never markup", () => {
+    const w = createMetricCard({ title: EVIL, value: EVIL, unit: EVIL, note: EVIL }, { lang: "en" });
+    expect(w.el.querySelector("img")).toBeNull();
+    expect(w.el.textContent).toContain("<img");
+  });
+});
+
+describe("sparkRuns", () => {
+  it("splits at a gap and keeps a flat series in the middle", () => {
+    const runs = sparkRuns([1, 2, null, 3]);
+    expect(runs.map((r) => r.length)).toEqual([2, 1]);
+    const flat = sparkRuns([5, 5, 5]);
+    expect(flat[0]!.every((p) => p.y === 18)).toBe(true);
+    expect(sparkRuns([null, null])).toEqual([]);
+    expect(sparkRuns([])).toEqual([]);
+  });
+
+  it("puts a higher value higher up, oldest on the left", () => {
+    const [run] = sparkRuns([1, 3]);
+    expect(run![0]!.x).toBeLessThan(run![1]!.x);
+    expect(run![1]!.y).toBeLessThan(run![0]!.y);
+  });
+
+  it("uses the last seven values", () => {
+    expect(sparkRuns([1, 2, 3, 4, 5, 6, 7, 8, 9])[0]!.length).toBe(7);
   });
 });
 

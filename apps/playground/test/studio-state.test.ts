@@ -210,7 +210,7 @@ describe("countries and compliance", () => {
 
 describe("studio strings", () => {
   it("are lowercase and filled in all four languages", () => {
-    // capitals only in MOQ1 and the acronyms JSON and KB
+    // capitals only in MOQ1 and the acronyms JSON, KB and HRV
     const all: [string, Record<string, Record<string, string>>][] = [
       ["studio", STUDIO_TABLES],
       ["build", BUILD_TABLES],
@@ -219,7 +219,7 @@ describe("studio strings", () => {
       for (const [lang, table] of Object.entries(tables)) {
         for (const [key, text] of Object.entries(table)) {
           expect(text.trim(), `${name} ${lang}.${key}`).not.toBe("");
-          const plain = text.replace(/\b(MOQ1|JSON|KB)\b/g, (w) => w.toLocaleLowerCase());
+          const plain = text.replace(/\b(MOQ1|JSON|KB|HRV)\b/g, (w) => w.toLocaleLowerCase());
           expect(plain, `${name} ${lang}.${key}`).toBe(plain.toLocaleLowerCase());
         }
       }

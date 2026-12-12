@@ -362,8 +362,11 @@ def test_the_gym_brand():
         "inter",
         "gradient",
     )
-    assert b["features"] == ["live", "workouts"]
+    assert b["features"] == ["today", "live", "workouts"]
     assert b["workout"] == {"maxHr": 190}
+    # the Today cards: the config's modules first (hr, workouts), then the other cards
+    assert b["home"] == {"cards": ["heart", "workouts", "activity", "sleep", "temperature", "spo2"]}
+    assert "goals" not in b  # the templates carry no goals: the app's defaults apply
 
 
 @pytest.mark.parametrize(
@@ -381,20 +384,36 @@ def test_the_brand_without_colours_features_or_max_hr():
     config = cfg(template="starter", modules=["alerts"], style={"brand": None, "accent": None})
     b = appconfig.to_brand(appconfig.resolve(config))
     assert "colors" not in b and "workout" not in b and b["region"] == "unknown"
-    assert b["features"] == ["live"]  # nothing maps: the app keeps one module
+    assert b["features"] == ["today", "live"]  # nothing maps: today and one module
+    assert b["home"]["cards"] == list(appconfig.DEFAULT_CARDS)  # no card named: the default order
     assert b["tagline"] == ""
 
 
 def test_features_follow_the_config_order_and_are_unique():
     mods = ["export", "routine", "streak", "zones", "hr", "steps"]
     b = appconfig.to_brand(appconfig.resolve(cfg(modules=mods)))
-    assert b["features"] == ["integrations", "sleep", "history", "workouts", "live"]
+    # today is always first
+    assert b["features"] == ["today", "integrations", "sleep", "history", "workouts", "live"]
 
 
 def test_the_first_module_of_a_feature_wins_its_place():
     # steps and hr both map to live: live stays where steps is, after sleep
     b = appconfig.to_brand(appconfig.resolve(cfg(modules=["sleep", "steps", "hr", "workouts"])))
-    assert b["features"] == ["sleep", "live", "workouts"]
+    assert b["features"] == ["today", "sleep", "live", "workouts"]
+
+
+def test_the_today_cards_follow_the_config_order_and_are_unique():
+    mods = ["steps", "routine", "hr", "goals", "zones", "minutes"]
+    b = appconfig.to_brand(appconfig.resolve(cfg(modules=mods)))
+    assert b["home"]["cards"] == [
+        "activity",
+        "sleep",
+        "heart",
+        "workouts",
+        "temperature",
+        "spo2",
+    ]
+    assert brand_errors(b) == []
 
 
 def test_preview_only_follows_the_config_order():
@@ -963,7 +982,7 @@ def test_studio_config_with_a_config_object_plays_the_sample():
     assert out["resolved"]["name"] == name and out["brand"]["name"] == name
     assert out["config"]["name"] == name and out["config"]["template"] == "gym"
     assert out["resolved"]["modules"] == ["hr", "workouts", "zones", "clients"]
-    assert out["brand"]["features"] == ["live", "workouts"]
+    assert out["brand"]["features"] == ["today", "live", "workouts"]
 
 
 def test_studio_config_reads_a_file():

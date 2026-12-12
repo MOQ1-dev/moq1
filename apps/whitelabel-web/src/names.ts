@@ -12,6 +12,11 @@ export const CMD = {
   realtimeStop: "realtime_stop",
   realtimeKeepalive: "realtime_keepalive",
   sleepHistory: "sleep_history",
+  stepsHistory: "steps_history",
+  heartRateHistory: "heart_rate_history",
+  hrvHistory: "hrv_history",
+  spo2History: "spo2_history",
+  temperatureHistory: "temperature_history",
   report: "device_report",
 } as const;
 

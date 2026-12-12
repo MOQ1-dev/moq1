@@ -12,7 +12,9 @@
     "danger": "#b42318",
     "warning": "#b54708"
   },
-  "features": ["live", "workouts", "sleep", "history", "integrations"],
+  "features": ["today", "live", "workouts", "sleep", "history", "integrations"],
+  "home": { "cards": ["activity", "sleep", "heart", "workouts", "temperature", "spo2"] },
+  "goals": { "steps": 8000, "distanceKm": 5, "calories": 400, "exerciseMin": 30, "sleepMin": 480 },
   "workout": { "maxHr": 190 },
   "live": { "keepaliveSec": 10 }
 }

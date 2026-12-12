@@ -577,6 +577,193 @@
   color: var(--moq-color-text-muted);
 }
 
+/* score rings: three rings side by side, each with its number, its name and a tier pill */
+
+.moq-w-rings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--moq-space-3);
+  align-items: start;
+}
+
+.moq-w-ring-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--moq-space-2);
+  min-width: 0;
+}
+
+.moq-w-score {
+  position: relative;
+  width: 100%;
+  max-width: 6.5rem;
+  aspect-ratio: 1;
+}
+
+.moq-w-score svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.moq-w-score-track,
+.moq-w-score-fill {
+  stroke-width: 9;
+}
+
+.moq-w-score-track {
+  stroke: var(--moq-color-surface-2);
+}
+
+.moq-w-score-fill {
+  stroke-linecap: round;
+}
+
+.moq-w-chart-stroke-1 {
+  stroke: var(--moq-color-chart-1);
+}
+
+.moq-w-chart-stroke-2 {
+  stroke: var(--moq-color-chart-2);
+}
+
+.moq-w-chart-stroke-3 {
+  stroke: var(--moq-color-chart-3);
+}
+
+/* not possible: an empty ring with a dashed line, never a number made up */
+.moq-w-score-dashed {
+  stroke: var(--moq-color-text-muted);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.moq-w-score-value {
+  font-size: var(--moq-font-size-xl);
+}
+
+.moq-w-tier {
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+}
+
+.moq-w-tier-calibrating {
+  background: color-mix(in srgb, var(--moq-color-warning) 18%, transparent);
+}
+
+.moq-w-tier-building {
+  background: color-mix(in srgb, var(--moq-color-info) 18%, transparent);
+}
+
+.moq-w-tier-solid {
+  background: color-mix(in srgb, var(--moq-color-success) 20%, transparent);
+}
+
+.moq-w-reason {
+  font-size: var(--moq-font-size-xs);
+  text-align: center;
+}
+
+.moq-w-estimate {
+  font-size: var(--moq-font-size-xs);
+}
+
+/* metric card: one value, a goal bar, a sparkline of the week and what to trust about it */
+
+.moq-w-metric-value {
+  font-size: var(--moq-font-size-2xl);
+}
+
+.moq-w-goal-text,
+.moq-w-note {
+  font-size: var(--moq-font-size-xs);
+}
+
+.moq-w-spark {
+  display: block;
+  width: 100%;
+  height: 2.25rem;
+  overflow: visible;
+}
+
+.moq-w-spark-base {
+  stroke: var(--moq-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.moq-w-spark-line {
+  fill: none;
+  stroke: var(--moq-color-brand);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.moq-w-spark-bar {
+  fill: var(--moq-color-brand);
+  opacity: 0.35;
+}
+
+.moq-w-spark-bar.moq-w-spark-last {
+  opacity: 1;
+}
+
+.moq-w-extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moq-space-2);
+  min-width: 0;
+}
+
+/* a tile inside a card (the sleep stage bar) is drawn flat, without its own frame and title */
+.moq-w-extra .moq-w {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.moq-w-extra .moq-w-head {
+  display: none;
+}
+
+.moq-w-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--moq-space-1) var(--moq-space-2);
+}
+
+.moq-w-tag {
+  white-space: normal;
+  color: var(--moq-color-text-muted);
+}
+
+.moq-w-tag-verified {
+  background: color-mix(in srgb, var(--moq-color-success) 20%, transparent);
+  color: var(--moq-color-text);
+}
+
+.moq-w-tag-unverified {
+  background: color-mix(in srgb, var(--moq-color-warning) 18%, transparent);
+  color: var(--moq-color-text);
+}
+
+.moq-w-tag-estimate {
+  background: color-mix(in srgb, var(--moq-color-danger) 12%, transparent);
+  color: var(--moq-color-text);
+}
+
+.moq-w-tag-simulated {
+  background: color-mix(in srgb, var(--moq-color-info) 16%, transparent);
+  color: var(--moq-color-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moq-w *,
   .moq-w *::before,

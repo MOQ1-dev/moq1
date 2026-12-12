@@ -33,6 +33,11 @@ data class Readings(
     val spo2: Int? = null,
     val hrv: Int? = null,
     val firmware: String? = null,
+    /**
+     * the device answered the live heart-rate start with the spec's "not worn" error code and has
+     * not given a value since; null until the device said either.
+     */
+    val notWorn: Boolean? = null,
     val simulated: Boolean = false,
     /** when the heart rate was taken, in milliseconds. */
     val updatedAtMs: Long = 0,
@@ -51,6 +56,22 @@ data class SleepSummary(
 
 /** one day of a history, `dayOffset` 0 is today. */
 data class DayValue(val dayOffset: Int, val value: Int)
+
+/**
+ * one day of the steps history. [slotSteps] holds the steps of each 15-minute slot the device reported
+ * (slots with nothing are not sent). [distanceM] and [calories] are sums of the slots; the calorie unit
+ * and scale are not settled in the spec, so the number is only as good as that.
+ */
+data class ActivityDay(val dayOffset: Int, val steps: Int, val distanceM: Int?, val calories: Int?, val slotSteps: List<Int>)
+
+/** a day's log of one value every [intervalMin] minutes from midnight; 0 is no reading. */
+data class SamplesDay(val dayOffset: Int, val values: List<Int>, val intervalMin: Int)
+
+/** the lowest and highest SpO2 percentage of a day (no reading is left out). */
+data class Spo2Day(val dayOffset: Int, val low: Int, val high: Int)
+
+/** the skin temperature of a day: the mean and the number of readings behind it. */
+data class TemperatureDay(val dayOffset: Int, val meanC: Double, val readings: Int)
 
 /** a device found by the scan; `category` ("band", "ring") comes from the advertised service, null when it named none. */
 data class FoundDevice(val address: String, val name: String, val category: String? = null)
@@ -85,6 +106,25 @@ interface DeviceClient {
 
     /** average heart rate of the last [days] days, newest first. */
     suspend fun heartRateHistory(days: Int): List<DayValue>
+
+    /** steps, distance and calories per day of the last [days] days, newest first; days with nothing are left out. */
+    suspend fun activityHistory(days: Int): List<ActivityDay> =
+        stepsHistory(days).map { ActivityDay(it.dayOffset, it.value, null, null, emptyList()) }
+
+    /** the nights of the last [days] days, newest first (0 is last night); nights with nothing are left out. */
+    suspend fun sleepNights(days: Int): List<SleepSummary> = (0 until days).mapNotNull { sleepHistory(it) }
+
+    /** the heart-rate log of one day (0 is today); null when the device has nothing for it. */
+    suspend fun heartRateSamples(dayOffset: Int): SamplesDay? = null
+
+    /** the HRV log of one day (0 is today); null when the device has nothing for it. */
+    suspend fun hrvSamples(dayOffset: Int): SamplesDay? = null
+
+    /** the SpO2 log of the last [days] days, newest first. a device without it cannot answer. */
+    suspend fun spo2History(days: Int): List<Spo2Day> = throw LinkException("no SpO2 history on this client")
+
+    /** the skin-temperature log of the last [days] days, newest first. a device without it cannot answer. */
+    suspend fun temperatureHistory(days: Int): List<TemperatureDay> = throw LinkException("no temperature history on this client")
 
     /**
      * the support flags the device's set_time answer set, as full paths like the SDK's

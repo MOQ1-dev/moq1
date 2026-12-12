@@ -155,6 +155,9 @@ test("a language switch sends nothing to the band: a measurement in progress car
   await page.goto("/");
   await expect(page.getByTestId("link-status")).toHaveAttribute("data-state", "connected");
   await expect(page.getByTestId("module-live")).toBeVisible();
+  // the Today screen reads the last days from the twin as it opens: let that finish, so that every
+  // write counted below is one the language switch would have caused
+  await expect(page.getByTestId("today-reread")).toBeVisible({ timeout: 30_000 });
 
   // not worn: the SpO2 measurement keeps running (no value arrives) until we say otherwise
   await fault("not_worn", true);

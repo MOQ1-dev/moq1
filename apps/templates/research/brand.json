@@ -8,5 +8,5 @@
   "theme": "clear",
   "corners": "sharp",
   "font": "system",
-  "features": ["hr", "consent", "sessions", "export"]
+  "features": ["today", "hr", "consent", "sessions", "export"]
 }

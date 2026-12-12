@@ -43,13 +43,17 @@ def build_templates(root: Path = ROOT) -> dict:
     return {t: appconfig.template_def(t, root) for t in template_ids(root)}
 
 
+WEB_ONLY_FEATURES = ("today",)
+
+
 def build_rules() -> dict:
     return {
         "module_ids": list(appconfig.MODULE_IDS),
         "countries": {k: list(v) for k, v in appconfig.COUNTRIES.items()},
         "name_keys": dict(appconfig.NAME_KEYS),
         "feature_of": dict(appconfig.FEATURE_OF),
-        "app_features": list(appconfig.APP_FEATURES),
+        # the android app's today home is its start screen, not a feature tab: kept out of its rules
+        "app_features": [f for f in appconfig.APP_FEATURES if f not in WEB_ONLY_FEATURES],
         "imperial_countries": list(IMPERIAL_COUNTRIES),
     }
 
@@ -84,7 +88,7 @@ def build_resolve_cases(root: Path = ROOT) -> list[dict]:
                     "expected": {
                         "name": r["name"],
                         "modules": r["modules"],
-                        "features": b["features"],
+                        "features": [f for f in b["features"] if f not in WEB_ONLY_FEATURES],
                         "style": r["style"],
                         "device": r["device"],
                         "countries": r["countries"],

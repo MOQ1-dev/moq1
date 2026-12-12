@@ -355,6 +355,19 @@ test.describe("the page", () => {
     await expect(link).toHaveAttribute("href", "/legal/?lang=pt");
   });
 
+  test("the footer links the playground guide and the manual, in the page's language", async ({ page }) => {
+    await open(page, "?view=2d");
+    const guide = page.getByTestId("guide-link");
+    const manual = page.getByTestId("manual-link");
+    await expect(guide).toHaveText("playground guide");
+    await expect(guide).toHaveAttribute("href", "https://github.com/MOQ1-dev/moq1/blob/main/docs/playground.md");
+    await expect(manual).toHaveText("the manual");
+    await expect(manual).toHaveAttribute("href", "https://github.com/MOQ1-dev/manual");
+    await page.getByTestId("lang-switch").click();
+    await expect(guide).toHaveText("guia do playground");
+    await expect(manual).toHaveText("o manual");
+  });
+
   test("exactly one link to the legal page on the whole page: the footer's", async ({ page }) => {
     await open(page, "?view=2d");
     await expect(page.locator('a[href*="/legal/"]')).toHaveCount(1);

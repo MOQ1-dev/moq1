@@ -8,6 +8,7 @@ import type { CapabilityView, Target } from "../device";
 import type { LiveHub } from "../live";
 import type { Session } from "../session";
 import type { HistoryStore } from "../store";
+import type { TodayPrefs } from "../today/prefs";
 import type { DeviceInfo, WebhookClient } from "../webhook";
 import type { WorkoutController } from "../workout";
 
@@ -29,6 +30,8 @@ export interface ModuleContext {
   sharing: { allowed(): boolean; onChange(cb: () => void): () => void };
   /** Who the data comes from, as the webhook reports it. */
   device: DeviceInfo;
+  /** What the person chose on the Today screen (card order, goals, alert limits), kept on this device. */
+  prefs: TodayPrefs;
 }
 
 export interface FeatureModule {

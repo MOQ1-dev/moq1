@@ -1,8 +1,8 @@
 # widgets
 
-the shared widgets of the MOQ1 design system: twelve small tiles (heart rate, steps ring, sleep,
-workout, history, goal, streak, alerts, team, check-in, device status, packet log). plain
-typescript that builds dom, no framework. the page that shows them all, with screenshots, is
+the shared widgets of the MOQ1 design system: fourteen small tiles (heart rate, steps ring, sleep,
+workout, history, goal, streak, alerts, team, check-in, device status, packet log, score rings,
+metric card). plain typescript that builds dom, no framework. the page that shows them all, with screenshots, is
 [docs/design/README.md](../../../docs/design/README.md).
 
 ## api
@@ -11,7 +11,7 @@ typescript that builds dom, no framework. the page that shows them all, with scr
 import { WIDGETS, widgetsFor, widgetTitle, icon, createHeartRate } from "@moq1/widgets";
 ```
 
-- `WIDGETS`: all twelve definitions (`id`, `icon`, `needs`, `audience`, `create`), in a fixed order.
+- `WIDGETS`: all fourteen definitions (`id`, `icon`, `needs`, `audience`, `create`), in a fixed order.
 - `widgetsFor(caps)`: the widgets whose `needs` are all available; `caps` is a list of capability
   ids or the sdk's capability map.
 - one `create<Name>(props, { lang })` per widget, with its `<Name>Props` type. it returns a handle:

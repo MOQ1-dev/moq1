@@ -39,6 +39,10 @@ SETTABLE = (
 ATT_OVERHEAD = 3
 MAX_MTU = 517
 FAULTS = ("latency", "mtu", "packet_loss", "disconnect", "low_battery", "not_worn", "charging")
+# Simulated touches (a twin control, unverified). "double" is two single presses DOUBLE_GAP_S
+# apart: the spec's button_event has no double value.
+TOUCHES = ("single", "double", "long_press")
+DOUBLE_GAP_S = 0.25
 
 
 class HostError(ValueError):
@@ -383,6 +387,27 @@ class TwinHost:
         self.publish({"type": "fault", "name": name, "on": on, "params": params})
         self.pump()
 
+    def touch(self, gesture: Any) -> None:
+        """Simulate a touch on the device: the spec's ``device_report`` (``button_event``) goes to
+        the app on the next ticks, and an event ``touch`` is published for views. Simulated, not
+        checked on a real device. Raises ``HostError`` for an unknown touch, a spec without
+        button events, or a link that is down."""
+        g = str(gesture)
+        if g not in TOUCHES:
+            raise HostError(f"unknown touch {g!r}; known: {', '.join(TOUCHES)}")
+        if not self.twin.can_press():
+            raise HostError(f"{self.device_id} has no button_event report in its spec")
+        if not self.twin.link_up:
+            raise HostError("link is down")
+        now = self.now()
+        if g == "double":
+            self.twin.press("single", now)
+            self.twin.press("single", now + DOUBLE_GAP_S)
+        else:
+            self.twin.press(g, now)
+        self.publish({"type": "event", "kind": "touch", "detail": {"gesture": g}})
+        self.pump()
+
     def play(self, name: str | None, speed: float = 1.0, loop: bool = False) -> None:
         if name is None:
             self.player = None
@@ -417,6 +442,8 @@ class TwinHost:
             self.play(
                 msg.get("name"), speed=msg.get("speed", 1.0), loop=bool(msg.get("loop", False))
             )
+        elif kind == "touch":
+            self.touch(msg.get("gesture"))
         else:
             raise HostError(f"unknown control message type {kind!r}")
 

@@ -23,6 +23,18 @@
   <img class="mark" src="/mark-white.svg" alt="" aria-hidden="true" width="32" height="32">
   <p class="prompt"><span class="path">C:\MOQ1&gt;</span> stand<span class="caret" aria-hidden="true"></span></p>
 
+  <section class="agent" id="agents" lang="en" aria-labelledby="agents-h">
+    <h2 id="agents-h">if you are an agent:</h2>
+    <p>the same steps as plain text, with every command: <a href="/stand/agent.md">/stand/agent.md</a>. the short version:</p>
+    <ol>
+      <li>clone the repo and read its rules: <code>git clone https://github.com/MOQ1-dev/moq1 &amp;&amp; cd moq1</code>, then read <code>AGENTS.md</code>. run every command below from the clone as <code>uvx --from . moq1 ...</code>.</li>
+      <li>ask the visitor which device they hold, by the name on its sticker: band 1, band 2, ring 1 or ring 2. a band is <code>--device band-qc-01</code>, a ring is <code>--device ring-qc-01</code>. never show an advertised name.</li>
+      <li>build their app. web: <code>uvx --from . moq1 app new --from moq1.app.json --platform web</code> (guide: <code>docs/agents/studio.md</code>; with no moq1.app.json, write one from the template <code>starter</code> and check it with <code>uvx --from . moq1 app validate moq1.app.json</code>). android: the same command with <code>--platform android</code>, then follow <code>docs/agents/android.md</code>.</li>
+      <li>connect with the visitor: start on the twin, then use the app's connect real device control and pick the sticker name, for example <code>uvx --from . moq1 device connect --device ring-qc-01 --name "ring 1"</code>. if the device is busy or bluetooth fails, stay on the twin and say so.</li>
+      <li>tell the visitor what is verified and what is only simulated. estimate, not medical: no diagnosis, no medical claims.</li>
+    </ol>
+  </section>
+
   <section class="hero">
     <p class="answer" data-i18n="standLine">bring your agent. it reads our docs and builds your app. your app talks to a real band or ring, here.</p>
   </section>
@@ -36,7 +48,7 @@
   </section>
 
   <p class="ask-label" data-i18n="askLabel">give this to your agent:</p>
-  <p class="ask"><code id="ask" data-i18n="standAsk">clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md, then read docs/agents/studio.md. talk to me in my language. if i have a moq1.app.json (designed in the playground's app config), build from it. if not, ask me what i want, write a moq1.app.json with the template starter and my choices, and check it with `moq1 app validate moq1.app.json`. build the web app with `moq1 app new --from moq1.app.json --platform web` and run it. if i brought a laptop with android studio and want a native android app, build it with `moq1 app new --from moq1.app.json --platform android` and follow docs/agents/android.md instead. then ask me which device i hold, band 1, band 2, ring 1 or ring 2 (the name on its sticker; its friendly name is moq1 plus that, for example `moq1 device connect --device ring-qc-01 --name 'moq1 ring 1'`, and `--name 'ring 1'` works too; never show the advertised name), and connect to it with the app's connect real device control. if that device is busy or bluetooth fails, keep the app on the twin and tell me. wellness only, no diagnosis, no medical claims.</code>
+  <p class="ask"><code id="ask" data-i18n="standAsk">clone https://github.com/MOQ1-dev/moq1 and follow its AGENTS.md, then read docs/agents/studio.md. talk to me in my language. if i have a moq1.app.json (designed in the playground's app config), build from it. if not, ask me what i want, write a moq1.app.json with the template starter and my choices, and check it with `moq1 app validate moq1.app.json`. build the web app with `moq1 app new --from moq1.app.json --platform web` and run it. if i brought a laptop with android studio and want a native android app, build it with `moq1 app new --from moq1.app.json --platform android` and follow docs/agents/android.md instead. then ask me which device i hold, band 1, band 2, ring 1 or ring 2 (the name on its sticker; its friendly name is moq1 plus that, for example `moq1 device connect --device ring-qc-01 --name 'moq1 ring 1'`, and `--name 'ring 1'` works too; never show the advertised name), and connect to it with the app's connect real device control. if that device is busy or bluetooth fails, keep the app on the twin and tell me. estimate, not medical: no diagnosis, no medical claims.</code>
     <button type="button" id="copy" class="js-only" aria-label="copy the prompt">[COPY]</button></p>
 
   <nav class="menu" aria-label="menu">

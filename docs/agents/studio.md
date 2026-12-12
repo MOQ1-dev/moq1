@@ -82,6 +82,14 @@ its place (`steps` before `workouts` and `hr` after it puts live first). an olde
 whose modules are in the studio's fixed order (the order of the list in the schema) shows the
 same screen as before. a `modules` key left out takes the template's modules in that fixed order.
 
+**the today screen.** every generated app starts with the `today` module (score rings, live heart
+rate and cards for the day), whatever the modules are: `moq1 app new` writes `today` first in
+`features`. it also writes `home.cards`, the order of the cards: the config's modules decide it
+(`hr` is the heart card, `steps`, `goals` and `minutes` the activity card, `sleep` and `routine`
+the sleep card, `workouts` and `zones` the workouts card), then the other cards follow in the
+app's own order. the templates carry no daily goals, so the app's defaults apply; a builder can
+add `goals` to `public/brand.json` by hand.
+
 `moq1 app new` prints the exact `preview_only` list for a config. building a preview-only module into the app is normal app
 work: follow the rules of [AGENTS.md](../../AGENTS.md) (the shared widgets are in
 [apps/shared/widgets/](../../apps/shared/README.md)).

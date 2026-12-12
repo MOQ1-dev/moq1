@@ -5,7 +5,9 @@ import { createDeviceStatus } from "./widgets/device-status.ts";
 import { createGoalProgress } from "./widgets/goal-progress.ts";
 import { createHeartRate } from "./widgets/heart-rate.ts";
 import { createHistoryList } from "./widgets/history-list.ts";
+import { createMetricCard } from "./widgets/metric-card.ts";
 import { createPacketLog } from "./widgets/packet-log.ts";
+import { createScoreRings } from "./widgets/score-rings.ts";
 import { createSleepChart } from "./widgets/sleep-chart.ts";
 import { createStepsRing } from "./widgets/steps-ring.ts";
 import { createStreak } from "./widgets/streak.ts";
@@ -23,7 +25,21 @@ export { createDeviceStatus, type DeviceStatusProps } from "./widgets/device-sta
 export { createGoalProgress, type GoalProgressProps } from "./widgets/goal-progress.ts";
 export { createHeartRate, type HeartRateProps } from "./widgets/heart-rate.ts";
 export { createHistoryList, type HistoryItem, type HistoryListProps } from "./widgets/history-list.ts";
+export {
+  createMetricCard,
+  sparkRuns,
+  type MetricCardProps,
+  type MetricGoal,
+  type MetricTag,
+} from "./widgets/metric-card.ts";
 export { createPacketLog, type PacketLogProps, type PacketLogRow } from "./widgets/packet-log.ts";
+export {
+  createScoreRings,
+  type ScoreName,
+  type ScoreRing,
+  type ScoreRingsProps,
+  type ScoreTierName,
+} from "./widgets/score-rings.ts";
 export { createSleepChart, type SleepChartProps } from "./widgets/sleep-chart.ts";
 export { createStepsRing, type StepsRingProps } from "./widgets/steps-ring.ts";
 export { createStreak, type StreakProps } from "./widgets/streak.ts";
@@ -48,6 +64,8 @@ export const WIDGETS: readonly WidgetDef<any>[] = [
   { id: "check-in", icon: "calendar-check", needs: [], audience: "user", create: createCheckIn },
   { id: "device-status", icon: "watch", needs: ["battery"], audience: "user", create: createDeviceStatus },
   { id: "packet-log", icon: "terminal-window", needs: [], audience: "developer", create: createPacketLog },
+  { id: "score-rings", icon: "sparkle", needs: [], audience: "user", create: createScoreRings },
+  { id: "metric-card", icon: "sparkle", needs: [], audience: "user", create: createMetricCard },
 ];
 
 type CapabilityMap = Partial<Record<CapabilityId, { available: boolean }>>;

@@ -23,7 +23,12 @@ export interface PanelOptions {
   widgetLang?: WidgetLang;
   /** Called with the mode actually shown, at start and after every change (also a fallback to 2D). */
   onMode?: (mode: ViewMode) => void;
+  /** "what this device can do": the page opens the capability list. */
+  onMatrix?: () => void;
 }
+
+/** How long the drawing shows a touch ripple or a vibration shake (page.css has the same length). */
+const PULSE_MS = 700;
 
 interface SliderDef {
   field: "heart_rate" | "hrv" | "spo2" | "battery" | "steps";
@@ -104,6 +109,8 @@ export class DevicePanel {
   /** The recording names the select was last filled with (filled once per device). */
   private recNames = "";
   private findTimer: ReturnType<typeof setTimeout> | null = null;
+  private touchTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly pulseTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly onEvent = (ev: HostEvent) => this.handle(ev);
 
   // elements
@@ -119,6 +126,8 @@ export class DevicePanel {
   private readonly faultBtns = new Map<string, HTMLButtonElement>();
   private readonly errEl = h("p", { class: "dp-err", role: "alert", "data-testid": "panel-error" });
   private readonly findEl = h("p", { class: "dp-find", role: "status", "data-testid": "find-device" });
+  private readonly touchEl = h("p", { class: "dp-find", role: "status", "data-testid": "touch-seen" });
+  private readonly matrixBtn = h("button", { type: "button", class: "dp-matrix-link", "data-testid": "matrix-open" });
   private readonly recSelect = h("select", { id: "dp-rec", "data-testid": "rec-select" });
   private readonly recSpeed = h("select", { id: "dp-speed", "data-testid": "rec-speed" });
   private readonly recLoop = h("input", { id: "dp-loop", type: "checkbox", "data-testid": "rec-loop" });
@@ -177,6 +186,8 @@ export class DevicePanel {
     this.host.unsubscribe(this.onEvent);
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.findTimer) clearTimeout(this.findTimer);
+    if (this.touchTimer) clearTimeout(this.touchTimer);
+    for (const timer of this.pulseTimers.values()) clearTimeout(timer);
     this.view?.dispose();
     this.view = null;
     this.statusTile?.destroy();
@@ -396,6 +407,9 @@ export class DevicePanel {
     );
     this.lab(logRegion, "logRegion", "aria-label");
 
+    this.lab(this.matrixBtn, "matrixLink");
+    this.matrixBtn.addEventListener("click", () => this.opts.onMatrix?.());
+
     // the one line that says where the "in" packets come from: the app config preview (applink.ts)
     const appNote = h("p", { class: "dp-note dp-app-note", "data-testid": "log-app-note" });
     this.lab(appNote, "logApp");
@@ -406,7 +420,7 @@ export class DevicePanel {
       h(
         "div",
         { class: "dp-col dp-col-look" },
-        this.section("device", "deviceHeading", this.viewBox, this.statusBox, this.findEl),
+        this.section("device", "deviceHeading", this.viewBox, this.statusBox, this.findEl, this.touchEl, this.opts.onMatrix ? this.matrixBtn : null),
         this.section("values", "valuesHeading", values),
       ),
       h(
@@ -475,8 +489,36 @@ export class DevicePanel {
       this.findTimer = setTimeout(() => {
         this.findEl.textContent = "";
       }, 5000);
+      this.pulse("vibrate");
+    } else if (ev.type === "event" && ev.kind === "touch") {
+      const gesture = String(ev.detail.gesture ?? "");
+      const word = gesture === "single" || gesture === "double" || gesture === "long_press" ? this.t(`touch_${gesture}`) : gesture;
+      this.touchEl.textContent = this.t("touchSeen", { gesture: word });
+      if (this.touchTimer) clearTimeout(this.touchTimer);
+      this.touchTimer = setTimeout(() => {
+        this.touchEl.textContent = "";
+      }, 3000);
+      this.pulse("touch");
     }
     this.schedule();
+  }
+
+  /** A short ripple (a touch) or shake (a vibration) on the drawing: a class page.css animates. */
+  private pulse(kind: "touch" | "vibrate"): void {
+    const cls = `dp-pulse-${kind}`;
+    this.viewBox.classList.remove(cls);
+    void this.viewBox.offsetWidth; // restart the animation on a quick second pulse
+    this.viewBox.classList.add(cls);
+    this.viewBox.dataset[kind === "touch" ? "touched" : "vibrating"] = "true";
+    const old = this.pulseTimers.get(kind);
+    if (old) clearTimeout(old);
+    this.pulseTimers.set(
+      kind,
+      setTimeout(() => {
+        this.viewBox.classList.remove(cls);
+        delete this.viewBox.dataset[kind === "touch" ? "touched" : "vibrating"];
+      }, PULSE_MS),
+    );
   }
 
   /** At most one draw per animation frame. */

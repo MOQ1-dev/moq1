@@ -112,6 +112,18 @@ class FakeDeviceClient(
     override suspend fun heartRateHistory(days: Int): List<DayValue> =
         (0 until days).map { DayValue(it, DemoValues.averageHeartRate(it)) }
 
+    override suspend fun activityHistory(days: Int): List<ActivityDay> = (0 until days).map { DemoValues.activity(it) }
+
+    override suspend fun heartRateSamples(dayOffset: Int): SamplesDay? =
+        if (dayOffset in 0..6) DemoValues.heartRateDay(dayOffset) else null
+
+    override suspend fun hrvSamples(dayOffset: Int): SamplesDay? =
+        if (dayOffset in 0..6) DemoValues.hrvDay(dayOffset) else null
+
+    override suspend fun spo2History(days: Int): List<Spo2Day> = (0 until days).map { DemoValues.spo2(it) }
+
+    override suspend fun temperatureHistory(days: Int): List<TemperatureDay> = (0 until days).map { DemoValues.temperature(it) }
+
     /** a test (or a preview) sets the live heart rate directly. */
     fun emitHeartRate(bpm: Int, atMs: Long = clock()) {
         _readings.update { it.copy(heartRate = bpm, updatedAtMs = atMs) }

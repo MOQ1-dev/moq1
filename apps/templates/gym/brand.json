@@ -8,6 +8,6 @@
   "theme": "night",
   "corners": "sharp",
   "font": "inter",
-  "features": ["hr", "workouts", "zones", "clients"],
+  "features": ["today", "hr", "workouts", "zones", "clients"],
   "workout": { "maxHr": 190 }
 }

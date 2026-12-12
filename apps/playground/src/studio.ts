@@ -68,6 +68,8 @@ import {
   type Template,
 } from "./studio/state.ts";
 import { templateDef, type TemplateLang } from "./studio/templates.ts";
+import { daysFromState, restingHrSeries, sleepSeries, stepSeries, todayScores } from "./studio/today.ts";
+import { createTodayHeader, sparkline } from "./studio/today-view.ts";
 
 export interface StudioSession {
   host: TwinHost;
@@ -86,6 +88,8 @@ export interface StudioHandle {
   setLink(link: Partial<Snapshot> | null): void;
   /** Open or close the "start building" panel (the [S] key); opening puts focus on its button. */
   toggleBuild(): void;
+  /** The app's client decoded a button report (a touch on the device): the preview says so for a moment. */
+  showTouch(event: string): void;
   dispose(): void;
 }
 
@@ -218,7 +222,18 @@ class Studio implements StudioHandle {
   private readonly appMark = h("span", { class: "st-mark", "aria-hidden": "true" });
   private readonly appName = h("span", { class: "st-app-name", "data-testid": "st-app-name" });
   private readonly appToday = h("p", { class: "st-today", "data-testid": "st-today" });
+  /** the "today" header: three score rings over the twin's logs (studio/today.ts), always first */
+  private readonly todayHeader = createTodayHeader({
+    at: (key, p) => this.at(key, p),
+    scoreLang: () => htmlLang(this.appLang()),
+    locale: () => this.locale(),
+    state: () => this.session?.host.twin.state ?? null,
+  });
   private readonly liveNote = h("p", { class: "st-live-note", hidden: true, "data-testid": "st-live-note" });
+  /** "the app got a touch from the device": shown for a moment after a button report */
+  private readonly touchNote = h("p", { class: "st-live-note st-touch", role: "status", hidden: true, "data-testid": "st-touch" });
+  private touchTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSingleAt = -Infinity;
   private live: Partial<Snapshot> | null = null;
   private link: Partial<Snapshot> | null = null;
   private readonly appBody = h("div", { class: "st-modules", "data-testid": "st-modules" });
@@ -270,6 +285,7 @@ class Studio implements StudioHandle {
 
   setSession(session: StudioSession | null): void {
     this.session?.host.unsubscribe(this.onEvent);
+    this.todayHeader.stop(); // a replay of the old twin's week ends with it
     this.session = session;
     this.snap = null;
     this.link = null; // the new twin's bytes come through main.ts once its link is up
@@ -289,9 +305,29 @@ class Studio implements StudioHandle {
     this.startBtn.focus();
   }
 
+  showTouch(event: string): void {
+    // The spec has no double: a double tap arrives as two single reports 250 ms apart, so a second
+    // single soon after the first is shown as one double tap.
+    const now = performance.now();
+    const twice = event === "single" && now - this.lastSingleAt < 400;
+    this.lastSingleAt = event === "single" && !twice ? now : -Infinity;
+    const word = this.at(
+      twice ? "touchTwice" : event === "single" ? "touchSingle" : event === "long_press" ? "touchLong" : "touchOther",
+    );
+    this.touchNote.textContent = this.at("touchApp", { gesture: word });
+    this.touchNote.hidden = false;
+    this.touchNote.dataset.event = event;
+    if (this.touchTimer) clearTimeout(this.touchTimer);
+    this.touchTimer = setTimeout(() => {
+      this.touchNote.hidden = true;
+    }, 2500);
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.touchTimer) clearTimeout(this.touchTimer);
+    this.todayHeader.stop();
     window.removeEventListener("hashchange", this.onHash);
     this.session?.host.unsubscribe(this.onEvent);
     if (this.raf) cancelAnimationFrame(this.raf);
@@ -538,7 +574,7 @@ class Studio implements StudioHandle {
     this.lab(this.app, "previewAria", "aria-label");
     const appBar = h("header", { class: "st-app-bar" }, this.appMark, this.appLogo, this.appName);
     this.appMark.append(icon("heartbeat", { size: 18 }));
-    this.app.append(appBar, this.lab(this.liveNote, "liveReal"), this.appToday, this.appBody, this.appEmpty);
+    this.app.append(appBar, this.lab(this.liveNote, "liveReal"), this.touchNote, this.appToday, this.todayHeader.el, this.appBody, this.appEmpty);
     const chrome = h(
       "div",
       { class: "st-chrome", "aria-hidden": "true" },
@@ -1016,6 +1052,7 @@ class Studio implements StudioHandle {
     this.appEmpty.textContent = none ? this.at("emptyPreview") : "";
     this.appEmpty.hidden = !none;
 
+    if (!this.session) this.todayHeader.update(null, true);
     this.renderFooter();
     if (this.buildPanel && !this.buildPanel.el.hidden) this.buildPanel.refresh();
     this.tick(true);
@@ -1055,13 +1092,13 @@ class Studio implements StudioHandle {
     let m: Mounted;
     switch (id) {
       case "hr":
-        m = wrap(createHeartRate({ bpm: null }, { lang }));
+        m = this.withSpark(wrap(createHeartRate({ bpm: null }, { lang })), "hr");
         break;
       case "steps":
-        m = wrap(createStepsRing({ steps: null, goal: STEP_GOAL }, { lang }));
+        m = this.withSpark(wrap(createStepsRing({ steps: null, goal: STEP_GOAL }, { lang })), "steps");
         break;
       case "sleep":
-        m = wrap(createSleepChart({ stages: null }, { lang }));
+        m = this.withSpark(wrap(createSleepChart({ stages: null }, { lang })), "sleep");
         break;
       case "workouts":
         m = wrap(createWorkoutCard(this.workoutProps(), { lang }));
@@ -1070,7 +1107,7 @@ class Studio implements StudioHandle {
         m = wrap(createHistoryList({ items: [] }, { lang }));
         break;
       case "goals":
-        m = wrap(createGoalProgress({ label: this.at("goalSteps"), value: 0, goal: STEP_GOAL }, { lang }));
+        m = this.withSpark(wrap(createGoalProgress({ label: this.at("goalSteps"), value: 0, goal: STEP_GOAL }, { lang })), "steps");
         break;
       case "alerts":
         m = wrap(createAlerts({ items: [] }, { lang }));
@@ -1083,6 +1120,33 @@ class Studio implements StudioHandle {
     }
     m.el.dataset.module = id;
     return m;
+  }
+
+  /** A module card with a 7-day sparkline under it. The widgets rebuild their body on every update, so
+   *  the line is put back after each one (and after a language change). Display only. */
+  private withSpark(m: Mounted, kind: "steps" | "hr" | "sleep"): Mounted {
+    let spark: HTMLElement | null = null;
+    const attach = () => {
+      const state = this.session?.host.twin.state;
+      if (!state) return;
+      const series = kind === "steps" ? stepSeries(state) : kind === "hr" ? restingHrSeries(daysFromState(state)) : sleepSeries(daysFromState(state));
+      const caption = this.at(kind === "steps" ? "sparkSteps" : kind === "hr" ? "sparkHr" : "sparkSleep");
+      spark?.remove();
+      spark = sparkline(series, caption, new Intl.NumberFormat(this.locale(), { maximumFractionDigits: 0 }));
+      m.el.append(spark);
+    };
+    attach();
+    return {
+      ...m,
+      update: (p) => {
+        m.update(p);
+        attach();
+      },
+      setLang: (l) => {
+        m.setLang(l);
+        attach();
+      },
+    };
   }
 
   /** Not a shared widget yet: a small card in the widgets' own classes, so it follows the theme. */
@@ -1142,6 +1206,8 @@ class Studio implements StudioHandle {
     const day = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
     this.appToday.textContent = `${day.toLocaleLowerCase(locale)} · ${distText}`;
     this.frameTime.textContent = new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date());
+
+    this.todayHeader.update(todayScores(host.twin.state), force);
 
     const w = this.workout;
     if (w.state === "running") {

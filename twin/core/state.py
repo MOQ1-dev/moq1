@@ -352,6 +352,48 @@ class DeviceState:
             if back > 0 or now.hour >= 8:
                 self.sleep_log.append(self._night(rng, day))
         self.sleep_log.sort(key=lambda n: n.day, reverse=True)
+        self._shape_story(seed, days)
+
+    def _shape_story(self, seed: int, days: int) -> None:
+        """Give the seeded week a story the daily scores can read (docs/scores.md): ordinary days
+        and nights, a hard workout yesterday evening, then a short broken night.
+
+        Its own generator, so the other seeded values stay as they were. Only yesterday and
+        today change: 90 minutes of hard exercise from 17:30 yesterday (heart rate and steps), and
+        last night (night heart rate up, night HRV down, a short night with long awake spells).
+        A twin choice for the demo, not a protocol fact.
+        """
+        if days < 2:
+            return
+        rng = random.Random(f"story-{seed}")
+        now = self.clock.now()
+        today = now.date()
+        yesterday = today - timedelta(days=1)
+        hr = self.day_hr(yesterday)
+        for i in range((17 * 60 + 30) // HR_SLOT_MINUTES, 19 * 60 // HR_SLOT_MINUTES):
+            hr[i] = rng.randint(150, 172)
+        slots = self.day_slots(yesterday)
+        for i in range((17 * 60 + 30) // 15, 19 * 60 // 15):
+            steps = rng.randint(1900, 2300)
+            slots[i] = Slot(steps=steps, calories=int(steps * 0.07), distance=round(steps * 1.1))
+        night = min(7 * 60, now.hour * 60 + now.minute)  # the part of last night already logged
+        hr = self.day_hr(today)
+        for i in range(night // HR_SLOT_MINUTES):
+            if hr[i]:
+                hr[i] += 6
+        hrv = self.day_hrv(today)
+        for i in range(night // HRV_SLOT_MINUTES):
+            if hrv[i]:
+                hrv[i] = max(1, hrv[i] * 7 // 10)
+        for k, n in enumerate(self.sleep_log):
+            if n.day == today:
+                stages = [
+                    ("light", 25), ("deep", 20), ("light", 55), ("awake", 25), ("rem", 30),
+                    ("light", 45), ("awake", 20), ("deep", 15), ("light", 35), ("awake", 10),
+                ]  # fmt: skip
+                start = 23 * 60 + 40 + rng.randint(0, 15)  # late, the evening before
+                end = (start + sum(m for _, m in stages)) % (24 * 60)
+                self.sleep_log[k] = SleepNight(today, start, end, stages)
 
     @staticmethod
     def _night(rng: random.Random, day: date) -> SleepNight:

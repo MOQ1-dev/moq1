@@ -22,6 +22,23 @@ import dev.moq1.whitelabel.device.SleepSummary
 import dev.moq1.whitelabel.device.Source
 import dev.moq1.whitelabel.device.Target
 import dev.moq1.whitelabel.device.TwinSocketLink
+import dev.moq1.whitelabel.today.Alert
+import dev.moq1.whitelabel.today.AlertKind
+import dev.moq1.whitelabel.today.AlertLogic
+import dev.moq1.whitelabel.today.AlertSettings
+import dev.moq1.whitelabel.today.AlertState
+import dev.moq1.whitelabel.today.AppPrefs
+import dev.moq1.whitelabel.today.CardId
+import dev.moq1.whitelabel.today.CardOrder
+import dev.moq1.whitelabel.today.GoalField
+import dev.moq1.whitelabel.today.GoalLogic
+import dev.moq1.whitelabel.today.Goals
+import dev.moq1.whitelabel.today.LoadStatus
+import dev.moq1.whitelabel.today.MemoryStore
+import dev.moq1.whitelabel.today.TodayData
+import dev.moq1.whitelabel.today.TodayLoader
+import dev.moq1.whitelabel.today.TodayLogic
+import dev.moq1.whitelabel.today.TodayUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +55,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.time.LocalDate
 
 /**
  * what the status line under the top bar says, besides the link itself; the screen maps it to a
@@ -80,6 +98,21 @@ data class UiState(
     val sleepLoaded: Boolean = false,
     val steps: List<DayValue> = emptyList(),
     val heartRates: List<DayValue> = emptyList(),
+    /** the capabilities and id of the device the app talks to (a picked ring's, not the config's, when they differ). */
+    val caps: DeviceCapabilities = DeviceCapabilities.NONE,
+    val device: String = "",
+)
+
+/**
+ * what the user chose and the app keeps on the phone, plus [notificationsDenied] (not kept): android
+ * refused the notification permission, so the switch went back off and the settings screen says why.
+ */
+data class PrefsState(
+    val order: List<CardId>,
+    val goals: Goals,
+    val alerts: AlertSettings,
+    val onboardingSeen: Boolean,
+    val notificationsDenied: Boolean = false,
 )
 
 /**
@@ -106,9 +139,184 @@ class AppViewModel(
     private val kind: String? = kindOf(config.device),
     /** where the blocking binder calls of the picker run (held devices); tests pass their own. */
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** what the app keeps on the phone (card order, goals, alert settings, the first-run flag); tests pass a memory store. */
+    private val prefs: AppPrefs = AppPrefs(MemoryStore()),
+    /** reads the week for the today screen. */
+    private val loader: TodayLoader = TodayLoader(log = log),
+    /** the calendar day the scores are made for. */
+    private val today: () -> LocalDate = { LocalDate.now() },
+    /** shows an alert as a local notification (only called while the user has notifications on). */
+    private val notify: (Alert) -> Unit = {},
+    /** takes the notification of an alert that no longer holds back. */
+    private val clearNotification: (AlertKind) -> Unit = {},
 ) : ViewModel() {
-    private val _ui = MutableStateFlow(UiState(gated = FeatureNeeds.gate(config.features, capabilities)))
+    private val _ui = MutableStateFlow(
+        UiState(gated = FeatureNeeds.gate(config.features, capabilities), caps = capabilities, device = config.device),
+    )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
+
+    // --- the today screen
+
+    private val _today = MutableStateFlow(TodayUi())
+    val todayUi: StateFlow<TodayUi> = _today.asStateFlow()
+
+    private val _prefs = MutableStateFlow(
+        PrefsState(
+            order = prefs.cardOrder(CardOrder.fromModules(config.modules)),
+            goals = prefs.goals(),
+            alerts = prefs.alerts(),
+            onboardingSeen = prefs.onboardingSeen,
+        ),
+    )
+    val prefsState: StateFlow<PrefsState> = _prefs.asStateFlow()
+
+    private val _alerts = MutableStateFlow<List<Alert>>(emptyList())
+
+    /** the alerts that hold now, most urgent first. each shows on the today screen while it holds. */
+    val alerts: StateFlow<List<Alert>> = _alerts.asStateFlow()
+
+    private var todayJob: Job? = null
+    private var alertJob: Job? = null
+    private var lastDataAtMs: Long? = null
+    private var linkLost = false
+    private var lostSource: Source? = null
+    private val notified = mutableSetOf<AlertKind>()
+
+    /** the order of the cards when the user has not moved any: the config's modules decide it. */
+    val defaultOrder: List<CardId> = CardOrder.fromModules(config.modules)
+
+    fun moveCard(card: CardId, delta: Int) {
+        val ui = _ui.value
+        val visible = CardOrder.visible(_prefs.value.order, ui.caps, "workouts" in ui.gated.enabled)
+        val next = CardOrder.moveAmongVisible(_prefs.value.order, visible, card, delta)
+        if (next == _prefs.value.order) return
+        prefs.saveCardOrder(next)
+        _prefs.update { it.copy(order = next) }
+    }
+
+    /** back to the order the config's modules give. */
+    fun resetCardOrder() {
+        prefs.saveCardOrder(defaultOrder)
+        _prefs.update { it.copy(order = defaultOrder) }
+    }
+
+    fun stepGoal(field: GoalField, direction: Int) {
+        val next = GoalLogic.step(_prefs.value.goals, field, direction)
+        prefs.saveGoals(next)
+        _prefs.update { it.copy(goals = next) }
+        recomputeScores()
+    }
+
+    /** "reset to the app's defaults". */
+    fun resetGoals() {
+        prefs.resetGoals()
+        _prefs.update { it.copy(goals = Goals.DEFAULT) }
+        recomputeScores()
+    }
+
+    fun stepLowBattery(direction: Int) = changeAlerts { it.copy(lowBatteryPct = AlertLogic.clampBattery(it.lowBatteryPct + 5 * direction)) }
+
+    fun stepNoDataHours(direction: Int) = changeAlerts { it.copy(noDataHours = AlertLogic.clampHours(it.noDataHours + direction)) }
+
+    private fun changeAlerts(change: (AlertSettings) -> AlertSettings) {
+        val next = change(_prefs.value.alerts)
+        prefs.saveAlerts(next)
+        _prefs.update { it.copy(alerts = next) }
+        refreshAlerts()
+    }
+
+    /**
+     * the notifications switch. the screen asks android for the permission first and passes the answer:
+     * [on] with [granted] false puts the switch back off and sets [PrefsState.notificationsDenied].
+     */
+    fun setNotifications(on: Boolean, granted: Boolean = true) {
+        val effective = on && granted
+        val next = _prefs.value.alerts.copy(notifications = effective)
+        prefs.saveAlerts(next)
+        _prefs.update { it.copy(alerts = next, notificationsDenied = on && !granted) }
+        if (!effective) {
+            notified.forEach(clearNotification)
+            notified.clear()
+        }
+        refreshAlerts()
+    }
+
+    fun markOnboardingSeen() {
+        prefs.onboardingSeen = true
+        _prefs.update { it.copy(onboardingSeen = true) }
+    }
+
+    /** works out which alerts hold now; called when a reading, the link or a setting changes and once a minute. */
+    private fun refreshAlerts() {
+        val r = _ui.value.readings
+        val state = AlertState(r.battery, r.charging, lastDataAtMs, r.notWorn == true, linkLost)
+        val list = AlertLogic.evaluate(state, _prefs.value.alerts, now())
+        _alerts.value = list
+        // a notification comes once per alert, when it starts to hold, and goes when it stops
+        val gone = notified.filter { kind -> list.none { it.kind == kind } }
+        gone.forEach(clearNotification)
+        notified.removeAll(gone.toSet())
+        if (_prefs.value.alerts.notifications) {
+            for (alert in AlertLogic.newlyRaised(notified, list)) {
+                notify(alert)
+                notified += alert.kind
+            }
+        }
+    }
+
+    private fun markData() {
+        lastDataAtMs = now()
+    }
+
+    /**
+     * reads the week for the today screen: on the twin it starts by itself, with a real device only
+     * from the button (a real device is never read without the user asking).
+     */
+    fun readToday() {
+        val c = client ?: return
+        startToday(c)
+    }
+
+    private fun startToday(c: DeviceClient) {
+        todayJob?.cancel()
+        val caps = active
+        _today.update { it.copy(requested = true, reading = true, loads = emptyMap()) }
+        todayJob = viewModelScope.launch {
+            try {
+                val data = loader.read(c, caps) { card, load, partial ->
+                    _today.update { it.copy(loads = it.loads + (card to load), data = partial) }
+                    if (load.status == LoadStatus.DONE) markData()
+                }
+                applyToday(data)
+            } finally {
+                _today.update { it.copy(reading = false) }
+                refreshAlerts()
+            }
+        }
+    }
+
+    private fun applyToday(data: TodayData) {
+        _today.update { it.copy(data = data) }
+        recomputeScores()
+        // the older screens (sleep, history) show the same reads
+        _ui.update {
+            it.copy(
+                sleep = data.nights.firstOrNull { n -> n.dayOffset == 0 } ?: it.sleep,
+                sleepLoaded = it.sleepLoaded || data.nights.isNotEmpty(),
+                steps = data.activity.map { a -> DayValue(a.dayOffset, a.steps) },
+                heartRates = data.heart.mapNotNull { h ->
+                    val v = h.values.filter { x -> x > 0 }
+                    if (v.isEmpty()) null else DayValue(h.dayOffset, Math.round(v.average()).toInt())
+                },
+            )
+        }
+    }
+
+    private fun recomputeScores() {
+        val data = _today.value.data
+        val scores = TodayLogic.scores(data, _prefs.value.goals, config.maxHr, today())
+        _today.update { it.copy(scores = scores) }
+    }
 
     private var connectJob: Job? = null
     private var pickerJob: Job? = null
@@ -191,6 +399,13 @@ class AppViewModel(
     fun start() {
         if (started) return
         started = true
+        // the alerts are looked at again every minute: "no data for some hours" needs the clock, not an event
+        alertJob = viewModelScope.launch {
+            while (true) {
+                delay(ALERT_REFRESH_MS)
+                refreshAlerts()
+            }
+        }
         connect(null)
         if (links.hasPermission()) {
             openPicker()
@@ -360,6 +575,9 @@ class AppViewModel(
 
     fun backToTwin() {
         lostCount = 0
+        // the user's own choice: a loss they know about is no longer news
+        linkLost = false
+        lostSource = null
         connect(null)
     }
 
@@ -428,9 +646,14 @@ class AppViewModel(
         activeDevice = deviceId
         // a real device's name here is the picker's friendly name, never the advertised one
         _ui.update {
-            it.copy(gated = FeatureNeeds.gate(config.features, caps), connectedName = (target as? Target.Real)?.name)
+            it.copy(gated = FeatureNeeds.gate(config.features, caps), connectedName = (target as? Target.Real)?.name, caps = caps, device = deviceId)
         }
         c.connect(target)
+        // the link is back when the kind of device that was lost is connected again
+        if (linkLost && c.state.value.source == lostSource) {
+            linkLost = false
+            lostSource = null
+        }
         val named = if (target is Target.Real) " name=${target.name}" else ""
         log("connected source=${c.state.value.source} simulated=${c.readings.value.simulated}$named")
         watchJobs += viewModelScope.launch {
@@ -450,6 +673,12 @@ class AppViewModel(
 
     /** the link dropped for good: a real device falls back to the twin; the twin is tried a few times. */
     private fun onLost() {
+        // the alert is raised even when the retries are used up: a lost link never fails silently
+        if (!linkLost) {
+            linkLost = true
+            lostSource = _ui.value.link.source
+        }
+        refreshAlerts()
         if (lostCount >= MAX_LOST) return
         lostCount++
         connect(null)
@@ -472,19 +701,14 @@ class AppViewModel(
         if (("live" in enabled || "workouts" in enabled) && active.has("live_heart_rate")) {
             step("live heart rate") { c.startLiveHeartRate() }
         }
-        if ("sleep" in enabled) step("sleep") { loadSleep(c) }
-        if ("history" in enabled) step("history") { loadHistory(c) }
+        // the week is read for the today screen: by itself on the twin (and the offline demo), never on a
+        // real device, which is read only when the user asks ("read today's data from the device")
+        if (c.state.value.source != Source.REAL_DEVICE) startToday(c)
     }
 
     private suspend fun loadSleep(c: DeviceClient) {
         val night = c.sleepHistory(0)
         _ui.update { it.copy(sleep = night, sleepLoaded = true) }
-    }
-
-    private suspend fun loadHistory(c: DeviceClient) {
-        val steps = if (active.has("steps_history")) c.stepsHistory(HISTORY_DAYS) else emptyList()
-        val hr = if (active.has("heart_rate_history")) c.heartRateHistory(HISTORY_DAYS) else emptyList()
-        _ui.update { it.copy(steps = steps, heartRates = hr) }
     }
 
     fun refreshSleep() {
@@ -494,6 +718,9 @@ class AppViewModel(
 
     private fun onReadings(r: Readings) {
         _ui.update { it.copy(readings = r) }
+        // any value from the device counts as data (a not-worn answer is the device talking, but gives no value)
+        if (r.heartRate != null || r.battery != null || r.steps != null) markData()
+        refreshAlerts()
         // a link that delivers data again is healthy: it may be lost and retried the full number of times again
         val source = client?.state?.value?.source
         if (lostCount > 0 && (source == Source.REAL_DEVICE || source == Source.TWIN) && (r.heartRate != null || r.battery != null)) {
@@ -547,6 +774,10 @@ class AppViewModel(
         measuresJob?.cancel()
         measuresJob = null
         if (measuresOpen) _measures.value = MeasuresUi()
+        todayJob?.cancel()
+        todayJob = null
+        _today.value = TodayUi()
+        lastDataAtMs = null
         workoutJob?.cancel()
         workoutJob = null
         val c = client
@@ -588,6 +819,7 @@ class AppViewModel(
         private const val OPEN_TIMEOUT_MS = 20_000L
         private const val REFRESH_MS = 1_000L
         private const val HELD_REFRESH_MS = 5_000L
+        private const val ALERT_REFRESH_MS = 60_000L
 
         /** the category of a device id ("band", "ring"), null when the SDK does not know the id. */
         fun kindOf(deviceId: String): String? = runCatching { Moq1Sdk.deviceInfo(deviceId).category }.getOrNull()

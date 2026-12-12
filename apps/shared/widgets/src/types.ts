@@ -15,7 +15,9 @@ export type WidgetId =
   | "team-leaderboard"
   | "check-in"
   | "device-status"
-  | "packet-log";
+  | "packet-log"
+  | "score-rings"
+  | "metric-card";
 
 /** What `create` returns. The widget only displays: the host passes data in and calls `update`. */
 export interface WidgetHandle<P> {

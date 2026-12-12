@@ -23,6 +23,10 @@ overrides).
 - `/stand/` the page behind the QR code at a stand: the "send in your agent" challenge, two tracks
   (web, android), a copyable agent prompt, the device names and the twin fallback. same shell as
   `/reserve/`; its text is in the `stand*` keys of `site.js`, in four languages.
+- `/stand/agent.md` and `/llms.txt` the plain-text entry points for an agent that got the stand's
+  address from a photo or a scanned QR: numbered steps from zero (english only), and a short index.
+  `_headers` serves them as text with a charset. the first block of `/stand/` points to the same
+  steps.
 - `/playground/` the playground ([apps/playground](../apps/playground/README.md)) and `/app/` the
   hosted white-label app ([apps/whitelabel-web](../apps/whitelabel-web/README.md)). both are build
   output (gitignored): build them before serving the folder. `.assetsignore` does not skip them.

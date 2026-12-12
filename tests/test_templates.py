@@ -60,7 +60,8 @@ def test_template_files(tid):
         assert set(t[key]) == LANGS, key
         assert all(isinstance(v, str) and v.strip() for v in t[key].values()), key
     assert b["name"] == t["appName"]["en"]
-    assert b["features"] == t["modules"]
+    # the app's own Today screen comes first, then the template's modules
+    assert b["features"] == ["today", *t["modules"]]
     assert len(set(t["modules"])) == len(t["modules"])
     assert set(t["modules"]) <= set(MODULE_IDS)
     assert set(t["keyWidgets"]) <= set(t["modules"])

@@ -32,6 +32,8 @@
       </span>
       <button type="button" id="real-toggle" data-testid="real-toggle" aria-pressed="false" aria-controls="real-root" hidden><span class="key">[R]</span> <span data-i18n="realToggle">real device</span></button>
       <button type="button" id="measures-toggle" data-testid="measures-toggle" aria-pressed="false" aria-controls="measures-root"><span class="key">[M]</span> <span data-i18n="measuresToggle">measurements</span></button>
+      <button type="button" id="controls-toggle" data-testid="controls-toggle" aria-pressed="false" aria-controls="controls-root"><span class="key">[C]</span> <span data-i18n="controlsToggle">controls</span></button>
+      <button type="button" id="game-toggle" data-testid="game-toggle" aria-pressed="false" aria-controls="game-root"><span class="key">[G]</span> <span data-i18n="gameToggle">game</span></button>
       <button type="button" id="lang" data-testid="lang-switch" data-i18n-aria="langAria"><span class="key">[L]</span> <span data-i18n="langLabel">language:</span> <span id="lang-now">EN</span></button>
     </nav>
     </div>
@@ -48,6 +50,9 @@
 
   <main class="split" id="split" data-tab="device">
     <section class="pane pane-device" id="pane-device" role="tabpanel" aria-labelledby="tab-device" data-testid="pane-device" data-real="off">
+      <div id="matrix-root" data-testid="matrix-root" hidden></div>
+      <div id="controls-root" data-testid="controls-root" hidden></div>
+      <div id="game-root" data-testid="game-root" hidden></div>
       <div id="measures-root" data-testid="measures-root" hidden></div>
       <div id="real-root" data-testid="real-root" hidden></div>
       <div id="device-root"></div>
@@ -56,7 +61,7 @@
       <div id="studio-root" data-testid="studio-root"></div>
     </section>
   </main>
-  <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">privacy and disclaimer</a></p></footer>
+  <footer class="pg-legal"><p data-testid="legal"><span data-i18n="legal">wellness, not medical · provided as-is ·</span> <a data-testid="legal-link" href="/legal/" data-i18n="legalLink">privacy and disclaimer</a> · <a data-testid="guide-link" href="https://github.com/MOQ1-dev/moq1/blob/main/docs/playground.md" data-i18n="guideLink">playground guide</a> · <a data-testid="manual-link" href="https://github.com/MOQ1-dev/manual" data-i18n="manualLink">the manual</a></p></footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -26,6 +26,11 @@ export const SETTABLE = [
 ] as const;
 export const MAX_MTU = 517;
 export const FAULTS = ["latency", "mtu", "packet_loss", "disconnect", "low_battery", "not_worn", "charging"] as const;
+/** Simulated touches (a twin control, unverified). "double" is two single presses DOUBLE_GAP_S
+ *  apart: the spec's button_event has no double value. */
+export const TOUCHES = ["single", "double", "long_press"] as const;
+export type Touch = (typeof TOUCHES)[number];
+export const DOUBLE_GAP_S = 0.25;
 
 /** A control request is invalid (unknown field, fault or recording; bad value). */
 export class HostError extends Error {
@@ -403,6 +408,29 @@ export class TwinHost {
     this.pump();
   }
 
+  /**
+   * Simulate a touch on the device: the spec's `device_report` (`button_event`) goes to the app on
+   * the next ticks, and an event `touch` is published for views. Simulated, not checked on a real
+   * device. Throws HostError for an unknown touch, a spec without button events, or a link down.
+   */
+  touch(gesture: unknown): void {
+    const g = str(gesture);
+    if (!(TOUCHES as readonly string[]).includes(g)) {
+      throw new HostError(`unknown touch ${strRepr(g)}; known: ${TOUCHES.join(", ")}`);
+    }
+    if (!this.twin.canPress()) throw new HostError(`${this.deviceId} has no button_event report in its spec`);
+    if (!this.twin.linkUp) throw new HostError("link is down");
+    const now = this.now();
+    if (g === "double") {
+      this.twin.press("single", now);
+      this.twin.press("single", now + DOUBLE_GAP_S);
+    } else {
+      this.twin.press(g, now);
+    }
+    this.publish({ type: "event", kind: "touch", detail: { gesture: g } });
+    this.pump();
+  }
+
   play(name: string | null, speed: unknown = 1.0, loop = false): void {
     if (name === null) {
       this.player = null;
@@ -436,6 +464,8 @@ export class TwinHost {
       this.fault(str(msg.name), "on" in msg ? truthy(msg.on) : true, params);
     } else if (kind === "recording") {
       this.play((msg.name ?? null) as string | null, "speed" in msg ? msg.speed : 1.0, "loop" in msg ? truthy(msg.loop) : false);
+    } else if (kind === "touch") {
+      this.touch(msg.gesture);
     } else {
       throw new HostError(`unknown control message type ${repr(kind)}`);
     }

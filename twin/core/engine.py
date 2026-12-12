@@ -123,6 +123,8 @@ class Twin:
         self._reported_battery = (self.state.battery, self.state.charging)
         self._reported_live = self._live_totals()
         self._live_last: float | None = None
+        # button reports waiting for their time (see press): (due on the monotonic clock, event)
+        self._pending_presses: list[tuple[float, str]] = []
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any], **kwargs) -> Twin:
@@ -139,6 +141,7 @@ class Twin:
     def drop_link(self, reason: str = "") -> None:
         self.link_up = False
         self._rx.clear()
+        self._pending_presses = []
         self.state.live.clear()
         self.emit_event("link_dropped", reason=reason)
 
@@ -146,6 +149,22 @@ class Twin:
         self.link_up = True
         self._rx.clear()
         self.emit_event("link_up")
+
+    # --- simulated touches (a twin control, not a protocol fact: see press)
+
+    def can_press(self) -> bool:
+        """Whether this spec has a device_report kind the twin can send for a press."""
+        return "button_event" in self._report_kinds()
+
+    def press(self, event: str, at: float | None = None) -> bool:
+        """Simulate a press: a ``device_report`` of kind ``button_event`` with ``event`` (a value of
+        that field's enum, e.g. "single" or "long_press") goes out on the next tick at or after
+        ``at`` (monotonic seconds; default now). Nothing is queued while the link is down. The
+        report is vendor-doc in the spec and not checked on a real device."""
+        if not self.link_up or not self.can_press():
+            return False
+        self._pending_presses.append((self._monotonic() if at is None else at, event))
+        return True
 
     def rely_on_unknown(self, name: str) -> None:
         """Handlers call this when they use a spec edge case marked ``confidence: unknown``."""
@@ -305,6 +324,11 @@ class Twin:
                         "device_report", {"level": battery[0], "charging": battery[1]}, "battery"
                     )
                 )
+        if self._pending_presses:
+            ready = [e for at, e in self._pending_presses if at <= now + 1e-9]
+            self._pending_presses = [p for p in self._pending_presses if p[0] > now + 1e-9]
+            for event in ready:
+                out.append(self._send("device_report", {"event": event}, "button_event"))
         totals = self._live_totals()
         due = self._live_last is None or now - self._live_last >= self.live_activity_interval
         if totals != self._reported_live and due:

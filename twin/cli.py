@@ -128,6 +128,21 @@ def build_parser() -> argparse.ArgumentParser:
     comp.add_argument("region", nargs="?", default=None, help="region id, all, or unknown")
     comp.add_argument("--list", action="store_true", help="list the region ids")
     add_json_flag(comp)
+    sc = sub.add_parser(
+        "scores",
+        help="daily recovery, effort and rest scores (0-100) of the twin's seeded history",
+        description=(
+            "Score every day of the twin's seeded history (a week with a hard workout "
+            "yesterday and a short night after it) with the scores in docs/scores.md. "
+            "estimates, not medical."
+        ),
+    )
+    sc.add_argument("--seed", type=int, default=1, help="history seed (default 1)")
+    sc.add_argument("--age", type=int, default=None, help="wearer's age (default: the twin's)")
+    sc.add_argument("--sex", choices=["male", "female", "other"], default=None)
+    sc.add_argument("--hr-max", type=int, default=None, help="measured maximum heart rate")
+    sc.add_argument("--resting-hr", type=int, default=None, help="known resting heart rate")
+    add_json_flag(sc)
     return parser
 
 
@@ -687,6 +702,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_mcp(args)
     if args.command == "compliance":
         return _compliance(args)
+    if args.command == "scores":
+        return _scores(args)
 
     if args.json:
         return fail(args, "moq1", "no command given", EXIT_USAGE)
@@ -722,6 +739,52 @@ def _compliance(args: argparse.Namespace) -> int:
     except compliance.ComplianceError as e:
         return fail(args, prog, str(e), EXIT_USAGE)
     emit(args, result, compliance.to_text(result))
+    return 0
+
+
+def _scores(args: argparse.Namespace) -> int:
+    """Daily scores of the twin's seeded history. JSON shape: docs/cli.md."""
+    from moq1.analytics import SCORE_STRINGS, daily_scores
+    from moq1.analytics.from_history import days_from_state, profile_from_state
+    from moq1.core.state import DeviceState
+
+    for flag, value in (
+        ("--age", args.age),
+        ("--hr-max", args.hr_max),
+        ("--resting-hr", args.resting_hr),
+    ):
+        if value is not None and value <= 0:
+            return fail(args, "moq1 scores", f"{flag} must be above 0", EXIT_USAGE)
+    if args.hr_max and args.resting_hr and args.hr_max <= args.resting_hr:
+        return fail(args, "moq1 scores", "--hr-max must be above --resting-hr", EXIT_USAGE)
+    state = DeviceState.seeded(seed=args.seed)
+    days = days_from_state(state)
+    profile = profile_from_state(state)
+    for key, value in (
+        ("age", args.age), ("sex", args.sex), ("hr_max", args.hr_max),
+        ("resting_hr", args.resting_hr),
+    ):  # fmt: skip
+        if value is not None:
+            profile[key] = value
+    rows = [daily_scores(days, profile, i) for i in range(len(days))]
+    en = SCORE_STRINGS["en"]
+    payload = {
+        "seed": args.seed,
+        "profile": profile,
+        "days": rows,
+        "disclaimer": f"{en['estimate']}: {en['disclaimer']}",
+    }
+    lines = [f"{'date':<12}{'recovery':<30}{'effort':<30}{'rest':<30}"]
+    for row in rows:
+        cells = []
+        for name in ("recovery", "effort", "rest"):
+            s = row[name]
+            cells.append(
+                f"{s['value']} ({s['tier']})" if s["value"] is not None else en["not_possible"]
+            )
+        lines.append(f"{row['date']:<12}" + "".join(f"{c:<30}" for c in cells))
+    lines += ["", payload["disclaimer"], "how they are made: docs/scores.md"]
+    emit(args, payload, "\n".join(lines))
     return 0
 
 

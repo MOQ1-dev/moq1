@@ -21,6 +21,34 @@ object DemoValues {
 
     fun averageHeartRate(dayOffset: Int): Int = 64 + (dayOffset * 5) % 9
 
+    /** a simulated day of the steps history: a few brisk 15-minute slots among easy ones. */
+    fun activity(dayOffset: Int): ActivityDay {
+        val total = steps(dayOffset)
+        val brisk = 1 + dayOffset % 3
+        val easy = List(12) { maxOf(0, total - brisk * 1_100) / 12 }
+        val slots = List(brisk) { 1_100 } + easy
+        return ActivityDay(dayOffset, slots.sum(), slots.sum() * 3 / 4, slots.sum() / 25, slots)
+    }
+
+    /** a simulated heart-rate log: low at night, higher by day, a hard hour and a half at 17:30. */
+    fun heartRateDay(dayOffset: Int): SamplesDay {
+        val values = List(288) { i ->
+            when {
+                i < 84 -> 52 + (i + dayOffset) % 5
+                i in 210..227 -> 128 + (i + dayOffset) % 9
+                else -> 68 + (i * 7 + dayOffset) % 25
+            }
+        }
+        return SamplesDay(dayOffset, values, 5)
+    }
+
+    /** a simulated HRV log, one value every 30 minutes. */
+    fun hrvDay(dayOffset: Int): SamplesDay = SamplesDay(dayOffset, List(48) { 38 + (it * 3 + dayOffset * 2) % 15 }, 30)
+
+    fun spo2(dayOffset: Int): Spo2Day = Spo2Day(dayOffset, 94 + dayOffset % 2, 99)
+
+    fun temperature(dayOffset: Int): TemperatureDay = TemperatureDay(dayOffset, 33.6 + 0.1 * (dayOffset % 3), 40)
+
     /** seven simulated nights; none beyond that. */
     fun sleep(dayOffset: Int, simulated: Boolean = true): SleepSummary? {
         if (dayOffset !in 0..6) return null

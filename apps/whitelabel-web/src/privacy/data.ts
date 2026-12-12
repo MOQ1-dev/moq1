@@ -8,6 +8,7 @@
 import { HISTORY_KEY, type HistoryStore, type StorageLike } from "../store";
 import { OUTBOX_KEY } from "../outbox";
 import { recordsOf } from "../records";
+import { TODAY_KEY } from "../today/prefs";
 import { type ConsentRecord, type ConsentStore, PRIVACY_KEY } from "./consent";
 import type { RegionId } from "./regions";
 
@@ -21,6 +22,7 @@ export const APP_STORAGE_KEYS: readonly string[] = [
   OUTBOX_KEY,
   PRIVACY_KEY,
   `${PRIVACY_KEY}.probe`,
+  TODAY_KEY,
 ];
 
 export interface AppInfo {

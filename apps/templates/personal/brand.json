@@ -8,5 +8,5 @@
   "theme": "clear",
   "corners": "rounded",
   "font": "inter",
-  "features": ["hr", "steps", "sleep", "goals", "streak"]
+  "features": ["today", "hr", "steps", "sleep", "goals", "streak"]
 }

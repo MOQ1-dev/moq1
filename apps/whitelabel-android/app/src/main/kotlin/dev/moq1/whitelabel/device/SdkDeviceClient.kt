@@ -49,6 +49,9 @@ private object Spec {
     const val SLEEP_HISTORY = "sleep_history"
     const val STEPS_HISTORY = "steps_history"
     const val HEART_RATE_HISTORY = "heart_rate_history"
+    const val HRV_HISTORY = "hrv_history"
+    const val SPO2_HISTORY = "spo2_history"
+    const val TEMPERATURE_HISTORY = "temperature_history"
     const val REPORT = "device_report"
     const val REPORT_BATTERY = "battery"
     const val REPORT_ACTIVITY = "live_activity"
@@ -340,12 +343,18 @@ class SdkDeviceClient(
 
     // --- histories
 
-    override suspend fun sleepHistory(dayOffset: Int): SleepSummary? {
-        val d = ask(Spec.SLEEP_HISTORY, emptyMap(), historyMs).decoded
-        val days = d.fields["days"] as? List<*> ?: return null
-        for (raw in days) {
+    override suspend fun sleepHistory(dayOffset: Int): SleepSummary? =
+        nightsOf(ask(Spec.SLEEP_HISTORY, emptyMap(), historyMs).decoded).firstOrNull { it.dayOffset == dayOffset }
+
+    /** one request for every night the device sends (the answer holds them all). */
+    override suspend fun sleepNights(days: Int): List<SleepSummary> =
+        nightsOf(ask(Spec.SLEEP_HISTORY, emptyMap(), historyMs).decoded).filter { it.dayOffset < days }.sortedBy { it.dayOffset }
+
+    private fun nightsOf(d: Decoded): List<SleepSummary> {
+        val out = ArrayList<SleepSummary>()
+        for (raw in d.fields["days"] as? List<*> ?: return out) {
             val day = raw as? Map<*, *> ?: continue
-            if (whole(day["days_ago"]) != dayOffset) continue
+            val offset = whole(day["days_ago"]) ?: continue
             val minutes = HashMap<String, Int>()
             for (s in day["stages"] as? List<*> ?: emptyList<Any?>()) {
                 val stage = s as? Map<*, *> ?: continue
@@ -356,9 +365,101 @@ class SdkDeviceClient(
             val deep = minutes["deep"] ?: 0
             val light = minutes["light"] ?: 0
             val rem = minutes["rem"] ?: 0
-            return SleepSummary(dayOffset, deep + light + rem, deep, light, rem, minutes["awake"] ?: 0, simulated = false)
+            // the first night listed for a day wins, as before
+            if (out.none { it.dayOffset == offset }) {
+                out += SleepSummary(offset, deep + light + rem, deep, light, rem, minutes["awake"] ?: 0, simulated = false)
+            }
         }
-        return null
+        return out
+    }
+
+    override suspend fun activityHistory(days: Int): List<ActivityDay> = walk(days) { offset ->
+        val answer = ask(Spec.STEPS_HISTORY, mapOf("day_offset" to offset), historyMs).assembled
+        if (answer == null || answer.noData) {
+            null
+        } else {
+            val slots = answer.byKind[Spec.STEPS_SLOT].orEmpty()
+            val perSlot = slots.map { whole(it["steps"]) ?: 0 }
+            ActivityDay(
+                offset,
+                perSlot.sum(),
+                slots.sumOf { whole(it["distance"]) ?: 0 },
+                slots.sumOf { whole(it["calories"]) ?: 0 },
+                perSlot,
+            )
+        }
+    }
+
+    override suspend fun heartRateSamples(dayOffset: Int): SamplesDay? {
+        val answer = ask(Spec.HEART_RATE_HISTORY, mapOf("day_start" to dayStart(dayOffset)), historyMs).assembled
+        return samplesOf(answer, dayOffset, DEFAULT_HR_INTERVAL_MIN)
+    }
+
+    override suspend fun hrvSamples(dayOffset: Int): SamplesDay? {
+        val answer = ask(Spec.HRV_HISTORY, mapOf("day_offset" to dayOffset), historyMs).assembled
+        return samplesOf(answer, dayOffset, DEFAULT_HRV_INTERVAL_MIN)
+    }
+
+    /** the values of a multi-packet log in packet order, and the interval its header names (else the spec's). */
+    private fun samplesOf(answer: Assembled?, dayOffset: Int, defaultIntervalMin: Int): SamplesDay? {
+        if (answer == null || answer.noData) return null
+        val values = (answer.merged["values"] as? List<*>).orEmpty().mapNotNull { whole(it) }
+        if (values.none { it > 0 }) return null
+        val interval = whole(answer.byKind["header"]?.firstOrNull()?.get("interval"))?.takeIf { it > 0 } ?: defaultIntervalMin
+        return SamplesDay(dayOffset, values, interval)
+    }
+
+    override suspend fun spo2History(days: Int): List<Spo2Day> {
+        val d = ask(Spec.SPO2_HISTORY, emptyMap(), historyMs).decoded
+        val out = ArrayList<Spo2Day>()
+        for (raw in d.fields["blocks"] as? List<*> ?: return out) {
+            val block = raw as? Map<*, *> ?: continue
+            val offset = whole(block["days_ago"]) ?: continue
+            if (offset >= days || out.any { it.dayOffset == offset }) continue
+            // the spec has the order of each hourly pair in dispute (min first or max first), so both
+            // numbers of every hour are pooled: the day's lowest and highest cannot be swapped by it
+            val seen = ArrayList<Int>()
+            for (h in block["hours"] as? List<*> ?: emptyList<Any?>()) {
+                val hour = h as? Map<*, *> ?: continue
+                whole(hour["min"])?.takeIf { it > 0 }?.let { seen += it }
+                whole(hour["max"])?.takeIf { it > 0 }?.let { seen += it }
+            }
+            if (seen.isNotEmpty()) out += Spo2Day(offset, seen.min(), seen.max())
+        }
+        return out.sortedBy { it.dayOffset }
+    }
+
+    override suspend fun temperatureHistory(days: Int): List<TemperatureDay> = walk(days) { offset ->
+        val d = ask(Spec.TEMPERATURE_HISTORY, mapOf("day_offset" to offset), historyMs).decoded
+        (d.fields["samples"] as? ByteArray)?.let { TemperatureDecode.day(offset, it) }
+    }
+
+    /** the phone's local midnight of a day, written as if it were UTC: the spec's rule for `day_start`. */
+    private fun dayStart(dayOffset: Int): Long =
+        LocalDate.from(now()).minusDays(dayOffset.toLong()).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+
+    /**
+     * one request per day, newest first, days with nothing left out. unlike [history], a failure with
+     * nothing read yet is thrown, so the screen can say the read failed instead of showing an empty list;
+     * after some days came, a failure keeps them.
+     */
+    private suspend fun <T> walk(days: Int, one: suspend (Int) -> T?): List<T> {
+        val out = ArrayList<T>()
+        var failure: Exception? = null
+        var any = false
+        for (offset in 0 until days.coerceIn(0, MAX_HISTORY_DAYS)) {
+            try {
+                one(offset)?.let { out.add(it) }
+                any = true
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                log("history stopped at day $offset: ${e.message}")
+                failure = e
+                break
+            }
+        }
+        if (failure != null && !any) throw failure
+        return out
     }
 
     override suspend fun stepsHistory(days: Int): List<DayValue> = history(days) { offset ->
@@ -372,8 +473,7 @@ class SdkDeviceClient(
 
     override suspend fun heartRateHistory(days: Int): List<DayValue> = history(days) { offset ->
         // the spec's day_start: local time written as if it were UTC (see the field's notes)
-        val midnight = LocalDate.from(now()).minusDays(offset.toLong()).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
-        val answer = ask(Spec.HEART_RATE_HISTORY, mapOf("day_start" to midnight), historyMs).assembled
+        val answer = ask(Spec.HEART_RATE_HISTORY, mapOf("day_start" to dayStart(offset)), historyMs).assembled
         if (answer == null || answer.noData) {
             null
         } else {
@@ -472,10 +572,11 @@ class SdkDeviceClient(
             _readings.update { it.copy(battery = level, charging = f["charging"] == true) }
         } else if (d.command == Spec.LIVE_START) {
             val value = whole(f["value"])
-            val usable = f["error_code"] != Spec.NOT_WORN && value != null && value > 0
+            val notWorn = f["error_code"] == Spec.NOT_WORN
+            val usable = !notWorn && value != null && value > 0
             when (f["data_type"]) {
                 Spec.HEART_RATE -> _readings.update {
-                    if (usable) it.copy(heartRate = value, updatedAtMs = clock()) else it.copy(heartRate = null)
+                    if (usable) it.copy(heartRate = value, updatedAtMs = clock(), notWorn = false) else it.copy(heartRate = null, notWorn = notWorn)
                 }
                 Spec.SPO2 -> if (usable) _readings.update { it.copy(spo2 = value) }
                 Spec.HRV -> if (usable) _readings.update { it.copy(hrv = value) }
@@ -498,6 +599,10 @@ class SdkDeviceClient(
 
     companion object {
         private const val STOP_MS = 1_000L
+
+        /** the minutes between values the specs name for these logs, used when an answer's header does not say. */
+        private const val DEFAULT_HR_INTERVAL_MIN = 5
+        private const val DEFAULT_HRV_INTERVAL_MIN = 30
 
         /** the spec allows the last 30 days for the steps history. */
         private const val MAX_HISTORY_DAYS = 30

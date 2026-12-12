@@ -40,6 +40,7 @@ package-dir = { "moq1" = "twin" }
 packages = [
     "moq1",
     "moq1.spec",
+    "moq1.analytics",
     "moq1.core",
     "moq1.docs",
     "moq1.transports",

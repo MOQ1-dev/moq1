@@ -13,6 +13,7 @@ moq1 docs     [--check]                  regenerate (or check) the protocol docs
 moq1 sdk      [--target T] [--check]     regenerate (or check) the device SDK (ts, kotlin, vectors)
 moq1 validate [PATH...]                  check platform and device specs
 moq1 compliance REGION | --list          privacy checklist per region (not legal advice)
+moq1 scores   [--seed N] [--age A]       daily recovery, effort and rest of the twin's history (estimates)
 moq1 app      validate|new               check a moq1.app.json, make an app from it
 moq1 --version
 ```
@@ -217,6 +218,34 @@ same data is the MCP tool `compliance_checklist`; the pages are in
 strictest defaults apply". `--list` returns `{"ok": true, "regions": [{"id", "name", "regimes":
 [ids]}], "extra": ["all", "unknown"], "disclaimer": ...}`. text mode ends with the disclaimer
 line. exit 2 for an id that is not listed; the error names the valid ids.
+
+### `moq1 scores [--seed N] [--age A] [--sex male|female|other] [--hr-max B] [--resting-hr B]`
+
+scores every day of the twin's seeded history (the same week `moq1 twin` serves: ordinary days,
+a hard workout yesterday evening, a short broken night after it) with the three daily scores of
+[docs/scores.md](scores.md). estimates, not medical. the profile comes from the twin (age 30,
+sleep goal 8 h) unless a flag sets it; `--hr-max` and `--resting-hr` replace the formula and the
+baseline. today is the day so far, so its effort grows during the day.
+
+```json
+{
+  "ok": true,
+  "seed": 1,
+  "profile": {"age": 30, "sex": "other", "hr_max": null, "resting_hr": null, "sleep_need_min": 480},
+  "days": [
+    {"date": "2026-12-12",
+     "recovery": {"score": "recovery", "value": 16, "tier": "building", "baseline_days": 6,
+       "not_possible": null, "missing": [], "parts": {"z_hrv": -4.1, "...": 0}},
+     "effort": {"score": "effort", "value": 39, "tier": "building", "...": "..."},
+     "rest": {"score": "rest", "value": 54, "tier": "building", "...": "..."}}
+  ],
+  "disclaimer": "estimate, not medical: an approximation from a consumer wearable, ..."
+}
+```
+
+a score that cannot be made has `"value": null`, `"tier": null` and a `not_possible` reason
+(`no_sleep`, `no_hrv`, `no_baseline`, `no_heart_rate`, `no_age`, `no_resting_hr`,
+`no_heart_rate_reserve`); text mode prints "not possible from this data" in its cell.
 
 ### `moq1 app validate FILE` and `moq1 app new --from FILE`
 

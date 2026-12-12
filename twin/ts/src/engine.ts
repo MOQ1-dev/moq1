@@ -102,6 +102,8 @@ export class Twin {
   private reportedBattery: [number, boolean];
   private reportedLive: [number, number, number];
   private liveLast: number | null = null;
+  /** Button reports waiting for their time (see press): [due on the monotonic clock, event]. */
+  private pendingPresses: [number, string][] = [];
 
   constructor(spec: Spec, opts: TwinOptions = {}) {
     this.spec = spec;
@@ -130,6 +132,7 @@ export class Twin {
   dropLink(reason = ""): void {
     this.linkUp = false;
     this.rx.clear();
+    this.pendingPresses = [];
     this.state.live.clear();
     this.emitEvent("link_dropped", { reason });
   }
@@ -143,6 +146,26 @@ export class Twin {
   /** After a factory reset the live totals start again from the cleared state. */
   resetReportedLive(): void {
     this.reportedLive = this.liveTotals();
+  }
+
+  // --- simulated touches (a twin control, not a protocol fact: see press)
+
+  /** Whether this spec has a device_report kind the twin can send for a press. */
+  canPress(): boolean {
+    return this.reportKinds().has("button_event");
+  }
+
+  /**
+   * Simulate a press on the device: a `device_report` of kind `button_event` with `event` (a value
+   * of that field's enum, e.g. "single" or "long_press") goes out on the next tick at or after
+   * `at` (monotonic seconds; default now). Nothing is queued while the link is down, as a real
+   * device has nobody to tell. The report is vendor-doc in the spec and not checked on a real
+   * device: when a real device sends it, and in which bytes for a ring, is a spec gap.
+   */
+  press(event: string, at?: number): boolean {
+    if (!this.linkUp || !this.canPress()) return false;
+    this.pendingPresses.push([at ?? this.monotonic(), event]);
+    return true;
   }
 
   /** Handlers call this when they use a spec edge case marked `confidence: unknown`. */
@@ -316,6 +339,11 @@ export class Twin {
       if (kinds.has("battery")) {
         out.push(this.send("device_report", { level: battery[0], charging: battery[1] }, "battery"));
       }
+    }
+    if (this.pendingPresses.length > 0) {
+      const ready = this.pendingPresses.filter(([at]) => at <= now + 1e-9);
+      this.pendingPresses = this.pendingPresses.filter(([at]) => at > now + 1e-9);
+      for (const [, event] of ready) out.push(this.send("device_report", { event }, "button_event"));
     }
     const totals = this.liveTotals();
     const due = this.liveLast === null || now - this.liveLast >= this.liveActivityInterval;

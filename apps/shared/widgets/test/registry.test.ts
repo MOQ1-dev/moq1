@@ -17,10 +17,12 @@ const IDS = [
   "check-in",
   "device-status",
   "packet-log",
+  "score-rings",
+  "metric-card",
 ];
 
 describe("WIDGETS", () => {
-  it("lists all twelve in the agreed order", () => {
+  it("lists all fourteen in the agreed order", () => {
     expect(WIDGETS.map((w) => w.id)).toEqual(IDS);
   });
 
@@ -47,6 +49,8 @@ describe("widgetsFor", () => {
       "alerts",
       "check-in",
       "packet-log",
+      "score-rings",
+      "metric-card",
     ]);
   });
 

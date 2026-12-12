@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the stand's print-ready SVGs (roll-up, A3 poster, A5 table card, sticker sheet).
+"""Generate the stand's print-ready SVGs (roll-up, A3 poster, A5 table card, sticker sheet, A4
+sign) and the 1920 x 1080 page for a tv screen.
 
 Everything comes from this one file: the mark from brand/moq1-mark-black.svg (path data inlined),
 colours and font families from design/generated/tokens.json (clear theme; no font files are
@@ -10,7 +11,8 @@ Usage:
   uv run python tools/stand/make_kit.py                  write the files into docs/stand/
   uv run python tools/stand/make_kit.py --check          fail if a committed file is stale
   uv run python tools/stand/make_kit.py --pdf build/stand
-                                                         also write PDFs (needs node and
+                                                         also write one PDF per svg and the
+                                                         tv page's PNG (needs node and
                                                          playwright, see print_pdf.mjs)
 """
 
@@ -38,6 +40,13 @@ CHALLENGE = (
     "bring your agent. it reads our docs and builds your app. "
     "your app talks to a real band or ring, here."
 )
+HEADLINE = "take a photo of this (or scan the QR) and send it to your agent"
+SIGN_STEPS = (
+    "take a photo or scan the QR",
+    "send it to your agent",
+    "your agent builds your app and connects it to band 1, band 2, ring 1 or ring 2",
+)
+NO_ACCOUNT = "no account, no app store"
 DEVICES = ("band 1", "band 2", "ring 1", "ring 2")
 
 
@@ -110,7 +119,9 @@ class Kit:
     def wrap(self, s: str, size: float, maxw: float, bold: bool = False) -> list[str]:
         lines: list[str] = []
         cur = ""
-        for word in s.split():
+        # "band 1" and "ring 2" are one word: a line never breaks between the name and its number
+        glued = re.sub(r"\b(band|ring) (\d)", "\\1\x00\\2", s)
+        for word in glued.split():
             trial = f"{cur} {word}".strip()
             if cur and self.width(trial, size, bold=bold) > maxw:
                 lines.append(cur)
@@ -119,7 +130,7 @@ class Kit:
                 cur = trial
         if cur:
             lines.append(cur)
-        return lines
+        return [line.replace("\x00", " ") for line in lines]
 
     def text_lines(
         self,
@@ -244,17 +255,29 @@ def poster(
 
     blocks.append(Block(head_h, draw_header))
 
-    # the challenge
-    ch_size = 4.7 * u * big
-    ch_lines = kit.wrap(CHALLENGE, ch_size, cw, bold=True)
+    # the headline (take a photo, send it to your agent), then the challenge line under it
+    hd_size = 6.0 * u * big
+    hd_lines = kit.wrap(HEADLINE, hd_size, cw, bold=True)
+    hd_h = hd_size * (1 + 1.2 * (len(hd_lines) - 1))
+    ch_size = 3.6 * u * big
+    ch_lines = kit.wrap(CHALLENGE, ch_size, cw)
     ch_h = ch_size * (1 + 1.3 * (len(ch_lines) - 1))
+    ch_gap = 2.5 * u * big
 
     def draw_challenge(y: float) -> str:
         return kit.text_lines(
-            ch_lines, cx, y + ch_size * 0.8, ch_size, anchor="middle", bold=True, leading=1.3
+            hd_lines, cx, y + hd_size * 0.8, hd_size, anchor="middle", bold=True, leading=1.2
+        ) + kit.text_lines(
+            ch_lines,
+            cx,
+            y + hd_h + ch_gap + ch_size * 0.8,
+            ch_size,
+            anchor="middle",
+            fill=kit.muted,
+            leading=1.3,
         )
 
-    blocks.append(Block(ch_h, draw_challenge))
+    blocks.append(Block(hd_h + ch_gap + ch_h, draw_challenge))
 
     # three steps
     st_title = 4.2 * u * big
@@ -383,10 +406,12 @@ def table_card(kit: Kit) -> str:
     body.append(
         kit.text_lines(["MOQ: 1."], w - m, 17.3, 5.5, anchor="end", fill=kit.brand, bold=True)
     )
+    # the headline under the header, one line
+    body.append(kit.text_lines([HEADLINE], m, 29, 4.8, bold=True, leading=1))
     # steps, big
-    row_h, circ = 25.0, 6.5
+    row_h, circ = 22.0, 6.5
     for i, (t, sub) in enumerate(kit.steps()):
-        ry = 28 + i * row_h
+        ry = 36 + i * row_h
         cy = ry + circ
         body.append(f'<circle cx="{n(m + circ)}" cy="{n(cy)}" r="{n(circ)}" fill="{kit.brand}"/>')
         body.append(
@@ -399,12 +424,12 @@ def table_card(kit: Kit) -> str:
     # qr, small, at the right
     qr_s = 44.0
     qx = w - m - qr_s
-    body.append(kit.qr(qx, 26, qr_s))
+    body.append(kit.qr(qx, 34, qr_s))
     body.append(
         kit.text_lines(
             [STAND_SHORT],
             qx + qr_s / 2,
-            26 + qr_s + 5,
+            34 + qr_s + 5,
             4.4,
             anchor="middle",
             bold=True,
@@ -480,13 +505,12 @@ def _sticker(kit: Kit, name: str, x: float, y: float, w: float, h: float, small:
     if not small:
         out.append(
             kit.text_lines(
-                [STAND_SHORT],
+                ["scan me, send it", "to your agent"],
                 x + pad,
-                y + h - 4.0,
+                y + h - 6.2,
                 2.4,
                 fill=kit.muted,
-                mono=True,
-                leading=1,
+                leading=1.2,
             )
         )
     return "".join(out)
@@ -542,6 +566,203 @@ def stickers(kit: Kit) -> str:
 
 
 # ---------------------------------------------------------------------------
+# sign: A4 portrait, to be read from a phone photo
+
+
+def sign_a4(kit: Kit) -> str:
+    """A4 portrait (210 x 297 mm): the headline, the address in big plain text (an agent reads it
+    from a photo even if the QR does not scan), a large QR, three tiny steps and the last line.
+    Blocks are stacked top to bottom with the spare height spread as equal gaps."""
+    w, h = 210.0, 297.0
+    m = 14.0
+    cw = w - 2 * m
+    cx = w / 2
+    body: list[str] = []
+
+    # header: mark, name, tagline
+    mark_s, name_size = 16.0, 11.0
+    base = 12 + mark_s * 0.5 + name_size * 0.36
+    body.append(kit.mark(m, 12, mark_s))
+    body.append(kit.text_lines(["MOQ1.dev"], m + mark_s + 4, base, name_size, bold=True, leading=1))
+    body.append(
+        kit.text_lines(["MOQ: 1."], w - m, base, 7, anchor="end", fill=kit.brand, bold=True)
+    )
+    top = 12 + mark_s + 6
+    blocks: list[Block] = []
+
+    # the headline
+    hd = 14.0
+    hd_lines = kit.wrap(HEADLINE, hd, cw, bold=True)
+    hd_h = hd * (1 + 1.2 * (len(hd_lines) - 1))
+    blocks.append(
+        Block(
+            hd_h,
+            lambda y: kit.text_lines(
+                hd_lines, cx, y + hd * 0.8, hd, anchor="middle", bold=True, leading=1.2
+            ),
+        )
+    )
+
+    # the address: mono bold, as wide as the paper allows (14 characters at 0.6 em)
+    url_size = math.floor(cw / (len(STAND_SHORT) * 0.6))
+    url_h = url_size * 0.75  # about the cap height of a mono face
+    blocks.append(
+        Block(
+            url_h,
+            lambda y: kit.text_lines(
+                [STAND_SHORT],
+                cx,
+                y + url_h,
+                url_size,
+                anchor="middle",
+                bold=True,
+                mono=True,
+                leading=1,
+            ),
+        )
+    )
+
+    # the QR
+    qr_s = 84.0
+    blocks.append(Block(qr_s, lambda y: kit.qr(cx - qr_s / 2, y, qr_s)))
+
+    # three tiny steps
+    st = 5.2
+    circ = 4.0
+    text_x = m + 2 * circ + 4
+    text_w = w - m - text_x
+    step_lines = [kit.wrap(s, st, text_w) for s in SIGN_STEPS]
+    row_hs = [max(2 * circ, len(ls) * st * 1.25) for ls in step_lines]
+    row_gap = 3.0
+
+    def draw_steps(y: float) -> str:
+        out = []
+        for i, ls in enumerate(step_lines):
+            ccy = y + row_hs[i] / 2
+            out.append(
+                f'<circle cx="{n(m + circ)}" cy="{n(ccy)}" r="{n(circ)}" fill="{kit.brand}"/>'
+            )
+            out.append(
+                kit.text_lines(
+                    [str(i + 1)],
+                    m + circ,
+                    ccy + circ * 0.36,
+                    circ * 1.1,
+                    anchor="middle",
+                    fill="#fff",
+                    bold=True,
+                    leading=1,
+                )
+            )
+            lines_h = len(ls) * st * 1.25
+            out.append(kit.text_lines(ls, text_x, ccy - lines_h / 2 + st * 0.95, st, leading=1.25))
+            y += row_hs[i] + row_gap
+        return "".join(out)
+
+    blocks.append(Block(math.fsum(row_hs) + row_gap * 2, draw_steps))
+
+    # the last line
+    last = 7.0
+    blocks.append(
+        Block(
+            last * 0.8,
+            lambda y: kit.text_lines(
+                [NO_ACCOUNT],
+                cx,
+                y + last * 0.8,
+                last,
+                anchor="middle",
+                fill=kit.brand,
+                bold=True,
+                leading=1,
+            ),
+        )
+    )
+
+    usable = h - top - 12.0
+    spare = usable - math.fsum(b.h for b in blocks)
+    if spare < 4.0 * (len(blocks) - 1):
+        raise SystemExit(f"make_kit: sign-a4: content does not fit ({spare:.1f} mm spare)")
+    gap = min(spare / (len(blocks) - 1), 14.0)
+    y = top + (spare - gap * (len(blocks) - 1)) / 2
+    for b in blocks:
+        body.append(b.draw(y))
+        y += b.h + gap
+    return kit.svg(
+        w,
+        h,
+        "MOQ1.dev sign, A4 portrait",
+        body,
+        comment="generated by tools/stand/make_kit.py; do not edit by hand",
+    )
+
+
+# ---------------------------------------------------------------------------
+# tv page: 1920 x 1080 css px, one self-contained html file
+
+
+def _nowrap_names(s: str) -> str:
+    """Keep "band 1" on one line in the tv page (same rule as Kit.wrap)."""
+    return re.sub(r"\b(band|ring) (\d)", r'<span class="nw">\1 \2</span>', s)
+
+
+def tv_html(kit: Kit) -> str:
+    """The sign, landscape, for a screen: headline, steps and the last line on the left, the QR and
+    the address on the right. Clear theme (black text on white, like the printed kit) so the QR
+    scans from a screen; inline css and svg only, nothing is requested from anywhere."""
+    total = qrlib.total_size(kit._qr)
+    steps = "".join(
+        f'<li><span class="n">{i + 1}</span><span>{_nowrap_names(esc(s))}</span></li>'
+        for i, s in enumerate(SIGN_STEPS)
+    )
+    css = (
+        "html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;"
+        f"background:{kit.paper};color:{kit.text};font-family:{kit.sans}}}"
+        "body{display:flex}"
+        ".l{width:1060px;height:1080px;box-sizing:border-box;padding:72px 40px 72px 96px;"
+        "display:flex;flex-direction:column;justify-content:space-between}"
+        ".r{width:860px;height:1080px;display:flex;flex-direction:column;align-items:center;"
+        "justify-content:center;gap:40px}"
+        ".head{display:flex;align-items:center;gap:24px}"
+        ".name{font-size:56px;font-weight:700}"
+        f".tag{{margin-left:auto;font-size:36px;font-weight:700;color:{kit.brand}}}"
+        "h1{margin:0;font-size:84px;line-height:1.12;font-weight:700}"
+        "ol{margin:0;padding:0;list-style:none;font-size:38px;line-height:1.3}"
+        "li{display:flex;align-items:center;gap:24px;margin-bottom:22px}"
+        f".n{{flex:none;width:60px;height:60px;border-radius:30px;background:{kit.brand};"
+        "color:#fff;font-weight:700;font-size:36px;text-align:center;line-height:60px}"
+        f".last{{font-size:48px;font-weight:700;color:{kit.brand}}}"
+        f".url{{font-family:{kit.mono};font-size:76px;font-weight:700;white-space:nowrap}}"
+        ".nw{white-space:nowrap}"
+        "svg{display:block}"
+    )
+    mark = (
+        '<svg viewBox="0 0 512 512" width="72" height="72" aria-hidden="true">'
+        f'<path fill="#000" fill-rule="evenodd" d="{kit.mark_d}"/></svg>'
+    )
+    qr = (
+        f'<svg viewBox="0 0 {total} {total}" width="640" height="640" '
+        'shape-rendering="crispEdges" role="img" aria-label="QR code to moq1.dev/stand">'
+        f'<rect width="{total}" height="{total}" fill="#fff"/>'
+        f'<path fill="#000" d="{qrlib.to_path(kit._qr)}"/></svg>'
+    )
+    return (
+        "<!doctype html>\n"
+        '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=1920">\n'
+        "<title>MOQ1.dev stand, tv page 1920 x 1080</title>\n"
+        "<!-- generated by tools/stand/make_kit.py; do not edit by hand -->\n"
+        f"<style>{css}</style>\n</head>\n<body>\n"
+        f'<div class="l">\n<div class="head">{mark}<span class="name">MOQ1.dev</span>'
+        '<span class="tag">MOQ: 1.</span></div>\n'
+        f"<h1>{esc(HEADLINE)}</h1>\n<ol>{steps}</ol>\n"
+        f'<div class="last">{esc(NO_ACCOUNT)}</div>\n</div>\n'
+        f'<div class="r">\n{qr}\n<div class="url">{esc(STAND_SHORT)}</div>\n</div>\n'
+        "</body>\n</html>\n"
+    )
+
+
+# ---------------------------------------------------------------------------
 # driver
 
 FILES: dict[str, Callable[[Kit], str]] = {
@@ -549,6 +770,8 @@ FILES: dict[str, Callable[[Kit], str]] = {
     "poster-a3.svg": poster_a3,
     "table-card-a5.svg": table_card,
     "stickers.svg": stickers,
+    "sign-a4.svg": sign_a4,
+    "tv-1920x1080.html": tv_html,
 }
 
 

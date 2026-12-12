@@ -34,6 +34,8 @@ import { realNotice } from "./real-notice";
 import { createServices, type Services } from "./services";
 import { Session, type Conditions } from "./session";
 import { HistoryStore, defaultStorage } from "./store";
+import { TodayPrefs } from "./today/prefs";
+import { SettingsView } from "./today/settings-ui";
 import {
   brandKind,
   createTransport,
@@ -131,6 +133,9 @@ export class App {
   private readonly store = new HistoryStore();
   /** The measurements settings panel: closed, and reads nothing from the device until opened. */
   private readonly measurements = new MeasurementsView();
+  /** What the person chose on the Today screen, and the settings panel that edits it. */
+  private readonly prefs: TodayPrefs;
+  private readonly settings = new SettingsView();
 
   private readonly bar = h("header", { class: "bar" });
   private readonly banners = h("div", { class: "banners", "data-testid": "banners", role: "status" });
@@ -154,6 +159,7 @@ export class App {
     notes: Message[] = [],
   ) {
     this.notes = notes;
+    this.prefs = new TodayPrefs(brand.goals);
     this.consent = new ConsentStore(brand.region);
     // deliveries queued by a build from before consent existed are never sent after a later opt-in
     dropLegacyOutbox({ store: this.store, consent: this.consent, storage: defaultStorage() });
@@ -173,7 +179,7 @@ export class App {
   }
 
   start(): void {
-    fill(this.root, this.bar, this.privacy.slot, this.banners, this.notice, this.nav, this.host, this.measurements.panel, this.about, this.aboutApp, this.privacy.panel, this.footer);
+    fill(this.root, this.bar, this.privacy.slot, this.banners, this.notice, this.nav, this.host, this.measurements.panel, this.settings.panel, this.about, this.aboutApp, this.privacy.panel, this.footer);
     this.renderAll();
     this.privacy.render(); // redrawn on its own when the consent, the saved data or the language changes
     onLangChange(() => this.onLanguage());
@@ -196,6 +202,7 @@ export class App {
     this.renderAll();
     this.privacy.render();
     this.measurements.relabel();
+    this.settings.relabel();
     // The active module changes its words in place (`relabel`): it is not unmounted, so nothing is
     // sent to the band and a measurement in progress keeps running.
     if (this.redrawPicker) this.redrawPicker();
@@ -293,6 +300,7 @@ export class App {
     this.conditions = session.conditions();
     this.renderAll();
     if (target.deviceId) this.measurements.attach({ session, deviceId: target.deviceId, mode: kind, brand: this.brand });
+    this.settings.attach(this.gated.enabled.some((m) => m.id === "today") ? this.prefs : null);
     this.select(this.activeId && this.gated.enabled.some((m) => m.id === this.activeId) ? this.activeId : this.gated.enabled[0]?.id);
     this.settleFocus();
   }
@@ -330,6 +338,7 @@ export class App {
   private teardown(): void {
     this.cancelPick?.();
     this.measurements.attach(null);
+    this.settings.attach(null);
     this.unmountActive();
     for (const off of this.offSession.splice(0)) off();
     this.services?.dispose();
@@ -440,6 +449,7 @@ export class App {
         webhook: this.webhook,
         sharing: { allowed: () => this.webhook.configured && this.consent.isGranted("webhook"), onChange: (cb) => this.consent.onChange(cb) },
         device: this.deviceInfo(this.target),
+        prefs: this.prefs,
       });
       this.active = module;
     } catch (err) {

@@ -3,3 +3,4 @@
 export * from "./runtime";
 export * from "./generated";
 export * from "./registry";
+export * from "./analytics";

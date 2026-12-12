@@ -109,7 +109,20 @@ FEATURE_OF: dict[str, str | None] = {
     "breathing": None,
     "consent": None,
 }
-APP_FEATURES = ("live", "workouts", "sleep", "history", "integrations")
+APP_FEATURES = ("today", "live", "workouts", "sleep", "history", "integrations")
+# the studio's modules -> the card of the app's Today screen they stand for
+CARD_OF: dict[str, str] = {
+    "hr": "heart",
+    "steps": "activity",
+    "goals": "activity",
+    "minutes": "activity",
+    "sleep": "sleep",
+    "routine": "sleep",
+    "workouts": "workouts",
+    "zones": "workouts",
+}
+# the cards of the Today screen, in the app's own order (apps/whitelabel-web/src/today/cards.ts)
+DEFAULT_CARDS = ("activity", "sleep", "heart", "workouts", "temperature", "spo2")
 # studio modules the generated web app has as such; every other one is only in the studio preview
 REAL_MODULES = ("hr", "workouts", "sleep", "history", "integrations", "export")
 
@@ -416,7 +429,14 @@ def to_brand(resolved: dict[str, Any], root: Path | None = None) -> dict[str, An
         f = FEATURE_OF.get(m)
         if f in APP_FEATURES and f not in features:
             features.append(f)
-    features = features or ["live"]
+    features = ["today", *(features or ["live"])]
+    # the Today cards follow the same order: the config's modules first, then the other cards
+    cards: list[str] = []
+    for m in resolved["modules"]:
+        c = CARD_OF.get(m)
+        if c and c not in cards:
+            cards.append(c)
+    cards.extend(c for c in DEFAULT_CARDS if c not in cards)
     colors = {k: v for k, v in (("primary", s["brand"]), ("accent", s["accent"])) if v}
     brand: dict[str, Any] = {
         "$schema": "../brand.schema.json",
@@ -440,6 +460,7 @@ def to_brand(resolved: dict[str, Any], root: Path | None = None) -> dict[str, An
             "font": s["font"],
             "background": s["background"],
             "features": features,
+            "home": {"cards": cards},
         }
     )
     if t["max_hr"] is not None:

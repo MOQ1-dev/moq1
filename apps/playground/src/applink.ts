@@ -12,7 +12,7 @@ import { RealBandClient, clockValues, liveOverlay, type RealValues } from "./rea
 import type { Link } from "./realband/link.ts";
 import type { MeasureAccess } from "./measures/types.ts";
 import { createCodec, deviceSpec } from "@moq1/sdk";
-import type { DeviceId, FieldValues } from "@moq1/sdk";
+import type { Decoded, DeviceId, FieldValues } from "@moq1/sdk";
 
 /** How long a reopen waits for the twin to bring its link back (the twin's own delay is about 1 s). */
 const REOPEN_WAIT_MS = 8000;
@@ -92,6 +92,10 @@ export interface AppLink {
   on(fn: (overlay: Partial<Snapshot>) => void): () => void;
   /** What the measurements panel uses: one request over the same client, and the twin's support flags. */
   access: MeasureAccess;
+  /** Every packet the app's client decoded (answers and device reports); returns the unsubscribe function. */
+  onPacket(fn: (decoded: Decoded) => void): () => void;
+  /** Send one command over the app's client, as the app would (e.g. find_device). */
+  send(command: string, fields?: FieldValues): Promise<void>;
   stop(): void;
 }
 
@@ -100,7 +104,12 @@ export function startAppLink(host: TwinHost, deviceId: string): AppLink {
   const client = new RealBandClient(link, createCodec(deviceSpec(deviceId as DeviceId)), { readToday: false });
   let values: RealValues = client.current();
   const listeners = new Set<(overlay: Partial<Snapshot>) => void>();
+  const packetListeners = new Set<(decoded: Decoded) => void>();
   client.on((ev) => {
+    if (ev.type === "packet") {
+      for (const fn of packetListeners) fn(ev.decoded);
+      return;
+    }
     if (ev.type !== "values") return;
     values = ev.values;
     const overlay = liveOverlay(values);
@@ -120,8 +129,16 @@ export function startAppLink(host: TwinHost, deviceId: string): AppLink {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
+    onPacket: (fn) => {
+      packetListeners.add(fn);
+      return () => packetListeners.delete(fn);
+    },
+    send: async (command, fields = {}) => {
+      await client.request(command, fields);
+    },
     stop: () => {
       listeners.clear();
+      packetListeners.clear();
       // the twin stops right after this: let go of its listeners now instead of after the client's
       // last request times out; that request may then fail, which is fine
       client.stop().catch(() => undefined);

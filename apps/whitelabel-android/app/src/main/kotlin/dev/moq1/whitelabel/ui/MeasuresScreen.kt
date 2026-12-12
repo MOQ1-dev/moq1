@@ -177,14 +177,9 @@ private fun Chip(text: String) {
     }
 }
 
-@Composable
-private fun Muted(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
 /** a measure's name in the app's language; a key without a string shows as its words. */
 @Composable
-private fun measureName(key: String): String = when (key) {
+internal fun measureName(key: String): String = when (key) {
     "heart_rate" -> stringResource(R.string.measure_name_heart_rate)
     "spo2" -> stringResource(R.string.measure_name_spo2)
     "hrv" -> stringResource(R.string.measure_name_hrv)

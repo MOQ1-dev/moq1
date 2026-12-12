@@ -24,6 +24,18 @@ export default defineConfig({
     outDir: "../../site/playground",
     emptyOutDir: false,
     chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        // a shared chunk made of a generated SDK table (capabilities, measures) is named sdk-*, so it is
+        // never taken for a panel's own chunk (e2e checks "measures-*" is not loaded at start;
+        // scripts/check-size.mjs counts sdk-* with the twin chunk)
+        chunkFileNames: (chunk) => {
+          const ids = (chunk.moduleIds ?? []).map((id) => id.replace(/\\/g, "/"));
+          const sdkTable = ids.length > 0 && ids.every((id) => id.includes("/sdk/ts/src/generated/"));
+          return sdkTable ? "assets/sdk-[name]-[hash].js" : "assets/[name]-[hash].js";
+        },
+      },
+    },
   },
   test: {
     environment: "node",

@@ -17,6 +17,8 @@ import { detectLang, htmlLang, nextLang, type Lang } from "./lang.ts";
 import { DevicePanel } from "./panel.ts";
 import type { MeasuresHandle } from "./measures.ts";
 import type { MeasureAccess } from "./measures/types.ts";
+import type { GameHandle, PanelContext, PanelHandle, PressSource } from "./panels.ts";
+import type { Decoded } from "@moq1/sdk";
 import type { RealBandHandle } from "./realband.ts";
 import type { PlaygroundHandle, Session } from "./session.ts";
 import type { StudioHandle } from "./studio.ts";
@@ -70,6 +72,23 @@ let realLive: Parameters<StudioHandle["setLive"]>[0] = null;
 let measuresOn = false;
 let measures: MeasuresHandle | null = null;
 
+// The side panels: device controls ([C]), the tap game ([G]) and the capability list ("what this device
+// can do", a button under the device view). Each is its own chunk, loaded the first time it opens;
+// all are closed on load, so the demo path never sees them.
+type SideName = "controls" | "game" | "matrix";
+const SIDE_NAMES: readonly SideName[] = ["controls", "game", "matrix"];
+const SIDE_LOADERS: Record<SideName, () => Promise<(root: HTMLElement, ctx: PanelContext) => PanelHandle>> = {
+  controls: () => import("./controls.ts").then((m) => m.createControls),
+  game: () => import("./game.ts").then((m) => m.createGame),
+  matrix: () => import("./matrix.ts").then((m) => m.createMatrix),
+};
+const SIDE_FAIL: Record<SideName, Key> = { controls: "controlsLoadFail", game: "gameLoadFail", matrix: "matrixLoadFail" };
+const side: Record<SideName, { on: boolean; handle: PanelHandle | null }> = {
+  controls: { on: false, handle: null },
+  game: { on: false, handle: null },
+  matrix: { on: false, handle: null },
+};
+
 const t = (key: Key, p?: Record<string, string | number>) => tr(lang, key, p);
 
 // --- address
@@ -105,6 +124,7 @@ function applyLang(): void {
   studio?.setLang(lang);
   real?.setLang(lang);
   measures?.setLang(lang);
+  for (const name of SIDE_NAMES) side[name].handle?.setLang(lang);
   if (!session) $("status").textContent = t("loading");
   writeAddress();
 }
@@ -140,11 +160,25 @@ async function pickMode(mode: ViewMode): Promise<void> {
 
 let unlink: (() => void) | null = null;
 
-/** The preview follows what the bytes say (heart rate, steps, battery, link...). */
+/** The preview follows what the bytes say (heart rate, steps, battery, link...), and a button report the
+ *  app's client decoded goes to the preview and the tap game. */
 function followLink(next: Session): void {
   unlink?.();
   studio?.setLink(next.appLink.current());
-  unlink = next.appLink.on((overlay) => studio?.setLink(overlay));
+  const offValues = next.appLink.on((overlay) => studio?.setLink(overlay));
+  const offPackets = next.appLink.onPacket((d) => onPacket(d, "twin"));
+  unlink = () => {
+    offValues();
+    offPackets();
+  };
+}
+
+/** A `device_report` `button_event` (a touch on the device), from the twin or from a real unit. */
+function onPacket(d: Decoded, source: PressSource): void {
+  if (d.command !== "device_report" || d.kind !== "button_event") return;
+  const event = String(d.fields.event);
+  (side.game.handle as GameHandle | null)?.press(event, source);
+  studio?.showTouch(event);
 }
 
 async function start(): Promise<void> {
@@ -168,6 +202,7 @@ async function start(): Promise<void> {
       t,
       widgetLang: htmlLang(lang) as WidgetLang,
       onMode: showMode,
+      onMatrix: () => void setSide("matrix", !side.matrix.on),
     });
     studio?.setSession({ host: next.host, deviceId });
     followLink(next);
@@ -196,6 +231,8 @@ async function switchDevice(id: string): Promise<void> {
   measures?.setDevice(id); // the list follows the device; it reads the new twin once that is up (start)
   writeAddress();
   await start();
+  if (deviceId !== id) return; // another switch came while this one started
+  for (const name of SIDE_NAMES) side[name].handle?.setDevice(id);
 }
 
 // --- tabs (narrow screens): both halves stay in the page, one is hidden by CSS
@@ -302,6 +339,7 @@ async function setReal(on: boolean): Promise<void> {
         void setReal(false);
         $("real-toggle").focus();
       },
+      onPacket: (d) => onPacket(d, "real"),
     });
   } catch (err) {
     console.error("Playground: the real band panel did not load", err);
@@ -353,6 +391,46 @@ async function setMeasures(on: boolean): Promise<void> {
   }
 }
 
+// --- the side panels (device controls, tap game, capability list)
+
+/** The button that opens a side panel (the matrix's is under the device view, made again per device). */
+function sideToggle(name: SideName): HTMLElement | null {
+  return name === "matrix" ? document.querySelector<HTMLElement>("[data-testid='matrix-open']") : $(`${name}-toggle`);
+}
+
+async function setSide(name: SideName, on: boolean): Promise<void> {
+  const s = side[name];
+  if (on === s.on) return;
+  s.on = on;
+  const root = $(`${name}-root`);
+  sideToggle(name)?.setAttribute("aria-pressed", String(on));
+  root.hidden = !on;
+  if (!on) {
+    s.handle?.dispose();
+    s.handle = null;
+    return;
+  }
+  selectTab("device");
+  try {
+    const create = await SIDE_LOADERS[name]();
+    if (!s.on || s.handle) return; // switched off (or opened) while the chunk loaded
+    s.handle = create(root, {
+      lang,
+      deviceId,
+      session: () => session,
+      realConnected: () => real?.access() != null,
+      onClose: () => {
+        void setSide(name, false);
+        sideToggle(name)?.focus();
+      },
+    });
+    root.scrollIntoView?.({ block: "nearest" });
+  } catch (err) {
+    console.error(`Playground: the ${name} panel did not load`, err);
+    root.textContent = t(SIDE_FAIL[name]);
+  }
+}
+
 // --- keys
 
 function bindKeys(): void {
@@ -369,6 +447,8 @@ function bindKeys(): void {
     else if (k === "r" && hasWebBluetooth()) void setReal(!realOn);
     else if (k === "s") void toggleBuild();
     else if (k === "m") void setMeasures(!measuresOn);
+    else if (k === "c") void setSide("controls", !side.controls.on);
+    else if (k === "g") void setSide("game", !side.game.on);
   });
 }
 
@@ -381,6 +461,8 @@ bindReal();
 bindKeys();
 $("lang").addEventListener("click", () => setLang(nextLang(lang)));
 $("measures-toggle").addEventListener("click", () => void setMeasures(!measuresOn));
+$("controls-toggle").addEventListener("click", () => void setSide("controls", !side.controls.on));
+$("game-toggle").addEventListener("click", () => void setSide("game", !side.game.on));
 $("mode-3d").addEventListener("click", () => void pickMode("3d"));
 $("mode-2d").addEventListener("click", () => void pickMode("2d"));
 applyLang();

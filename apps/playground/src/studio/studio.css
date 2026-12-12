@@ -184,6 +184,53 @@
 .st-app .moq-w button { border-radius: var(--moq-radius-sm); }
 .st-integrations .moq-w-body { color: var(--moq-color-text-muted); }
 
+/* the "today" header: three score rings, always above the module cards (studio/today-view.ts) */
+.st-today-scores { display: flex; flex-direction: column; gap: var(--moq-space-2); container-type: inline-size; }
+.st-today-scores[hidden] { display: none; }
+.st-scores-title { margin: 0; color: var(--moq-color-text); font-size: var(--moq-font-size-md); font-weight: var(--moq-font-weight-semibold); }
+.st-score-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--moq-space-2); }
+.st-score {
+  display: flex; flex-direction: column; align-items: center; gap: var(--moq-space-1); min-width: 0; text-align: center;
+  padding: var(--moq-space-2); background: var(--moq-color-surface); border: 1px solid var(--moq-color-border);
+  border-radius: var(--moq-radius-md); box-shadow: var(--moq-elevation-1);
+}
+.st-ring.moq-w-ring { width: 4.5rem; height: 4.5rem; }
+.st-ring .moq-w-ring-track, .st-ring .moq-w-ring-fill { stroke-width: 12; }
+.st-ring .moq-w-ring-center .moq-w-big { font-size: var(--moq-font-size-lg); font-variant-numeric: tabular-nums; }
+.st-score[data-score="recovery"] .st-ring-fill { stroke: var(--moq-color-chart-1); }
+.st-score[data-score="effort"] .st-ring-fill { stroke: var(--moq-color-chart-2); }
+.st-score[data-score="rest"] .st-ring-fill { stroke: var(--moq-color-chart-3); }
+.st-score-name { font-size: var(--moq-font-size-sm); overflow-wrap: break-word; }
+.st-tier { max-width: 100%; text-align: center; overflow-wrap: break-word; line-height: var(--moq-font-line-height-tight); padding-top: 1px; padding-bottom: 1px; }
+.st-score[data-tier="solid"] .st-tier { color: var(--moq-color-success); }
+.st-score[data-tier="none"] .st-tier { color: var(--moq-color-text-muted); }
+.st-score-reason { font-size: var(--moq-font-size-xs); line-height: var(--moq-font-line-height-tight); overflow-wrap: break-word; }
+.st-scores-note { margin: 0; font-size: var(--moq-font-size-xs); }
+.st-scores-body { display: flex; flex-direction: column; gap: var(--moq-space-2); }
+.st-replay { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--moq-space-2); min-width: 0; max-width: 100%; }
+.st-replay-btn { max-width: 100%; white-space: normal; text-align: start; font: inherit; padding: var(--moq-space-1) var(--moq-space-3); min-height: 44px; cursor: pointer; color: var(--moq-color-text); background: var(--moq-color-surface); border: 1px solid var(--moq-color-border); }
+.st-replay-btn:focus-visible { outline: 2px solid var(--moq-color-focus); outline-offset: 2px; }
+.st-replay-day { font-size: var(--moq-font-size-xs); min-width: 0; overflow-wrap: anywhere; }
+/* a narrow app (a phone frame, a small window): one row per score, the ring on the left, so words
+   are never cut in the middle */
+@container (max-width: 430px) {
+  .st-score-list { grid-template-columns: minmax(0, 1fr); }
+  .st-score {
+    display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: var(--moq-space-3); row-gap: 2px;
+    align-items: center; justify-items: start; text-align: left;
+  }
+  .st-score .st-ring { grid-row: 1 / span 3; }
+  .st-score:not(:has(.st-score-reason)) .st-ring { grid-row: 1 / span 2; }
+  .st-ring.moq-w-ring { width: 3.75rem; height: 3.75rem; }
+  .st-tier { text-align: left; }
+}
+/* the 7-day sparkline under a module card */
+.st-spark { display: flex; flex-direction: column; gap: 2px; margin-top: var(--moq-space-1); }
+.st-spark-art { width: 100%; height: 1.75rem; display: block; }
+.st-spark-line { stroke: var(--moq-color-brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.st-spark-dot { stroke: var(--moq-color-brand); stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.st-spark-caption { font-size: var(--moq-font-size-xs); }
+
 /* the template cards (studio/cards.ts): widget classes plus a few layouts of their own */
 .st-card-stack { display: flex; flex-direction: column; gap: var(--moq-space-2); }
 .st-card-note { color: var(--moq-color-text-muted); font-size: var(--moq-font-size-sm); }

@@ -199,6 +199,15 @@ unknown fields it relies on; `Decoded.unknownFields` does the same for one packe
 run time and show them, do not hard-code them. the golden vectors prove the kotlin runtime agrees
 with the twin's python codec, not with a real band.
 
+## daily scores
+
+both SDKs also carry the three daily scores, recovery, effort and rest (0-100, with a confidence
+tier, "not possible from this data" when an input is missing): `dailyScores` and `SCORE_STRINGS`
+in typescript, `Scores.daily` and `ScoreStrings` in kotlin (`dev.moq1.sdk.analytics`). they are
+hand-written ports of the python reference in `twin/analytics/` and run the golden vectors in
+[`vectors/scores.json`](vectors/scores.json) (written by `moq1 sdk`). estimates, not medical.
+what they mean, their formulas and sources, and a beginner example: [docs/scores.md](../docs/scores.md).
+
 ## add another target (swift)
 
 the generator is target-pluggable. a target has two parts, both small because the protocol lives

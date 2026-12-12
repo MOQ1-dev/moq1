@@ -3,7 +3,9 @@
 how to get from a fresh clone to your own native android app on a phone, with one agent doing
 the commands and one human doing what only a human can. the app is made from a `moq1.app.json`
 (the studio's file, see [studio.md](studio.md)) and talks to a band or ring over BLE, or to the
-twin when no device is free. wellness only: it is a wellness app, not a medical one.
+twin when no device is free. every measure it shows is tagged verified or unverified and, where it
+applies, "estimate, not medical" (see [docs/measures.md](../measures.md)); medical estimates are off
+unless the config turns them on.
 
 **for the agent:** every step below says who does it. steps marked **only the human can do this**
 need a person at the keyboard or holding the phone: say so plainly, tell the human what to do,
@@ -35,6 +37,7 @@ language.
 | 7 | **only the human can do this** | open the project and pick the phone in android studio | 5 to 10 min (first gradle sync downloads a lot) |
 | 8 | **only the human can do this** | allow bluetooth ("nearby devices") when the app asks | 10 s |
 | 9 | agent and human | connect to a real device, or stay on the twin | 2 min |
+| 10 | agent and human | walk through the today home, first on the twin, then on the real device | 5 min |
 
 the whole route is about 30 to 60 minutes, almost all of it the first download. if the human has
 android studio and a phone ready, it is about 15.
@@ -54,7 +57,8 @@ android route (the web app needs them, this one does not).
 the human designs the app in the studio (the "app config" side of
 [/playground/](https://moq1.dev/playground/), pick "android phone" as the platform, press `S`,
 download `moq1.app.json`) and gives you the file. without one, ask what they want, write a config
-with the template `starter` and their choices, and check it:
+with the template `starter` and their choices, and check it. put the file in the root of the clone
+and run every command below from there:
 
 ```sh
 uv run moq1 app validate moq1.app.json
@@ -71,7 +75,8 @@ uv run moq1 app new --from moq1.app.json --platform android
 
 add `--json` to read the result (the shape is in [docs/cli.md](../cli.md): `application_id`,
 `preview_only`, `wrapper`, `steps`, `run`). it copies `apps/whitelabel-android` to
-`apps/<slug>/`, sets the app's name, its application id (`dev.moq1.app.<slug>`) and the config in
+`apps/<slug>/`, sets the app's name, its application id (`dev.moq1.app.<slug>` with every `-` turned into `_`: the slug `my-band`
+gives `dev.moq1.app.my_band`; `--json` prints it) and the config in
 it, writes a README, and makes the gradle wrapper files. **it starts and installs nothing.** the
 folder must be `<repo>/apps/<name>` because the project includes the SDK from `../../sdk/kotlin`.
 a second run needs `--force`, which only rebuilds a folder that `moq1 app new` made (it keeps
@@ -184,7 +189,7 @@ log (debug builds log under the tag `MOQ1App`; release builds log nothing):
 
 ```sh
 adb install -r -g apps/<slug>/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n dev.moq1.app.<slug>/dev.moq1.whitelabel.MainActivity
+adb shell am start -n <application_id>/dev.moq1.whitelabel.MainActivity
 adb logcat -d -s MOQ1App:V
 ```
 
@@ -197,6 +202,56 @@ twin inside the emulator) or `connected source=TWIN` (the twin over `adb reverse
 change the heart rate on the twin, with the slider of its panel at http://localhost:4242 or the
 `set` message on its `/control` socket (see [docs/integrate/web.md](../integrate/web.md), "testing
 without a browser"), and watch the new value show in the log and on screen.
+
+### 10. the today home (agent and human, about 5 min)
+
+the app opens on **today**. walk through it with the human, first on the twin, then on the real
+device. the full description of each part is in the app's
+[README](../../apps/whitelabel-android/README.md), "what the home shows".
+
+**on the twin (nothing to set up beyond step 9):**
+
+1. **what to expect.** a card on first run says what happens next: live heart rate now, scores that
+   calibrate over a few nights, and what this device can and cannot measure. close it once read; the
+   settings bring it back.
+2. **three score rings**: recovery, effort and rest, 0 to 100, each with a pill: calibrating, building
+   or solid (how many days of the wearer's own data it rests on). the twin has a seeded week, so the
+   rings show numbers at once and say "building". a ring that cannot be computed is dashed and says
+   "not possible from this data" with the reason. they are estimates, not medical
+   ([docs/scores.md](../scores.md) has every formula).
+3. **live heart rate**, marked "simulated" on the twin. move the slider on the twin's panel
+   (http://localhost:4242) and the number follows.
+4. **cards with a 7-day trend**: activity (steps, distance, calories, exercise time against the
+   goals), sleep (stages), resting heart rate, workouts, SpO2 ("estimate, not medical") and, on a
+   ring only, temperature. each says "verified on real hardware" or "to be checked on the real device".
+   "edit cards" shows up and down buttons; the order is kept on the phone. the first order follows
+   the modules in `moq1.app.json`, so the studio's arrows decide it.
+5. **settings**: goals (steps, distance, calories, exercise time, sleep time), alert limits (low
+   battery, no data for some hours) and the notification switch. android 13 and newer asks for the
+   notification permission only when the switch is turned on; there is no background service, so
+   notifications show while the app runs.
+6. **what this device can measure**: three groups made from the spec, "verified on real hardware",
+   "to be checked on the real device" and "not on this device".
+
+**example.** you tell your agent: "build me an android app for my ring". it runs steps 1 to 3 with
+`"device": "ring-qc-01"`, starts `uv run --extra android moq1 twin ring-qc-01 --android`, and the app
+opens on today with a temperature card (a ring has temperature history; a band does not). it tells
+you the rings say "building" because the twin has one week of made-up history.
+
+**on the real device:**
+
+- pick it as in step 9. live heart rate takes about 30 seconds to the first value ("measuring,
+  about 30 s"); the label changes to "to be checked on the real device".
+- **nothing is read from a real device until you press "read today's data from the device"**: then
+  the cards and rings fill from its history, one request at a time.
+- the rings start at "calibrating" on a new device: it has no history in the app yet.
+- alerts show in a strip on today while they hold: low battery, no data for some hours, device not
+  worn, link lost. they never disappear silently.
+
+**check it (agent).** the twin run is covered by the app's unit tests
+(`gradle -p apps/<slug> testDebugUnitTest`) and by `emulator_check.py` (step 9). on a real device
+only the human sees the screen: ask them to read the three ring numbers and the live heart rate
+back to you.
 
 ## the measurements screen
 

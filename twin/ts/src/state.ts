@@ -396,6 +396,46 @@ export class DeviceState {
     }
     // Python's sort(reverse=True) keeps equal keys in their original order, like this one.
     this.sleep_log.sort((a, b) => b.day - a.day);
+    this.shapeStory(seed, days);
+  }
+
+  /** Give the seeded week a story the daily scores can read (docs/scores.md): ordinary days and
+   *  nights, a hard workout yesterday evening, then a short broken night. Its own generator, so
+   *  the other seeded values stay as they were. Mirrors `_shape_story` in twin/core/state.py. */
+  private shapeStory(seed: number, days: number): void {
+    if (days < 2) return;
+    const rng = new PyRandom(`story-${seed}`);
+    const now = this.clock.now();
+    const today = dayOf(now);
+    const yesterday = today - 1;
+    let hr = this.dayHr(yesterday);
+    for (let i = floorDiv(17 * 60 + 30, HR_SLOT_MINUTES); i < floorDiv(19 * 60, HR_SLOT_MINUTES); i++) {
+      hr[i] = rng.randint(150, 172);
+    }
+    const slots = this.daySlots(yesterday);
+    for (let i = floorDiv(17 * 60 + 30, 15); i < floorDiv(19 * 60, 15); i++) {
+      const steps = rng.randint(1900, 2300);
+      slots[i] = new Slot(steps, Math.trunc(steps * 0.07), pyRound(steps * 1.1));
+    }
+    const night = Math.min(7 * 60, minuteOfDay(now)); // the part of last night already logged
+    hr = this.dayHr(today);
+    for (let i = 0; i < floorDiv(night, HR_SLOT_MINUTES); i++) {
+      if (hr[i]) hr[i] = (hr[i] as number) + 6;
+    }
+    const hrv = this.dayHrv(today);
+    for (let i = 0; i < floorDiv(night, HRV_SLOT_MINUTES); i++) {
+      if (hrv[i]) hrv[i] = Math.max(1, floorDiv((hrv[i] as number) * 7, 10));
+    }
+    for (let k = 0; k < this.sleep_log.length; k++) {
+      if ((this.sleep_log[k] as SleepNight).day !== today) continue;
+      const stages: [string, number][] = [
+        ["light", 25], ["deep", 20], ["light", 55], ["awake", 25], ["rem", 30],
+        ["light", 45], ["awake", 20], ["deep", 15], ["light", 35], ["awake", 10],
+      ];
+      const start = 23 * 60 + 40 + rng.randint(0, 15); // late, the evening before
+      const end = (start + stages.reduce((a, [, m]) => a + m, 0)) % (24 * 60);
+      this.sleep_log[k] = { day: today, start, end, stages };
+    }
   }
 
   private static night(rng: PyRandom, day: number): SleepNight {

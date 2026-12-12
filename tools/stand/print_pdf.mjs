@@ -3,7 +3,8 @@
 // usage: node tools/stand/print_pdf.mjs <svg-dir> <out-dir> [--png]
 //
 // The page size is read from each SVG's width and height (millimetres), so a PDF has exactly
-// the paper size of its SVG. PDFs are not committed (the vendor guard forbids them): the output
+// the paper size of its SVG. The tv page (tv-1920x1080.html) becomes a PNG of exactly that size.
+// PDFs and PNGs are not committed (the vendor guard forbids them): the output
 // folder is build/stand/, which is gitignored.
 //
 // Playwright is not a dependency of this folder. It is found in apps/playground or
@@ -78,6 +79,16 @@ try {
       await page.screenshot({ path: shot, clip: { x: 0, y: 0, width: Number(wmm) * 3.7795, height: Number(hmm) * 3.7795 } });
       console.log(`wrote ${shot}`);
     }
+    await page.close();
+  }
+  // the tv page: a 1920 x 1080 PNG of the html file, written whether or not --png is given
+  for (const name of readdirSync(svgDir).filter((f) => /^tv-\d+x\d+\.html$/.test(f)).sort()) {
+    const [, tw, th] = name.match(/^tv-(\d+)x(\d+)\.html$/);
+    const page = await browser.newPage({ viewport: { width: Number(tw), height: Number(th) } });
+    await page.setContent(readFileSync(join(svgDir, name), "utf8"));
+    const shot = join(outDir, name.replace(/\.html$/, ".png"));
+    await page.screenshot({ path: shot, clip: { x: 0, y: 0, width: Number(tw), height: Number(th) } });
+    console.log(`wrote ${shot} (${tw} x ${th} px)`);
     await page.close();
   }
 } finally {

@@ -65,7 +65,10 @@ def test_rules_asset_equals_the_resolver_tables():
     assert rules["module_ids"] == list(appconfig.MODULE_IDS)
     assert rules["countries"] == {k: list(v) for k, v in appconfig.COUNTRIES.items()}
     assert rules["feature_of"] == appconfig.FEATURE_OF
-    assert rules["app_features"] == list(appconfig.APP_FEATURES)
+    # today is the android start screen, not a feature tab
+    assert rules["app_features"] == [
+        f for f in appconfig.APP_FEATURES if f not in assets.WEB_ONLY_FEATURES
+    ]
     assert rules["name_keys"] == appconfig.NAME_KEYS
     # a decision of the app: miles for these studio countries
     assert rules["imperial_countries"] == ["us", "us-ca", "us-wa"]
@@ -195,7 +198,7 @@ def test_feature_needs_match_the_web_modules_and_known_capabilities():
         src = index.read_text(encoding="utf-8")
         ident = re.search(r'^\s*id: "(\w+)"', src, re.MULTILINE)
         req = re.search(r"requires: \[([^\]]*)\]", src)
-        if ident and req:
+        if ident and req and ident.group(1) not in assets.WEB_ONLY_FEATURES:
             web[ident.group(1)] = re.findall(r'"([a-z_]+)"', req.group(1))
     assert web, "web modules not found"
     assert needs == web
@@ -207,7 +210,7 @@ def test_feature_needs_match_the_web_modules_and_known_capabilities():
     )
     used |= {c for caps in needs.values() for c in caps}
     assert used <= known, used - known
-    assert set(appconfig.APP_FEATURES) == set(needs)
+    assert set(appconfig.APP_FEATURES) - set(assets.WEB_ONLY_FEATURES) == set(needs)
 
 
 # ----------------------------------------------------------------------------- strings
@@ -280,6 +283,33 @@ def test_the_three_files_the_generator_rewrites_are_where_it_expects():
 def test_app_name_is_not_in_the_translated_files():
     for locale in ("en", "pt-BR", "es", "fr"):
         assert "app_name" not in _strings(LOCALES[locale])
+
+
+# ----------------------------------------------------------------------------- permissions
+
+
+def test_the_manifest_asks_only_for_what_the_app_uses_and_the_readme_lists_it():
+    manifest = (MAIN / "AndroidManifest.xml").read_text(encoding="utf-8")
+    asked = set(
+        re.findall(r'<uses-permission[^>]*android:name="android\.permission\.([A-Z_]+)"', manifest)
+    )
+    assert asked == {"BLUETOOTH_SCAN", "BLUETOOTH_CONNECT", "POST_NOTIFICATIONS", "INTERNET"}
+    # no location, contacts, calls or messages, and no background service
+    for banned in ("LOCATION", "CONTACTS", "SMS", "CALL", "FOREGROUND_SERVICE", "<service"):
+        assert banned not in manifest, banned
+    readme = (APP_DIR / "README.md").read_text(encoding="utf-8")
+    for name in asked:
+        assert name in readme, name
+    # the notification permission is asked in one place: when the user switches notifications on
+    activity = (KOTLIN / "MainActivity.kt").read_text(encoding="utf-8")
+    assert (
+        activity.count("POST_NOTIFICATIONS") == 1
+    )  # the one request (the check is in AlertNotifier)
+    assert "notificationPermission.launch" in activity
+    on_create = activity.split("override fun onCreate", 1)[1].split(
+        "private fun exportReadings", 1
+    )[0]
+    assert "notificationPermission.launch" not in on_create
 
 
 # ----------------------------------------------------------------------------- emulator check

@@ -38,6 +38,16 @@ const en = {
   realLoadFail: "could not open the real device panel in this browser.",
   measuresToggle: "measurements",
   measuresLoadFail: "could not open the measurements panel in this browser.",
+  controlsToggle: "controls",
+  controlsLoadFail: "could not open the device controls in this browser.",
+  gameToggle: "game",
+  gameLoadFail: "could not open the tap game in this browser.",
+  matrixLink: "what this device can do",
+  matrixLoadFail: "could not open the capability list in this browser.",
+  touchSeen: "touch on the device: {gesture} (simulated)",
+  touch_single: "single tap",
+  touch_double: "double tap",
+  touch_long_press: "long press",
   loading: "starting the twin...",
   loadFail: "could not start the twin in this browser.",
   valuesHeading: "live values",
@@ -104,6 +114,8 @@ const en = {
   twinRefused: "the twin refused: {message}",
   legal: "wellness, not medical · provided as-is ·",
   legalLink: "privacy and disclaimer",
+  guideLink: "playground guide",
+  manualLink: "the manual",
 };
 
 export type Key = keyof typeof en;
@@ -142,6 +154,16 @@ const pt: Table = {
   realLoadFail: "não foi possível abrir o painel do dispositivo real neste navegador.",
   measuresToggle: "medidas",
   measuresLoadFail: "não foi possível abrir o painel de medidas neste navegador.",
+  controlsToggle: "controles",
+  controlsLoadFail: "não foi possível abrir os controles do dispositivo neste navegador.",
+  gameToggle: "jogo",
+  gameLoadFail: "não foi possível abrir o jogo de toques neste navegador.",
+  matrixLink: "o que este dispositivo faz",
+  matrixLoadFail: "não foi possível abrir a lista de capacidades neste navegador.",
+  touchSeen: "toque no dispositivo: {gesture} (simulado)",
+  touch_single: "toque simples",
+  touch_double: "toque duplo",
+  touch_long_press: "toque longo",
   loading: "iniciando o gêmeo digital...",
   loadFail: "não foi possível iniciar o gêmeo digital neste navegador.",
   valuesHeading: "valores ao vivo",
@@ -208,6 +230,8 @@ const pt: Table = {
   twinRefused: "o gêmeo digital recusou: {message}",
   legal: "bem-estar, não médico · fornecido no estado em que se encontra ·",
   legalLink: "privacidade e aviso legal",
+  guideLink: "guia do playground",
+  manualLink: "o manual",
 };
 
 const es: Table = {
@@ -243,6 +267,16 @@ const es: Table = {
   realLoadFail: "no se pudo abrir el panel del dispositivo real en este navegador.",
   measuresToggle: "medidas",
   measuresLoadFail: "no se pudo abrir el panel de medidas en este navegador.",
+  controlsToggle: "controles",
+  controlsLoadFail: "no se pudieron abrir los controles del dispositivo en este navegador.",
+  gameToggle: "juego",
+  gameLoadFail: "no se pudo abrir el juego de toques en este navegador.",
+  matrixLink: "qué hace este dispositivo",
+  matrixLoadFail: "no se pudo abrir la lista de capacidades en este navegador.",
+  touchSeen: "toque en el dispositivo: {gesture} (simulado)",
+  touch_single: "toque simple",
+  touch_double: "doble toque",
+  touch_long_press: "pulsación larga",
   loading: "iniciando el gemelo digital...",
   loadFail: "no se pudo iniciar el gemelo digital en este navegador.",
   valuesHeading: "valores en vivo",
@@ -309,6 +343,8 @@ const es: Table = {
   twinRefused: "el gemelo digital lo rechazó: {message}",
   legal: "bienestar, no médico · proporcionado tal cual ·",
   legalLink: "privacidad y aviso legal",
+  guideLink: "guía del playground",
+  manualLink: "el manual",
 };
 
 const fr: Table = {
@@ -344,6 +380,16 @@ const fr: Table = {
   realLoadFail: "impossible d'ouvrir le panneau de l'appareil réel dans ce navigateur.",
   measuresToggle: "mesures",
   measuresLoadFail: "impossible d'ouvrir le panneau des mesures dans ce navigateur.",
+  controlsToggle: "commandes",
+  controlsLoadFail: "impossible d'ouvrir les commandes de l'appareil dans ce navigateur.",
+  gameToggle: "jeu",
+  gameLoadFail: "impossible d'ouvrir le jeu de tapes dans ce navigateur.",
+  matrixLink: "ce que fait cet appareil",
+  matrixLoadFail: "impossible d'ouvrir la liste des capacités dans ce navigateur.",
+  touchSeen: "toucher sur l'appareil : {gesture} (simulé)",
+  touch_single: "tape simple",
+  touch_double: "double tape",
+  touch_long_press: "appui long",
   loading: "démarrage du jumeau numérique...",
   loadFail: "impossible de démarrer le jumeau numérique dans ce navigateur.",
   valuesHeading: "valeurs en direct",
@@ -410,6 +456,8 @@ const fr: Table = {
   twinRefused: "le jumeau numérique a refusé : {message}",
   legal: "bien-être, pas médical · fourni tel quel ·",
   legalLink: "confidentialité et avertissement",
+  guideLink: "guide du playground",
+  manualLink: "le manuel",
 };
 
 export const STRINGS: Record<Lang, Table> = { en, pt, es, fr };

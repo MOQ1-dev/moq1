@@ -8,5 +8,5 @@
   "theme": "clear",
   "corners": "round",
   "font": "system",
-  "features": ["steps", "alerts", "checkin", "device"]
+  "features": ["today", "steps", "alerts", "checkin", "device"]
 }

@@ -10,6 +10,8 @@
 import schemaJson from "../brand.schema.json";
 import { msg, translate, type Message } from "./i18n";
 import { parseRegion, type RegionId } from "./privacy/regions";
+import { DEFAULT_CARDS } from "./today/cards";
+import { parseGoals, type Goals } from "./today/goals";
 import { validateAgainst, type Schema } from "./schema";
 
 export const WEBHOOK_EVENTS = ["workout.finished", "sleep.synced"] as const;
@@ -60,6 +62,12 @@ export interface Brand {
   /** Show the measurements that are tagged medical (blood pressure, blood sugar, lipids, ecg) and
    *  the sensitive menstruation setting in the measurements screen. Default false: hidden. */
   medicalMeasures: boolean;
+  /** The app's own daily goals for the Today screen; a value that is missing or out of bounds is
+   *  the built-in default (see today/goals.ts). The user's own goals, stored locally, win. */
+  goals?: Partial<Goals>;
+  /** The Today screen's cards, in order: the exact set the brand shows by default (ids the app
+   *  does not know are dropped when the screen is drawn). The user can still reorder them. */
+  home?: { cards: string[] };
   workout: {
     /** Maximum heart rate (bpm) the five zones are percentages of. An assumption, not medical
      *  advice: set it per product or per user. */
@@ -92,7 +100,8 @@ export const DEFAULT_BRAND: Brand = {
   font: "inter",
   background: "plain",
   theme: "clear",
-  features: ["live", "workouts", "sleep", "history", "integrations"],
+  features: ["today", "live", "workouts", "sleep", "history", "integrations"],
+  home: { cards: [...DEFAULT_CARDS] },
   medicalMeasures: false,
   workout: { maxHr: DEFAULT_MAX_HR },
   live: { keepaliveSec: DEFAULT_KEEPALIVE_SEC },
@@ -162,9 +171,14 @@ export function parseBrand(raw: unknown): Brand {
   const webhook = webhookOf(section(o.integrations).webhook);
   const device = typeof o.device === "string" && /^[a-z][a-z0-9-]*$/.test(o.device) ? o.device : undefined;
   const lang = typeof o.lang === "string" && /^[a-z]{2}$/.test(o.lang) ? o.lang : undefined;
+  const goals = parseGoals(o.goals);
+  const cards = section(o.home).cards;
+  const homeCards = Array.isArray(cards) ? cards.filter((c): c is string => typeof c === "string") : undefined;
   return {
     ...(device ? { device } : {}),
     ...(lang ? { lang } : {}),
+    ...(Object.keys(goals).length > 0 ? { goals } : {}),
+    ...(homeCards ? { home: { cards: homeCards } } : {}),
     name: text(o.name, DEFAULT_BRAND.name),
     tagline: text(o.tagline, DEFAULT_BRAND.tagline),
     logo: relativePath(o.logo, DEFAULT_BRAND.logo),

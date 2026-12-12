@@ -10,6 +10,13 @@ export interface Ctx<P> {
   nf(opts?: Intl.NumberFormatOptions): Intl.NumberFormat;
 }
 
+/** A widget whose tile names what it shows (a metric card) can set its own title and icon from
+ *  its props; without them the tile has the widget's own title and icon. */
+export interface Head {
+  title?: string | undefined;
+  icon?: IconName | undefined;
+}
+
 /**
  * The shell every widget shares: a titled tile that redraws its body from the current props and
  * language. Widgets only describe the body, so update and setLang are the same code path.
@@ -20,6 +27,7 @@ export function mount<P extends object>(
   initial: P,
   opts: { lang: Lang },
   render: (body: HTMLElement, ctx: Ctx<P>) => void,
+  headOf?: (props: P) => Head,
 ): WidgetHandle<P> {
   let props: P = { ...initial };
   let lang = opts.lang;
@@ -36,12 +44,13 @@ export function mount<P extends object>(
     const focusKey =
       active instanceof HTMLElement && el.contains(active) ? active.dataset.key : undefined;
 
-    const title = widgetTitle(id, lang);
+    const own = headOf?.(props) ?? {};
+    const title = own.title || widgetTitle(id, lang);
     el.lang = lang;
     el.setAttribute("aria-label", title);
 
     const head = h("div", "moq-w-head");
-    head.append(icon(iconName, { size: 18 }), h("h3", "moq-w-title", title));
+    head.append(icon(own.icon ?? iconName, { size: 18 }), h("h3", "moq-w-title", title));
     const body = h("div", "moq-w-body");
     render(body, {
       props,

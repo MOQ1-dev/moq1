@@ -1,0 +1,18 @@
+/* The device controls panel: the page's terminal look, a magenta frame so it reads apart from the measurements. */
+.ct { border: 1px solid #ff55ff; padding: 10px 12px; margin: 0 0 16px; }
+.ct-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ct-head h2 { color: #ff55ff; }
+.ct-note { color: #777; font-size: 0.9em; margin: 4px 0; }
+.ct-sim { color: #ffff55; font-size: 0.9em; margin: 4px 0; }
+.ct h3 { font-size: 1em; font-weight: normal; color: #fff; margin: 10px 0 4px; }
+.ct-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-worn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ct-worn input { width: 18px; height: 18px; }
+.ct-err { color: #ff5555; min-height: 1.4em; margin: 6px 0 0; }
+.ct-seen { list-style: none; margin: 4px 0; padding: 0; color: #55ffff; }
+.ct-seen li { overflow-wrap: anywhere; }
+.ct-seen .ct-time { color: #777; }
+@media (max-width: 1199px) {
+  .ct button, .ct-worn { min-height: 44px; }
+  .ct-worn input { width: 24px; height: 24px; }
+}

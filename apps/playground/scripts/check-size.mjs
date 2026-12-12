@@ -2,7 +2,8 @@
 //   - the page shell (the entry JS + CSS, loaded first) is over 30 KB gzip,
 //   - the twin chunk (twin + SDK data, loaded right after) is over 120 KB gzip; the SDK sits in its
 //     own chunk since the real-band chunk shares it (the bundler names it after one of its modules:
-//     `registry-*`, or `client-*` since the measures catalogue), and is counted here,
+//     `registry-*`, or `client-*` since the measures catalogue), and is counted here; so is the
+//     twin's state module (`state-*`) that the studio shares with it since the today header,
 //   - the recordings (one small chunk each, loaded per device) are over 60 KB gzip together,
 //   - the lazy three-view chunk (3D only) is over 250 KB gzip,
 //   - the lazy status-tile chunk (the shared device-status widget, js + css) plus the shared widget
@@ -14,6 +15,9 @@
 //   - the lazy real-band chunk (Web Bluetooth panel, js + css; the SDK is not in it) is over 20 KB gzip,
 //   - the lazy measurements chunk (the [M] panel, its words and css; loaded the first time it opens) is
 //     over 15 KB gzip,
+//   - the lazy device-controls chunk ([C]: touches, wear, vibration; js + css) is over 15 KB gzip,
+//   - the lazy capability-list chunk ("what this device can do"; js + css) is over 15 KB gzip,
+//   - the lazy tap-game chunk ([G]; js + css) is over 20 KB gzip,
 // or if any file in site/playground/models/ is over 1 MB.
 import fs from "node:fs";
 import path from "node:path";
@@ -33,6 +37,9 @@ const LIMITS = {
   buildGzip: 20 * KB,
   realGzip: 20 * KB,
   measuresGzip: 15 * KB,
+  controlsGzip: 15 * KB,
+  matrixGzip: 15 * KB,
+  gameGzip: 20 * KB,
   modelRaw: 1024 * KB,
 };
 
@@ -46,7 +53,7 @@ if (!fs.existsSync(assets)) {
   process.exit(1);
 }
 
-const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0, build: 0, real: 0, measures: 0 };
+const sums = { entry: 0, twin: 0, recordings: 0, three: 0, tile: 0, studio: 0, build: 0, real: 0, measures: 0, controls: 0, matrix: 0, game: 0 };
 for (const name of fs.readdirSync(assets)) {
   const file = path.join(assets, name);
   if (/^(status-tile|core|device-status)-.*\.(js|css)$/.test(name)) sums.tile += gz(file);
@@ -54,8 +61,13 @@ for (const name of fs.readdirSync(assets)) {
   else if (/^build-.*\.(js|css)$/.test(name)) sums.build += gz(file);
   else if (/^realband-.*\.(js|css)$/.test(name)) sums.real += gz(file);
   else if (/^measures-.*\.(js|css)$/.test(name)) sums.measures += gz(file);
+  else if (/^controls-.*\.(js|css)$/.test(name)) sums.controls += gz(file);
+  else if (/^matrix-.*\.(js|css)$/.test(name)) sums.matrix += gz(file);
+  else if (/^game-.*\.(js|css)$/.test(name)) sums.game += gz(file);
   else if (/^three-view-.*\.js$/.test(name)) sums.three += gz(file);
-  else if (/^(session|registry|client)-.*\.js$/.test(name)) sums.twin += gz(file);
+  // `sdk-*`: a generated SDK table (capabilities, measures) split out since the studio and the side
+  // panels share it (named so in vite.config.ts)
+  else if (/^(session|registry|client|state|sdk)-.*\.js$/.test(name)) sums.twin += gz(file);
   else if (/^index-.*\.(js|css)$/.test(name)) sums.entry += gz(file);
   else if (/\.js$/.test(name)) sums.recordings += gz(file); // the per-recording chunks
   else if (/\.css$/.test(name)) sums.entry += gz(file);
@@ -70,6 +82,9 @@ report("studio chunk", sums.studio, LIMITS.studioGzip);
 report("build panel chunk", sums.build, LIMITS.buildGzip);
 report("real-band chunk", sums.real, LIMITS.realGzip);
 report("measurements chunk", sums.measures, LIMITS.measuresGzip);
+report("device-controls chunk", sums.controls, LIMITS.controlsGzip);
+report("capability-list chunk", sums.matrix, LIMITS.matrixGzip);
+report("tap-game chunk", sums.game, LIMITS.gameGzip);
 if (sums.entry > LIMITS.entryGzip) problems.push("the page shell is over " + fmt(LIMITS.entryGzip));
 if (sums.twin === 0) problems.push("no session chunk found (is the twin still loaded on demand?)");
 if (sums.twin > LIMITS.twinGzip) problems.push("the twin chunk is over " + fmt(LIMITS.twinGzip));
@@ -86,6 +101,14 @@ if (sums.real === 0) problems.push("no real-band chunk found (is the real-band p
 if (sums.real > LIMITS.realGzip) problems.push("the real-band chunk is over " + fmt(LIMITS.realGzip));
 if (sums.measures === 0) problems.push("no measurements chunk found (is the measurements panel still loaded on demand?)");
 if (sums.measures > LIMITS.measuresGzip) problems.push("the measurements chunk is over " + fmt(LIMITS.measuresGzip));
+for (const [key, label] of [
+  ["controls", "device-controls"],
+  ["matrix", "capability-list"],
+  ["game", "tap-game"],
+]) {
+  if (sums[key] === 0) problems.push("no " + label + " chunk found (is that panel still loaded on demand?)");
+  if (sums[key] > LIMITS[key + "Gzip"]) problems.push("the " + label + " chunk is over " + fmt(LIMITS[key + "Gzip"]));
+}
 
 const models = path.join(out, "models");
 if (fs.existsSync(models)) {

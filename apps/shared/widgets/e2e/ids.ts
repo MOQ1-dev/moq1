@@ -12,6 +12,8 @@ export const WIDGET_IDS = [
   "check-in",
   "device-status",
   "packet-log",
+  "score-rings",
+  "metric-card",
 ] as const;
 
 export const THEMES = ["clear", "night", "friendly"] as const;

@@ -8,5 +8,5 @@
   "theme": "night",
   "corners": "rounded",
   "font": "inter",
-  "features": ["sleep", "history", "routine", "weekly"]
+  "features": ["today", "sleep", "history", "routine", "weekly"]
 }

@@ -83,7 +83,18 @@ CI builds it in the `playground` job of `ci.yml`.
     clear, night or friendly, brand and accent colour, background, font, corners (sharp, slightly
     rounded, very rounded), app name, a logo kept in the browser tab only.
   - in the centre a live preview built from the shared widgets and fed by the twin already in the
-    page; at the bottom the platform frames (web app, android phone, iphone, all labelled "preview"
+    page. under the app bar and the date line it opens with a **today** header, always first (it is
+    not a studio module, so the module list, the schema and the link are unchanged): three score
+    rings, recovery, effort and rest (0-100, or a dash with the reason in words when the data does
+    not allow it), each with a tier pill (calibrating, building, solid) and an "estimate, not
+    medical" line that also says the data is simulated. the numbers come from `dailyScores` of the
+    SDK over the days of the twin's state (`src/studio/today.ts` mirrors the rules of
+    `twin/analytics/from_history.py` for night HRV, resting HR, sleep and the day's HR log, and
+    should switch to an SDK helper once one exists; the formulas are never copied here;
+    `src/studio/today-view.ts` draws them). a narrow app shows one score per row. the heart rate,
+    steps, goals and sleep cards carry a 7-day sparkline (steps, resting heart rate as an estimate,
+    minutes asleep), drawn in small inline svg; the live heart-rate card is unchanged. the cards
+    under the header keep the studio's module order. at the bottom the platform frames (web app, android phone, iphone, all labelled "preview"
     in a strip of their own under the app, so the badge never covers a row) and a country picker
     that sets the preview's language, number and date formats and distance unit. the picker picks
     one country, which becomes the first of a list and keeps the others (a file or a link can hold
@@ -174,11 +185,30 @@ CI builds it in the `playground` job of `ci.yml`.
   whenever an estimate row does, in the four languages. while the real device panel is connected the
   panel reads the unit's settings and writes nothing ("writing to a real device is not checked yet").
   a link line points to [docs/measures.md](https://github.com/MOQ1-dev/moq1/blob/main/docs/measures.md).
+- **[C] controls** (button and key; closed on load) opens the device controls panel, its own chunk
+  (`src/controls.ts`, `src/controls/`): single, double and long-press touches (`host.touch()`, which
+  sends the spec's `device_report` / `button_event`; a double is two singles 250 ms apart), a worn
+  switch, and "find my device" and "blink" sent by the preview's SDK client (`appLink.send`). a
+  "what the app saw" list shows what reached the preview. the drawing shakes on a vibration and
+  ripples on a touch (`dp-pulse-*`, with a still fallback under reduced motion). all marked simulated.
+- **"what this device can do"** (a link under the device card) opens the capability list, its own
+  chunk (`src/matrix.ts`, `src/matrix/`): every capability of the SDK's `CAPABILITIES` for the
+  picked device, grouped checked on a real device (`verified`), to be checked, and not on this
+  device, with "estimate, not medical" and the disclaimer on estimates (`MEASURE_OF` in
+  `matrix/list.ts` maps a capability to its measure).
+- **[G] game** (button and key; closed on load) opens the tap game, its own chunk (`src/game.ts`,
+  `src/game/`): 30 s at 100 BPM, perfect within 90 ms (3 points), good within 180 ms (1), combos, the
+  best score in memory only. the tap button presses on the twin, and only the twin's (or a real
+  unit's, through [R]) `button_event` report scores. `?gameSeconds=` (3 to 120) shortens a round
+  for tests.
+- the today header has **replay the week**: the scores of each of the twin's last seven days, one
+  per 1.2 s (`scoresUpTo` in `src/studio/today.ts`); pressed again, it stops.
 - the footer is one short legal line with the page's one legal link, "privacy and disclaimer"
   (pt-BR "privacidade e aviso legal", es "privacidad y aviso legal", fr "confidentialité et
   avertissement"), going to `/legal/?lang=<lang>`, the site's disclaimer and privacy page. that
   page exists only on the built site (`site/legal/`, served by `scripts/serve-site.mjs`), not
-  under `npm run dev`.
+  under `npm run dev`. after it, two plain links: "playground guide"
+  ([docs/playground.md](../../docs/playground.md)) and "the manual".
 
 ## contract with the twin
 
@@ -206,10 +236,14 @@ it in a test-only frame at `/app/?twin=parent&device=<id>&lang=<code>&embed=1`, 
 | `src/i18n.ts`, `src/lang.ts` | the four languages (english is the source, the rest are typed against it). |
 | `src/confidence.ts`, `src/logrows.ts` | command confidence from the spec; log rows and the capped buffer. |
 | `src/views/` | `createDeviceView`: the 3D and 2D drawings (`views.css` for their look). |
-| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
+| `src/studio.ts`, `src/studio/` | the studio (its own chunk): the UI, `state.ts` (the fragment), `templates.ts` (loads `apps/templates/` at build time), `cards.ts` (the template cards), `today.ts` (the today header's inputs and the sparkline series, no dom) and `today-view.ts` (their drawing), `countries.ts`, `i18n.ts` (its four languages), `studio.css`. |
 | `src/studio/build.ts` and what it imports | the start building panel (a chunk of its own, loaded when it first opens): `build-i18n.ts` (its four languages), `config.ts` (`moq1.app.json`, its check, the agent prompt in four languages, the CLI line), `saved.ts` (layouts saved in the browser). |
 | `src/realband.ts`, `src/realband/` | the real band mode (its own chunk): the panel, `link.ts` (web bluetooth, bytes only), `client.ts` (the SDK codec, values), `scan.ts` (scan options from the spec), `i18n.ts` (its four languages), `realband.css`. |
 | `src/measures.ts`, `src/measures/` | the measurements panel (its own chunk): the panel, `list.ts` (listing, support-flag filter, requests; pure), `i18n.ts` (its four languages), `types.ts` (how it reaches the device), `measures.css`. |
+| `src/panels.ts` | the contract of the lazy side panels (controls, game, capability list). |
+| `src/controls.ts`, `src/controls/` | the device controls panel (its own chunk). |
+| `src/matrix.ts`, `src/matrix/` | the capability list (its own chunk); `list.ts` is pure. |
+| `src/game.ts`, `src/game/` | the tap game (its own chunk); `rhythm.ts` is the pure scoring. |
 | `scripts/serve-site.mjs`, `scripts/check-size.mjs` | static server with the site's headers; the size budget. |
 | `e2e/` | playwright smoke tests. |
 
@@ -218,7 +252,9 @@ three.js chunk 250 KB (loaded only in 3D), status tile plus the shared widget co
 40 KB (loaded at page start, after the twin), start building panel 20 KB (loaded the first time it
 opens), real band 20 KB (loaded only when switched on; the SDK it shares
 with the twin sits in a `registry-*` chunk counted with the twin), measurements 15 KB (loaded the
-first time [M] opens it), any model file 1 MB (there is
+first time [M] opens it), controls 15 KB, capability list 15 KB and game 20 KB (each loaded the
+first time it opens; SDK tables they share are named `sdk-*` by `vite.config.ts` and counted with
+the twin), any model file 1 MB (there is
 none today). no CDN:
 everything is bundled.
 
@@ -256,6 +292,11 @@ loads each of the eight templates by link and from the picker, checks its sample
 and its key cards react, then checks them again on the ring; plus the four languages, the minors
 note of the school template (on its card in the picker), the export download and no request to
 another origin.
+`e2e/today.spec.ts` covers the today header and the sparklines (rings, tier pills and the estimate
+line, first under the date line, kept first when the arrows reorder the cards, four languages, three
+themes, three frames, the twin changing it); `test/studio-today.test.ts` pins its three numbers for
+the seeded twin to the python reference. `shots/today-studio.spec.ts` writes review screenshots of each frame for the
+maintainers (not part of the public tree).
 `e2e/measures.spec.ts` and `e2e/measures-real.spec.ts` cover the measurements panel: closed on load,
 [M], the rows, a switch written to the twin and read back (stress off on the ring), the interval, the
 support-flag filter, the collapsed medical section, the disclaimer, the docs link, four languages, and,
@@ -268,3 +309,12 @@ and no other origin. `e2e/build.spec.ts` covers the start building panel: the do
 valid and invalid files, the other-device switch, the share link, saved layouts (reload, the limit of
 20, a browser that refuses storage), the agent prompt, the CLI line, the country list, the four
 languages and the keyboard.
+`e2e/controls.spec.ts`, `e2e/matrix.spec.ts` and `e2e/game.spec.ts` cover the side panels: closed on
+load, the keys and buttons, a touch reaching the preview and the packet log, the worn switch, the
+vibration, the capability groups and tags, a full short round of the game, a phone-sized game, and
+four languages; `e2e/today.spec.ts` covers the week replay. `shots/playground-guide.spec.ts` writes
+the screenshots of [docs/playground.md](../../docs/playground.md) into `docs/playground/`:
+
+```sh
+npx --prefix apps/playground playwright test --config apps/playground/playwright.shots.config.ts playground-guide
+```
